@@ -262,7 +262,7 @@ function openEducationVideo(key){
  const c=ctx(),items=assignments(c),video=todayEducationVideos(c,items).find(v=>v.key===key);
  if(!video||restricted(c))return;
  pauseDailyVideo();epStop();window.SPM_VOICE?.cancel();window.SPM_PRACTICE_AUDIO?.stop();
- const dialog=document.createElement('dialog');dialog.className='spm-ep-dialog spm-education-video-dialog';dialog.setAttribute('aria-label',video.title);
+ const dialog=document.createElement('dialog');dialog.className='spm-education-video-dialog';dialog.setAttribute('aria-label',video.title);dialog.style.cssText='box-sizing:border-box;width:100%;max-width:none;height:100dvh;max-height:none;margin:0;padding:12px;background:#091b2d;color:#fff;border:0;overflow:auto';
  dialog.innerHTML=`<section class="spm-daily-work"><button type="button" class="btn sec" data-close-education-video>Volver a Hoy</button><h2>${esc(video.title)}</h2><video controls playsinline preload="metadata" style="display:block;width:100%;max-height:72dvh" aria-label="${esc(video.title)}"></video><p role="status" hidden>No pudimos cargar el video.</p>${window.SPM_VIDEO_ACTIONS?.markup(key)||''}</section>`;
  const player=dialog.querySelector('video'),trigger=document.activeElement;
  player.src=video.url;
