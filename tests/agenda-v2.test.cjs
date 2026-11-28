@@ -109,3 +109,24 @@ test('mixed DE plus Desire retains one week-three review and the original Connec
  const incomplete=validDailyRecord({kind:'connection',id:'conexion-satisfaccion',sourceDay:13,connectionDay:13},13);delete incomplete.answers.mode;
  assert.equal(h.window.SPM_CONNECTION.complete(13,incomplete),false,'mode was already a required source field, not introduced by the new selector');
 });
+
+
+// Regresión de recuperación: no perder el inventario anterior al equilibrar las jornadas.
+test('complete pre-reduction agenda retains the approved inventory in all 168 days',()=>{
+ const h=harness(),expected={erection:123,ejaculation:122,desire:130,confidence:121,wellbeing:123,lifestyle:123};
+ for(const primary of routes){
+  const inventory=[];for(let day=1;day<=28;day++){
+   const c=h.makeContext(primary,day,{scheduleVersion:'legacy'});c.answers.pf_awareness='good_control';c.answers.pf_tension=1;h.setContext(c);
+   const plan=h.window.SPM_AGENDA.resolve(c);assert.equal(plan.ok,true,primary+'/'+day);inventory.push(...plan.assignments.filter(a=>a.kind!=='erection-support-day'));
+  }
+  assert.equal(inventory.length,expected[primary],primary);
+  const count=(kind,extra=()=>true)=>inventory.filter(a=>a.kind===kind&&extra(a)).length;
+  for(const [category,n] of [['nutrition',10],['movement',9],['sleep',18]])assert.equal(count('wellness',a=>a.tip.category===category),n,primary+'/'+category);
+  assert.equal(count('pelvic',a=>a.pelvicIntent==='scheduled'),8,primary);
+  assert.equal(count('pelvic',a=>a.pelvicIntent==='daily-relax'),4,primary);
+  assert.equal(count('recovery'),7,primary);assert.equal(count('sensate'),6,primary);
+  if(primary==='desire')assert.equal(count('desire'),28);
+  if(primary==='erection')assert.equal(count('erection'),10);
+  if(primary==='ejaculation')assert.equal(count('ejaculation'),12);
+ }
+});
