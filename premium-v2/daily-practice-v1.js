@@ -243,7 +243,33 @@ function todayPriority(a){
  return 4;
 }
 function todaySection(a){
- return a.kind==='wellness'?'Bienestar':todayPriority(a)<=2?'Práctica principal':a.kind==='video'?'Video de hoy':'Actividad de hoy';
+ return a.kind==='wellness'?'Bienestar':todayPriority(a)<=2?'Tu práctica principal':a.kind==='video'?'Video de hoy':'Actividad de hoy';
+}
+// Restituye la programación educativa original sin añadir requisitos de cierre
+// ni alterar la identidad de las actividades de la agenda versionada.
+function todayEducationVideos(c,items){
+ const existing=new Set(items.filter(a=>a.kind==='video').map(a=>a.videoKey));
+ const scheduled=window.SPM_DAILY_RESOURCES?.videoFor(Number(c.day),c);
+ const keys=new Set([scheduled,...items.flatMap(a=>(a.integratedExplanations||[]).map(v=>v.videoKey))].filter(Boolean));
+ return [...keys].filter(key=>!existing.has(key)).map(key=>window.SPM_VIDEO_LIBRARY?.find(v=>v.key===key)).filter(Boolean);
+}
+function educationVideoCards(c,items){
+ if(restricted(c))return '';
+ const videos=todayEducationVideos(c,items);
+ return videos.map(v=>`<section class="spm-daily-activity" data-daily-education-video="${esc(v.key)}"><div><small>VIDEO DE HOY · GUÍA EDUCATIVA</small><h3>${esc(v.title)}</h3><button type="button" class="btn pri" data-open-education-video="${esc(v.key)}">Ver video de hoy →</button></div></section>`).join('');
+}
+function openEducationVideo(key){
+ const c=ctx(),items=assignments(c),video=todayEducationVideos(c,items).find(v=>v.key===key);
+ if(!video||restricted(c))return;
+ pauseDailyVideo();epStop();window.SPM_VOICE?.cancel();window.SPM_PRACTICE_AUDIO?.stop();
+ const dialog=document.createElement('dialog');dialog.className='spm-ep-dialog spm-education-video-dialog';dialog.setAttribute('aria-label',video.title);
+ dialog.innerHTML=`<section class="spm-daily-work"><button type="button" class="btn sec" data-close-education-video>Volver a Hoy</button><h2>${esc(video.title)}</h2><video controls playsinline preload="metadata" style="display:block;width:100%;max-height:72dvh" aria-label="${esc(video.title)}"></video><p role="status" hidden>No pudimos cargar el video.</p>${window.SPM_VIDEO_ACTIONS?.markup(key)||''}</section>`;
+ const player=dialog.querySelector('video'),trigger=document.activeElement;
+ player.src=video.url;
+ player.onerror=()=>{dialog.querySelector('[role=status]').hidden=false;};
+ dialog.addEventListener('close',()=>{player.pause();window.SPM_VOICE?.cancel();window.SPM_PRACTICE_AUDIO?.stop(dialog);dialog.remove();if(trigger?.isConnected)trigger.focus();},{once:true});
+ dialog.querySelector('[data-close-education-video]').onclick=()=>dialog.close();
+ $('#spmDailySession').append(dialog);dialog.showModal();
 }
 function render(){
  layout();const host=$('#spmDailySession'),c=ctx();if(!host)return;if(!c){host.replaceChildren();return;}
@@ -256,7 +282,8 @@ function render(){
   const signature=JSON.stringify([current,c.primary,c.secondary,c.answers,c.safety,c.flags,c.checkins,pelvicPreview,items.map(a=>[a.id,restricted(c,a)]),loaded,loadError,records,c.completed,c.cycleStatus,c.scheduleVersion]);
  if(host.dataset.signature===signature)return;host.dataset.signature=signature;
  window.SPM_ERECTION_PRACTICE?.stop();delete host.dataset.focusedPractice;
- pauseDailyVideo();epStop();
+ pauseDailyVideo();epStop();host.querySelector('.spm-education-video-dialog')?.close();
+ const firstWellness=visible.findIndex(a=>a.kind==='wellness');
  host.innerHTML=`<span class="stepBadge">HOY · DÍA ${c.day} DE 28</span><h2>Tu práctica de hoy</h2><p class="spm-daily-count">${decision.alreadyClosed?(c.cycleStatus==='completed'?'Ciclo de 28 jornadas cerrado':'Día cerrado · Tus registros se conservan'):!plan.ok?esc(plan.reason):required.length?done+' de '+required.length+' registros de cierre guardados':'Jornada voluntaria · Puedes cerrar sin realizar actividades'}</p>${window.SPM_PROGRAM_RECOVERY?.notice(c)||''}${safetyNotice(c)}${epCard(c)}${pelvicPreview?'<section class="spm-pelvic-day-one" data-pelvic-strength-intro><b>Tu programa de piso pélvico · Contracción y fuerza</b><p>Ya puedes conocer tu entrenamiento de siete pasos. Las sesiones de contracción se programan dos veces por semana y comienzan en el día 2, según tu preparación.</p><button type="button" class="btn sec" data-pelvic-strength-info>Conocer mi programa</button></section>':''}<div class="spm-daily-activities">${visible.map((a,i)=>{
   const blocked=restricted(c,a),saved=recordComplete(a),directDesireEntry=a.kind==='desire'&&Number(a.sourceDay||c.day)===1,directErectionEntry=directErection(c,a),guidedPelvicEntry=a.kind==='pelvic',directEntry=a.kind==='connection'||!!a.confidenceDay||directDesireEntry||directErectionEntry||guidedPelvicEntry;
   const firstBreath=a.kind==='breathing'&&(a.sourceActivityId||a.id)==='breath-start',guide=!blocked&&!firstBreath?recordedGuide(a):null;
@@ -267,14 +294,15 @@ function render(){
     <div><strong>VERSIÓN ACTUAL DE TU PRÁCTICA</strong><p>${activeRelease.screens} pantallas con instrucciones y registro.</p><small>Puedes escuchar las guías o leerlas a tu ritmo.</small></div>
    </div>`:'';
   if(a.kind==='erection-support-day')return `<article class="spm-daily-activity spm-erection-support-day" data-activity="main" data-erection-transversal="true"><span class="spm-daily-number">${i+1}</span><div><small>${esc(a.label)}</small><h3>${esc(a.title)}</h3><p>${esc(a.summary)}</p></div></article>`;
-   const section=updated?`<h3 class="spm-daily-section-title">${todaySection(a)}</h3>`:'';
+   const section=(i===firstWellness?educationVideoCards(c,items):'')+(updated?`<h3 class="spm-daily-section-title">${todaySection(a)}</h3>`:'');
    const visual=wellnessCard(a,saved);if(visual)return section+visual;
   return section+`<article class="spm-daily-activity" data-activity="${esc(a.id)}"${directErectionEntry||guidedPelvicEntry?' data-direct-practice="erection"':''}><span class="spm-daily-number">${i+1}</span><div><small>${todayPriority(a)<=2?esc(a.optional?'PRÁCTICA PRINCIPAL · VOLUNTARIA':'PRÁCTICA PRINCIPAL'):a.optional?esc(a.optionalLabel||'VOLUNTARIA'):esc(a.label||(i===0?'PRÁCTICA PRINCIPAL':'APOYO DE HOY'))}${a.kind==='video'&&a.duration?' · '+esc(a.duration):''}</small><h3>${esc(a.title)}</h3>${approvedPreview}${(a.kind==='program-checkpoint'||directErectionEntry||guidedPelvicEntry||guide)&&!blocked?'':`<p>${esc(blocked?'La práctica requiere revisar primero la indicación de seguridad. Puedes consultar el motivo y el contenido educativo.':a.kind==='desire'?'Tu práctica guiada de hoy.':a.summary)}</p>`}${guide?`<div data-daily-recorded-guide>${window.SPM_CHECKPOINT_AUDIO?.markup({src:guide.audioSrc,text:guide.script,label:'Escuchar guía de hoy'})||`<details><summary>Leer indicaciones</summary><p>${esc(guide.script)}</p></details>`}</div>`:''}${!['video','program-checkpoint'].includes(a.kind)&&!blocked&&!directEntry&&!guide&&!firstBreath?(window.SPM_PRACTICE_AUDIO?.button(a.kind==='ejaculation'?(window.SPM_EJACULATORY_CONTROL?.introFor?.(c.day)||a.summary):a.kind==='desire'?'Abre la actividad para escuchar el paso a paso y realizarla a tu ritmo. Al terminar podrás registrar tu experiencia.':a.summary)||''):''}<div class="spm-daily-actions"><button type="button" class="btn pri" data-daily-open="${esc(a.id)}" ${(directErectionEntry||guidedPelvicEntry)&&!blocked&&!loaded?'disabled':''}>${blocked?(window.SPM_PROGRAM_RECOVERY?.blocks(c,a)?'Completar evaluación pendiente':'Ver indicación y opciones'):saved?'Volver a abrir':guidedPelvicEntry?(pelvicIntent(a)==='daily-relax'?'Empezar práctica guiada':'Abrir entrenamiento programado'):activeRelease?`Iniciar ${activeRelease.screens} pantallas táctiles`:directEntry?'Iniciar mi práctica de hoy':firstBreath?'Comenzar Respira y suelta':a.kind==='video'?'Ver video de hoy':'Abrir actividad'}${directEntry?'':' →'}</button>${blocked?'<span class="spm-daily-paused">Práctica en pausa</span>':saved?'<span class="spm-daily-saved">Realizada y guardada ✓</span>':recordSatisfies(a,records,c)?'<span class="spm-daily-saved">Decisión guardada · Práctica omitida</span>':directEntry||a.kind==='program-checkpoint'?'':`<button type="button" class="btn sec" data-daily-confirm="${esc(a.id)}" ${!loaded?'disabled':''}>Registrar como realizada</button>`}</div></div></article>`;
- }).join('')}</div>${updated?compactResources(plan,c):''}<div id="spmDailyWorkspace"></div><div class="spm-daily-footer"><button type="button" class="btn pri" id="spmDailyComplete" ${!decision.allowed||decision.alreadyClosed?'disabled':''}>${decision.alreadyClosed?(c.cycleStatus==='completed'?'Ciclo cerrado ✓':'Día cerrado ✓'):`Cerrar día ${c.day} y continuar`}</button>${!updated?'<button type="button" class="btn sec" id="spmDailyCoach">Registrar cómo fue hoy</button>':''}</div><p id="spmDailyStatus" role="status">${decision.alreadyClosed?((c.cycleStatus==='completed'?'Tu ciclo está cerrado. Tus registros se conservan.':'Esta jornada ya está cerrada. Tus registros se conservan.')+(!decision.allowed?' '+esc(decision.reason):'')):loadError?'No pudimos recuperar tus registros. Reintenta antes de cerrar el día.':!loaded?'Recuperando tus actividades guardadas…':!decision.allowed?esc(decision.reason):decision.alreadyClosed?'Esta jornada ya está cerrada. Tus registros se conservan.':decision.voluntary?'Puedes explorar los recursos y cerrar esta jornada cuando lo decidas. Las actividades voluntarias no crean pendientes.':'Los registros requeridos están guardados. Puedes cerrar la jornada.'}</p>${loadError||!plan.ok?'<button type="button" class="btn sec" id="spmDailyRetry">Reintentar</button>':''}`;
+ }).join('')}${firstWellness<0?educationVideoCards(c,items):''}</div>${updated?compactResources(plan,c):''}<div id="spmDailyWorkspace"></div><div class="spm-daily-footer"><button type="button" class="btn pri" id="spmDailyComplete" ${!decision.allowed||decision.alreadyClosed?'disabled':''}>${decision.alreadyClosed?(c.cycleStatus==='completed'?'Ciclo cerrado ✓':'Día cerrado ✓'):`Cerrar día ${c.day} y continuar`}</button>${!updated?'<button type="button" class="btn sec" id="spmDailyCoach">Registrar cómo fue hoy</button>':''}</div><p id="spmDailyStatus" role="status">${decision.alreadyClosed?((c.cycleStatus==='completed'?'Tu ciclo está cerrado. Tus registros se conservan.':'Esta jornada ya está cerrada. Tus registros se conservan.')+(!decision.allowed?' '+esc(decision.reason):'')):loadError?'No pudimos recuperar tus registros. Reintenta antes de cerrar el día.':!loaded?'Recuperando tus actividades guardadas…':!decision.allowed?esc(decision.reason):decision.alreadyClosed?'Esta jornada ya está cerrada. Tus registros se conservan.':decision.voluntary?'Puedes explorar los recursos y cerrar esta jornada cuando lo decidas. Las actividades voluntarias no crean pendientes.':'Los registros requeridos están guardados. Puedes cerrar la jornada.'}</p>${loadError||!plan.ok?'<button type="button" class="btn sec" id="spmDailyRetry">Reintentar</button>':''}`;
  host.querySelector('[data-ep-play]')?.addEventListener('click',e=>epPlay(e.currentTarget));
  const epDialog=host.querySelector('.spm-ep-dialog'),epOpen=host.querySelector('[data-ep-open]');epOpen?.addEventListener('click',()=>{if(epDialog&&!epDialog.open)epDialog.showModal();});host.querySelector('[data-ep-close]')?.addEventListener('click',()=>epDialog?.close());epDialog?.addEventListener('close',()=>{epStop();epOpen?.focus();});
  host.querySelector('[data-pelvic-strength-info]')?.addEventListener('click',()=>window.SPM_PELVIC_HUB?.open({origin:'library'}));
  host.querySelectorAll('[data-daily-open]').forEach(b=>b.onclick=()=>launch(b.dataset.dailyOpen));
+ host.querySelectorAll('[data-open-education-video]').forEach(b=>b.onclick=()=>openEducationVideo(b.dataset.openEducationVideo));
  host.querySelectorAll('[data-daily-confirm]').forEach(b=>b.onclick=()=>confirmActivity(b.dataset.dailyConfirm));
  host.querySelectorAll('[data-nutrition-library]').forEach(b=>b.onclick=()=>window.SPM_RESOURCES?.open('nutrition',Number(c.day),{origin:'dailyPlan'}));
  window.SPM_CHECKPOINT_AUDIO?.bind(host);
