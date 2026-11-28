@@ -11,7 +11,7 @@
  'use strict';
  const ladder={
   'ladder-0':'Puedes elegir un abrazo o simplemente estar juntos.',
-  'ladder-1':'Elige una caricia agradable y acuerda el contacto si lo compartes.',
+  'ladder-1':'Elige una caricia piel con piel, por ejemplo en el hombro o el antebrazo. Si estás con tu pareja, acuerden primero ese contacto.',
   'ladder-2':'Amplía sólo si hoy hay comodidad e interés mutuo; puedes volver a una opción más sencilla.',
   'ladder-3':'Una experiencia más amplia sigue siendo una elección: requiere comodidad y acuerdo, y puedes cambiar de idea.'
  };
@@ -43,13 +43,13 @@
    'triad-0-0':'Reconoce la calidez o frescura de la piel durante el contacto.',
    'triad-0-1':'Presta atención a cómo se siente la piel bajo los dedos.',
    'triad-0-2':'Nota si el contacto es más suave o más firme. Ajusta la intensidad según tu comodidad.',
-   'variant-solo':'Explora por ti mismo las zonas que alcances con comodidad, manteniendo el contacto fuera de los genitales.',
+   'variant-solo':'Si estás solo, elige una posición cómoda y apoya la mano sobre tu brazo o tu hombro. En esta fase el contacto es piel con piel y no genital.',
    'variant-partner':'Acuerden turnos: una persona toca y la otra recibe. Cambien cuando ambos quieran y expresen si prefieren ajustar el contacto o parar.'
   },
   d16_02:{
    'audio-guide':'Toca una zona para escuchar su indicación. Ajusta el contacto según tus sensaciones y mantén la exploración fuera de los genitales. Puedes cambiar de zona o parar.',
-   'sensate1_phases-sensate1_phases_1':'Comienza con contacto suave en las manos y los brazos. Nota la temperatura y la textura; ajusta la presión a tu comodidad.',
-   'sensate1_phases-sensate1_phases_2':'Lleva la atención a los hombros y al cuello. Explora sólo donde alcances cómodamente y expresa si prefieres ajustar el contacto.',
+   'sensate1_phases-sensate1_phases_1':'Empieza apoyando tu mano sobre el antebrazo descubierto. Percibe la temperatura de la piel y ajusta la presión si lo necesitas. En pareja, pide permiso antes de tocar.',
+   'sensate1_phases-sensate1_phases_2':'Lleva una mano a tu hombro o a la zona lateral del cuello sin presionar. Si lo haces en pareja, indica dónde prefieres recibir la caricia. Evita cualquier zona incómoda.',
    'sensate1_phases-sensate1_phases_3':'Explora la espalda sólo en las zonas que alcances con comodidad. Si estás con tu pareja, acuerden dónde y cómo tocar.',
    'sensate1_phases-sensate1_phases_4':'Deja las manos en reposo y observa cómo te sientes, respirando con naturalidad.'
   },
@@ -83,7 +83,7 @@
    'communication_route-partner':'Comparte tus preferencias y escucha las de tu pareja; sólo acuerden algo que ambos quieran.'
   },
   d18_02:{
-   'audio-guide':'Completa dos frases: a mí me gusta y hoy prefiero evitar. Usa un ejemplo concreto, como un tipo de caricia, un ritmo o una forma de hablar.'
+   'audio-guide':'Completa dos frases: a mí me gusta y hoy prefiero evitar. Por ejemplo: me gusta que me beses y prefiero que me preguntes antes de cambiar el contacto. Escribe tus propias preferencias.'
   },
   d18_03:{
    'audio-guide':'Pregunta qué prefiere la otra persona y escucha su respuesta. Anota lo que quieran recordar. Pueden acordar algo que ambos deseen o quedarse sólo en la conversación; cualquiera puede pedir parar.'
@@ -105,7 +105,7 @@
   d19_03:{
    'audio-guide':'Elige un paso para escuchar la guía. Puedes pausar, volver al contacto conocido o terminar. La práctica se centra en sensaciones, sin buscar una erección ni un orgasmo.',
    'sensate2_phases-sensate2_phases_1':'Empieza con el contacto no genital que ya conoces y observa cómo se siente hoy.',
-   'sensate2_phases-sensate2_phases_2':'Si te apetece, añade poco a poco una zona que quieras explorar. Nota la temperatura, la textura y la presión. En pareja, acuerden cada cambio.',
+   'sensate2_phases-sensate2_phases_2':'Si te apetece, elige otra zona de las permitidas en tu mapa de esta fase. Empieza con contacto piel con piel y nota si la presión te resulta cómoda. Si estás con tu pareja, acuerden el cambio antes de hacerlo.',
    'sensate2_phases-sensate2_phases_3':'Haz una pausa y nota cómo estás. Puedes regresar a la zona anterior o mantener una opción más sencilla.',
    'sensate2_phases-sensate2_phases_4':'Termina cuando prefieras y recuerda qué contacto resultó cómodo o qué te gustaría adaptar.'
   },
