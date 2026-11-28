@@ -102,7 +102,15 @@ function installSensateDailyFixture(){
  const finishIllustration=async f=>{
   await f.locator('.bl-pattern-guide[data-running="false"]').waitFor({timeout:6000});
   const zone=f.locator('.bl-pattern-moving-zone');assert.equal(await zone.evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
-  const stable=await zone.evaluate(el=>new Promise(resolve=>{const before=getComputedStyle(el).transform;requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(getComputedStyle(el).transform===before)));}));assert.equal(stable,true);checks+=2;
+  // The computed pause flag can precede the compositor's pending pause task.
+  // Wait for that real animation state, then still require a stable transform
+  // across two rendered frames; a continuing animation must fail this check.
+  const stable=await zone.evaluate(async el=>{
+   await Promise.all(el.getAnimations().map(animation=>animation.ready));
+   await new Promise(resolve=>requestAnimationFrame(resolve));
+   const before=getComputedStyle(el).transform;
+   return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(getComputedStyle(el).animationPlayState==='paused'&&getComputedStyle(el).transform===before))));
+  });assert.equal(stable,true);checks+=2;
  };
  const verifyPattern=async(f,mode,file)=>{
   await f.getByRole('button',{name:mode==='chest'?'Torácica · pecho':'Diafragmática · abdomen',exact:true}).click();

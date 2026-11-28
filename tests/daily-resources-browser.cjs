@@ -56,7 +56,7 @@ const base=process.env.SPM_TEST_BASE||'http://127.0.0.1:4173/premium-v2/';
   const mixed=await pageFor('ejaculation',5);
   assert.equal(await mixed.evaluate(()=>SPM_DAILY_PRACTICE.assignments()[0].kind),'ejaculation');checks++;
   await mixed.evaluate(()=>SPM_QA.rows.activity_completions.push({user_id:'qa-user',plan_id:'qa-plan',day_number:1,module_key:'resource:desire_lab_state',metadata:{state:{'spm-desire-state':JSON.stringify({health:['none'],stimuli:['touch']})}}}));
-  await mixed.locator('[data-daily-open="route-desire-5"]').click();const f=mixed.frameLocator('.spm-desire-modal iframe');await f.getByRole('heading',{name:'Mapa de aceleradores y frenos',exact:true}).waitFor();
+  await mixed.locator('[data-daily-open="route-desire-5"]').click();const f=mixed.frameLocator('.spm-desire-modal iframe');await f.getByRole('heading',{name:'Mapa de aceleradores y frenos',level:2,exact:true}).waitFor();
   assert.equal(await mixed.evaluate(()=>SPM_DESIRE_LAB_HOST.getContext().day),5);assert.equal(await f.locator('.dz-tabs button').count(),1);assert.equal(await mixed.evaluate(()=>SPM_RESOURCE_CONTEXT().primary),'ejaculation');checks+=3;
   await mixed.locator('[data-desire-close]').click();await mixed.locator('.spm-desire-modal').waitFor({state:'detached'});await finish(mixed);
   const recovery=await pageFor('ejaculation',25);await recovery.locator('[data-daily-open="recovery-next"]').click();await recovery.locator('#srScenario .sr-scene').waitFor();assert.equal(await recovery.locator('[data-scenario="next"]').isVisible(),false);assert.equal(await recovery.evaluate(()=>SPM_RESOURCE_CONTEXT().day),25);checks+=2;await finish(recovery);

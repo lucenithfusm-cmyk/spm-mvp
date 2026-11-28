@@ -68,10 +68,22 @@ const fixture=fs.readFileSync(path.join(__dirname,'support/daily-fixture.js'),'u
    await p.locator('[data-daily-view="library"]').click();assert.equal(await p.locator('#spmDesireLabEntry').isVisible(),true);await p.locator('[data-daily-view="today"]').click();checks++;
    assert.deepEqual(p.errors,[]);checks++;await p.close();
   }
-  // This fixture's unsure awareness never qualifies for strength. The weekly
-  // awareness Lab is genuinely assigned on erection day 3 and stays relaxed.
-  const pelvic=await pageFor('erection',3);await pelvic.locator('[data-daily-open="pelvic-daily-lab"]').click();const pf=pelvic.frameLocator('.spm-pf-modal iframe');await pf.locator('.pf-count').waitFor();assert.equal(await pf.locator('.pf-count').textContent(),'DÍA 3');assert.equal(await pf.locator('.pf').getAttribute('data-lab-intent'),'daily-relax');assert.equal(await pelvic.evaluate(()=>SPM_PELVIC_LAB_HOST.getContext().restriction),'relax');assert.equal(await pf.getByRole('button',{name:'Siguiente →',exact:true}).count(),0);assert.equal(await pelvic.locator('#spmPelvicV2:not([hidden])').count(),0);checks+=5;
-  await pelvic.locator('[data-pf-close]').click();await pelvic.locator('.spm-pf-modal').waitFor({state:'detached'});assert.equal(await pelvic.evaluate(()=>SPM_RESOURCE_CONTEXT().day),3);checks++;assert.deepEqual(pelvic.errors,[]);checks++;await pelvic.close();
+  // The weekly assignment selects pelvic-weekly-flow-v1.js in the Lab entry
+  // point. It does not mount the separate React library's .pf-count surface.
+  const pelvic=await pageFor('erection',3);
+  const pelvicBefore=await pelvic.evaluate(()=>({activities:SPM_QA.rows.activity_completions,closures:SPM_QA.rows.spm_day_closures}));
+  assert.equal(await pelvic.evaluate(()=>SPM_DAILY_PRACTICE.assignments().filter(a=>a.pelvicIntent==='scheduled').length),0,'Unsure awareness must not assign strength');checks++;
+  await pelvic.locator('[data-daily-open="pelvic-daily-lab"]').click();const pf=pelvic.frameLocator('.spm-pf-modal iframe');await pf.locator('#spmWeeklyFlow').waitFor();
+  assert.equal(await pf.locator('.pf-weekly-week').textContent(),'SEMANA 1 / 4');
+  assert.deepEqual(await pelvic.evaluate(()=>{const {day,origin,intent,activityId,restriction}=SPM_PELVIC_LAB_HOST.getContext();return{day,origin,intent,activityId,restriction};}),{day:3,origin:'dailyPlan',intent:'daily-relax',activityId:'pelvic-daily-lab',restriction:'relax'});
+  assert.equal(await pf.getByRole('heading',{name:'Tu objetivo de esta sesión',exact:true}).isVisible(),true);checks+=3;
+  await pf.locator('[data-action="continue-recognition"]').click();assert.equal(await pf.locator('[data-action="to-position"]').isDisabled(),true);checks++;
+  await pf.locator('[data-choice="awareness"][data-value="unsure"]').click();assert.equal(await pf.locator('[data-choice="awareness"][data-value="unsure"]').getAttribute('aria-pressed'),'true');checks++;
+  await pf.locator('[data-action="to-position"]').click();await pf.getByRole('heading',{name:'Acomódate y empieza',exact:true}).waitFor();
+  assert.equal(await pf.locator('[data-posture]').count(),2);assert.equal(await pf.locator('[data-action="start"]').isEnabled(),true);assert.equal(await pelvic.locator('#spmPelvicV2:not([hidden])').count(),0);checks+=3;
+  await pelvic.locator('[data-pf-close]').click();await pelvic.locator('.spm-pf-modal').waitFor({state:'detached'});
+  assert.equal(await pelvic.evaluate(()=>SPM_RESOURCE_CONTEXT().day),3);assert.deepEqual(await pelvic.evaluate(()=>({activities:SPM_QA.rows.activity_completions,closures:SPM_QA.rows.spm_day_closures})),pelvicBefore,'Opening and preparing the awareness Lab must not save an activity or close any day');checks+=2;
+  assert.deepEqual(pelvic.errors,[]);checks++;await pelvic.close();
   // The real checkpoints are the shared two-screen tactile evaluation, with
   // explicit unanswered/N/A handling rather than the retired EP modal.
   for(const day of [14,28]){const ep=await pageFor('ejaculation',day);await ep.locator('[data-daily-open="program-checkpoint"]').click();await ep.waitForFunction(()=>document.querySelector('[data-spm-checkpoint-touch],[data-checkpoint-edit]'));if(await ep.locator('[data-checkpoint-edit]').count())await ep.locator('[data-checkpoint-edit]').click();await ep.locator(`[data-spm-checkpoint-touch][data-checkpoint-day="${day}"]`).waitFor();assert.equal(await ep.locator('[data-ck-action="score"][aria-pressed="true"]').count(),0);assert.equal(await ep.evaluate(()=>SPM_RESOURCE_CONTEXT().day),day);checks+=2;assert.deepEqual(ep.errors,[]);checks++;await ep.close();}
