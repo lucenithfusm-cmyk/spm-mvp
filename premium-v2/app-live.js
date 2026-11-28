@@ -9,7 +9,9 @@ const MEDICATION_NOTE='SPM complementa tu cuidado de la salud. No reemplaza una 
 const S={user:null,motives:[],queue:[],answers:{},qi:0,map:null,phase:1,assessmentId:null,mapId:null,planId:null,completed:new Set(),checkins:[],epoch:0,plan:null,closures:[]};
 const activityRevisions=new Map(),writeTasks=new Map(),writeFingerprints=new Map(),pendingActivityPayloads=new Map();
 function recordIntent(record){
- const value={...record};for(const key of ['completedAt','savedAt','at'])delete value[key];
+ // UI modules regenerate these save timestamps on retry. Compare the answers,
+ // then reuse the complete first payload (including its original date) below.
+ const value={...record};for(const key of ['completedAt','savedAt','at','date'])delete value[key];
  const stable=v=>Array.isArray(v)?v.map(stable):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])])):v;
  return JSON.stringify(stable(value));
 }

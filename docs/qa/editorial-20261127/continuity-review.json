@@ -3503,7 +3503,7 @@
     {
       "id": "continuity-app-persistence",
       "file": "premium-v2/app-live.js",
-      "source_sha256": "597ab7f40241b6df199f916c3742c635a682ef095fcc9fcc4bea7a7060a340e3",
+      "source_sha256": "ef4c0a59239552eddf1957b4d066cb8efee6dd1dfc64a7fbb0000e80bdb55dc4",
       "before": {
         "assertScope()#0": null,
         "persistenceError().labels.SPM_CONTEXT_CONFLICT#0": null,

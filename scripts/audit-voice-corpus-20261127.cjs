@@ -1,6 +1,7 @@
 /* Reproducible static voice/media inventory. It does not claim acoustic QA. */
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),cp=require('node:child_process'),vm=require('node:vm');
+const {gzipSync,gunzipSync}=require('node:zlib');
 const root=path.resolve(__dirname,'..'),baseline='c27bbbba0292513b898d0684a30a95cd1e4e6449';
 const sha=s=>crypto.createHash('sha256').update(s).digest('hex'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
 function files(dir){return fs.readdirSync(path.join(root,dir),{withFileTypes:true}).flatMap(d=>d.isDirectory()&&!['node_modules','.git'].includes(d.name)?files(dir+'/'+d.name):d.isFile()?[dir+'/'+d.name]:[])}
@@ -22,7 +23,7 @@ function routesFor(file){
  else{const family=/conexion/.test(file)?'connection':/sensate/.test(file)?'sensate':/breath/.test(file)?'breathing':/recovery/.test(file)?'recovery':/desire/.test(file)?'desire':/pelvic/.test(file)?'pelvic_lab':/checkpoint/.test(file)?'evaluation':/ep-bloque|ejaculat/.test(file)?'ejaculation':null;applicable=family?assignments.filter(a=>a.family===family):[];}
  return [...new Map(applicable.map(a=>[a.assignmentId,a])).values()];
 }
-const editorial=JSON.parse(read('docs/qa/editorial-20261127/active-corpus.json'));
+const editorial=JSON.parse(gunzipSync(fs.readFileSync(path.join(root,'docs/qa/editorial-20261127/active-corpus.json.gz'))).toString('utf8'));
 const editorialUnits=editorial.text_units.map(unit=>({...unit,content_id:unit.id,line:null}));
 const textUnits=[];const sources=[],entries=[];let number=0;
 for(const file of sourceFiles){
@@ -60,5 +61,5 @@ for(const file of mediaFiles){let probe=null;try{probe=JSON.parse(cp.execFileSyn
 }
 const builds=['breathing','pelvic-floor','desire','sensate'].map(name=>{const file='premium-v2/'+(name==='pelvic-floor'?'pelvic-floor':name)+'-lab/index.html';const html=read(file);return{lab:name,index:file,sha256:sha(html),scripts:[...html.matchAll(/<script[^>]*src="([^"]+)"/g)].map(m=>m[1]),device_coordinator_loaded:html.includes('device-voice-v1.js')}});
 const result={version:'spm-voice-20261127-v1',baseline,method:'Static source/call scan + selected text candidates from active editorial source packets + ffprobe local streams. Completeness is a trace of candidates and explicit dependencies, not a claim that every candidate is reachable or audibly accepted.',limits:['Source-text inventory does not prove audible output, transcription completeness, browser activation behavior, RLS or persisted progress.','Safari iOS and Chrome Android physical listening and the complete 6×28 reachable voice surface matrix remain pending.','Historical recording bytes and manifests are preserved; their presence is not current playback authorization.'],current_policy:{default_voice:null,lang:'es-CO',name_or_gender_filter:false,provider_added:false,global:'SPM_VOICE',same_origin_iframes:true,on_end_completes_activity:false},sources,entries,text_units:textUnits,narrated_video_dependencies:videos,local_video_stream_inventory:media,builds};
-const out='docs/qa/spm-voice-20261127-inventory.json';fs.writeFileSync(path.join(root,out),JSON.stringify(result,null,2)+'\n');
+const out='docs/qa/spm-voice-20261127-inventory.json.gz';fs.writeFileSync(path.join(root,out),gzipSync(JSON.stringify(result,null,2)+'\n',{level:9}));
 console.log(JSON.stringify({file:out,sources:sources.length,voice_candidates:entries.length,text_candidates:textUnits.length,narrated_video_entries:videos.length,missing_transcript_video_dependencies:videos.filter(v=>v.approved_transcript===null).length,local_video_assets:media.length}));

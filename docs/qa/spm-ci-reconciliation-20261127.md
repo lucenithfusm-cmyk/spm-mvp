@@ -1,5 +1,7 @@
 # Reconciliación de CI de las correcciones SPM — 27 de noviembre de 2026
 
+> Este informe conserva la conciliación de las tandas indicadas. El estado del último commit y los nueve smokes completos se consulta en [PR #85](https://github.com/lucenithfusm-cmyk/spm-mvp/pull/85). La corrección adicional de reintento y los contratos actuales del navegador se describen en `spm-retry-and-browser-reconciliation-20261128.md`.
+
 Actualizado el **28 de noviembre de 2026 a las 06:07 UTC**. Este informe distingue el CI de la publicación inicial, las correcciones locales de pruebas y los resultados que todavía requieren una nueva ejecución en GitHub Actions.
 
 ## Estado de la publicación analizada

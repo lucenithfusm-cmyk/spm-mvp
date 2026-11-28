@@ -62,7 +62,7 @@ Los hashes del inventario se refrescaron después de las últimas compilaciones 
 
 ## Cómo reproducir y revisar
 
-El resultado detallado está en `spm-voice-20261127-results.json`, el inventario en `spm-voice-20261127-inventory.json` y las tres salidas completas junto a este documento. Las pruebas Node requieren `NODE_PATH=$PWD/scripts/qa/node_modules` tras la instalación reproducible de `scripts/qa`. No necesitan cuentas de pacientes. Ejecutar los tests indicados en los logs o la suite global del repositorio. El controlador Respiración se verifica con `cd labs/breathing` y `./node_modules/.bin/vitest run src/lib/breath-playback.test.js`. El inventario se regenera con `node scripts/audit-voice-corpus-20261127.cjs`.
+El resultado detallado está en `spm-voice-20261127-results.json`, el inventario en `spm-voice-20261127-inventory.json.gz` y las tres salidas completas junto a este documento. Las pruebas Node requieren `NODE_PATH=$PWD/scripts/qa/node_modules` tras la instalación reproducible de `scripts/qa`. No necesitan cuentas de pacientes. Ejecutar los tests indicados en los logs o la suite global del repositorio. El controlador Respiración se verifica con `cd labs/breathing` y `./node_modules/.bin/vitest run src/lib/breath-playback.test.js`. El inventario se regenera con `node scripts/audit-voice-corpus-20261127.cjs`.
 
 Los tests antiguos que exigían Lenny, archivos MP3 activos o nombres concretos de bundles se actualizaron a la decisión vigente. Se mantuvieron las comprobaciones de contenido completo, pausa, cancelación, exclusividad, cuenta/día, seguridad, null, guardado explícito y ausencia de realización por audio. Los activos históricos conservan pruebas de SHA-256 donde ya existían manifiestos.
 

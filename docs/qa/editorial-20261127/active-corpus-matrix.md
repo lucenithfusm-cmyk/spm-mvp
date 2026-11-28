@@ -1,6 +1,6 @@
 # Matriz de contenido efectivo · 27/11/2026
 
-La matriz procede del export de agenda. El texto completo antes/después y el objetivo/acción/registro/cierre están en `active-corpus.json`. Cada paquete es una fuente única, reutilizada por sus asignaciones. Estado «fuente revisada» no certifica arte, video, traducción inglesa ni ejecución real.
+La matriz procede del export de agenda. El texto completo antes/después y el objetivo/acción/registro/cierre están en `active-corpus.json.gz`. Cada paquete es una fuente única, reutilizada por sus asignaciones. Estado «fuente revisada» no certifica arte, video, traducción inglesa ni ejecución real.
 
 | Identidad | Título | Apariciones | Paquetes de texto | Estado |
 |---|---|---:|---|---|

@@ -19,6 +19,25 @@ test('respuesta perdida tras guardar: reintentar recupera el mismo recibo y revi
   await h.w.SPM_COMPLETE_DAILY_PRACTICE(1,key);assert.equal((await b.state(p)).closures[0].realized_count,0);
  }finally{h.close()}
 });
+test('reintento con fecha regenerada conserva el payload original y rechaza respuestas cambiadas',async()=>{
+ const p=await b.createPlan('erection'),h=await b.app(p);
+ try{
+  const a=assigned(h.w),r={...validDailyRecord(a,1),anxiety:3,date:'2026-11-27T12:00:00.000Z'},key=scope(h.w);
+  // The hook runs after the real PostgreSQL commit. Do not read between attempts:
+  // read() clears the uncertain payload and would hide this UI retry regression.
+  h.hook('spm_save_activity',()=>({data:null,error:{message:'Network disconnected after commit'}}));
+  await assert.rejects(h.w.SPM_DAILY_RECORDS.save(a.id,r,key,1),/confirmar el guardado/);
+  await assert.rejects(h.w.SPM_DAILY_RECORDS.save(a.id,{...r,anxiety:4,date:'2026-11-27T12:00:03.000Z'},key,1),/guardado anterior/);
+  assert.equal(h.requests.filter(x=>x.name==='spm_save_activity').length,1,'Changed answers must not issue another RPC');
+  const saved=await h.w.SPM_DAILY_RECORDS.save(a.id,{...r,date:'2026-11-27T12:00:05.000Z'},key,1);
+  const calls=h.requests.filter(x=>x.name==='spm_save_activity');
+  assert.equal(calls.length,2);assert.deepEqual(calls[1].request,calls[0].request,'Retry reuses original date, revision and operation UUID');
+  assert.equal(saved.recordRevision,1);assert.equal(saved.metadata.date,r.date);assert.equal(saved.metadata.anxiety,3);
+  const rows=await b.act(p.user,async()=>(await b.db.query('select metadata from public.activity_completions where plan_id=$1',[p.plan])).rows);
+  assert.equal(rows.length,1);assert.equal(rows[0].metadata.date,r.date);assert.equal(rows[0].metadata.anxiety,3);
+  const state=await b.state(p);assert.equal(state.plan.current_day,1);assert.equal(state.closures.length,0);assert.equal(h.w.SPM_RESOURCE_CONTEXT().day,1);assert.deepEqual(h.errors,[]);
+ }finally{h.close()}
+});
 test('respuesta perdida tras cerrar: el reintento avanza exactamente una jornada',async()=>{
  const p=await b.createPlan(),h=await b.app(p);
  try{const key=scope(h.w);h.hook('spm_close_program_day',()=>({data:null,error:{message:'Network disconnected after commit'}}));await assert.rejects(h.w.SPM_COMPLETE_DAILY_PRACTICE(1,key,{confirmVoluntary:true}),/confirmar el guardado/);assert.equal(h.w.SPM_RESOURCE_CONTEXT().day,1);assert.equal((await b.state(p)).plan.current_day,2);

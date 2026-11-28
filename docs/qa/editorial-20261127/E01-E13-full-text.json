@@ -205,7 +205,7 @@
     "occurrences": 1,
     "status": "changed",
     "reason": "Anexo 02: modalidad, respuesta real sin mejora obligatoria, voluntariedad y continuidad.",
-    "audio_source": "Resumen de tarjeta; los guiones relacionados figuran en active-corpus.json",
+    "audio_source": "Resumen de tarjeta; los guiones relacionados figuran en active-corpus.json.gz",
     "relation": "Resumen exacto de fuente. Cambio no crea nueva técnica ni exige un resultado."
   },
   {
@@ -216,7 +216,7 @@
     "occurrences": 1,
     "status": "changed",
     "reason": "Anexo 02: modalidad, respuesta real sin mejora obligatoria, voluntariedad y continuidad.",
-    "audio_source": "Resumen de tarjeta; los guiones relacionados figuran en active-corpus.json",
+    "audio_source": "Resumen de tarjeta; los guiones relacionados figuran en active-corpus.json.gz",
     "relation": "Resumen exacto de fuente. Cambio no crea nueva técnica ni exige un resultado."
   },
   {
@@ -227,7 +227,7 @@
     "occurrences": 1,
     "status": "changed",
     "reason": "Anexo 02: modalidad, respuesta real sin mejora obligatoria, voluntariedad y continuidad.",
-    "audio_source": "Resumen de tarjeta; los guiones relacionados figuran en active-corpus.json",
+    "audio_source": "Resumen de tarjeta; los guiones relacionados figuran en active-corpus.json.gz",
     "relation": "Resumen exacto de fuente. Cambio no crea nueva técnica ni exige un resultado."
   },
   {

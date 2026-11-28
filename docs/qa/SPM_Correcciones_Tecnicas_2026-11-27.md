@@ -2,7 +2,7 @@
 
 ## Estado de la entrega
 
-Implementación preparada en la rama local `fix/spm-technical-20261127` sobre el commit `c27bbbba0292513b898d0684a30a95cd1e4e6449`. El alcance es una versión de revisión: nueva agenda, persistencia y cierre, voz, continuidad y edición de los textos disponibles. La migración de base de datos se entrega para revisión; no se ha aplicado al proyecto de producción. La pausa comercial se mantiene.
+Implementación publicada para revisión en la rama `fix/spm-technical-20261127` sobre el commit `c27bbbba0292513b898d0684a30a95cd1e4e6449`. El alcance es una versión de revisión: nueva agenda, persistencia y cierre, voz, continuidad y edición de los textos disponibles. La migración de base de datos se entrega para revisión; no se ha aplicado al proyecto de producción. La pausa comercial se mantiene.
 
 **Autorización explícita de publicación recibida:** la usuaria autorizó publicar el código corregido, los calendarios, los inventarios completos y los informes de QA en la rama pública `fix/spm-technical-20261127`, junto con un PR borrador y un preview de Vercel. Los bloqueos anteriores quedan documentados como antecedentes; la subida de los objetos ya se aceptó y se verificó por sus SHA. El resultado alojado y sus comprobaciones se comunican en el PR y en la entrega de publicación. La autorización no incluye fusionar en `main`, migrar producción ni reabrir cobros.
 
@@ -29,6 +29,8 @@ La operación `spm_close_program_day` comprueba propiedad, acceso, plan, versió
 Se cubren los siete cierres históricos defectuosos: Erección 16/19, Control 16, Confianza 16/19 y Hábitos 16/19. La ausencia de prácticas realizadas se conserva como tal. El día 28 produce `cycle_status=completed` y un plan completado; no genera un día 29 ni exige un nuevo cierre al reingresar.
 
 `spm_save_activity` guarda cada actividad con revisión optimista y un identificador de operación. Repetir una solicitud cuya respuesta se perdió recupera el mismo recibo. Dos ediciones incompatibles no se pisan silenciosamente. El adaptador conserva el intento original mientras su resultado es incierto; abrir de nuevo permite consultar el registro canónico antes de cambiar las respuestas.
+
+**Reintento con fecha regenerada (28/11):** se corrigió la comparación de intención del adaptador: las pantallas regeneran `date` al pulsar Guardar. Esa marca temporal no representa una respuesta distinta. El reintento conserva el payload original completo, incluida la fecha, revisión y UUID; cambiar respuestas mientras falta confirmación sigue rechazado. Una regresión pierde la respuesta después del commit PostgreSQL y reintenta sin lectura intermedia: verifica un solo registro, revisión 1 y ningún cierre ni avance. La tanda `live-progress-postgres.test.cjs` aprobó **13/13**. El detalle y los límites están en `spm-retry-and-browser-reconciliation-20261128.md`.
 
 Las funciones nuevas usan `SECURITY INVOKER`. Las políticas de acceso y los triggers protegen los manifiestos, recibos, cierres, identidad del plan y pertenencia de los registros. Las pruebas comprueban usuario propietario, otro usuario y sesión anónima, además de intentos directos de saltarse el cierre. Las funciones existentes para completar respuestas y corregir una señal de seguridad siguen funcionando bajo su contexto autorizado; un usuario autenticado no puede imitar ese privilegio con una actualización directa.
 
@@ -78,7 +80,7 @@ La verificación adicional de los componentes de Respiración aprobó **42/42 pr
 
 Después de las últimas cuatro redacciones HTML se ejecutó otra tanda focal de aplicación y reingreso: **17/17**, también sin fallos ni omisiones (`spm-app-final-20261127.tap`). Estos casos se solapan con la suite principal.
 
-Después de la autorización expresa se publicaron la rama, el PR borrador #85 y un preview de Vercel. La suite Node de la primera publicación aprobó **729/729**; en el código consolidado `ced7a2a` aprobó **733/733**, sin fallos ni omisiones, junto con **127/127 Vitest**. La revisión del preview corrigió una política de evaluación que no se servía y un panel de voz que podía interceptar navegación móvil. En el navegador cloud ya se verificaron Conexión 1→28, ausencia de línea base, cierre voluntario del ciclo, guardado parcial/final de Conexión 13 y los tres estados de EHS en Erección 1. Los smoke móviles de Deseo semanas 2 y 3–4 aprobaron Chrome y WebKit en `ced7a2a`. Los commits comprobados, las comprobaciones de CI y los límites están en los informes enlazados. Esta evidencia no certifica el backend alojado ni sonido físico.
+Después de la autorización expresa se publicaron la rama, el PR borrador #85 y un preview de Vercel. Las cifras siguientes identifican tandas históricas; el estado de la última revisión se consulta en [el PR #85](https://github.com/lucenithfusm-cmyk/spm-mvp/pull/85) y sus comprobaciones asociadas al commit. La suite Node de la primera publicación aprobó **729/729**; en el código consolidado `ced7a2a` aprobó **733/733**, sin fallos ni omisiones, junto con **127/127 Vitest**. La revisión del preview corrigió una política de evaluación que no se servía y un panel de voz que podía interceptar navegación móvil. En el navegador cloud ya se verificaron Conexión 1→28, ausencia de línea base, cierre voluntario del ciclo, guardado parcial/final de Conexión 13 y los tres estados de EHS en Erección 1. Los smoke móviles de Deseo semanas 2 y 3–4 aprobaron Chrome y WebKit en `ced7a2a`. Los commits comprobados, las comprobaciones de CI y los límites están en los informes enlazados. Esta evidencia no certifica el backend alojado ni sonido físico.
 
 Para reproducir las pruebas principales:
 
@@ -107,7 +109,7 @@ La revisión automática había rechazado publicar el inventario completo despu�
 - [Agenda, escenarios y decisiones](spm-agenda-20261127-review.md)
 - [Matriz de las tres variantes mixtas](spm-agenda-20261127-mixed-matrix.md)
 - [Implementación y QA de voz](spm-voice-20261127-qa.md)
-- [Inventario de voz y vídeos](spm-voice-20261127-inventory.json)
+- [Inventario de voz y vídeos](spm-voice-20261127-inventory.json.gz)
 - [Revisión editorial completa](editorial-20261127/EDITORIAL_REVIEW.md)
 - [Matriz del corpus activo](editorial-20261127/active-corpus-matrix.md)
 - [Discrepancias verificadas en los cuatro Insights](editorial-20261127/insights-es-visual-review.json)

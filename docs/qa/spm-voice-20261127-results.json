@@ -31,7 +31,7 @@
   "total_tests_passed": 361,
   "total_tests_failed": 0,
   "source_inventory": {
-    "file": "docs/qa/spm-voice-20261127-inventory.json",
+    "file": "docs/qa/spm-voice-20261127-inventory.json.gz",
     "source_files": 90,
     "call_candidates": 279,
     "linked_text_candidates": 965,
@@ -165,7 +165,10 @@
     "Conexión_1_13_28_real_listening": "not_performed"
   },
   "database_or_auth_claim": "none; these tests do not certify remote persistence, RLS or authenticated E2E",
-  "final_inventory_sha256": "bf09a1e1eaf75d13572d1cb72718068ad1a0bba43f548aad7608e00fa0034428",
+  "final_inventory_sha256": "f79a1b497cc66bb19678786d75edb5aefbac50c5e76377c33d2859ee2bbb9b05",
   "test_evidence_timing": "The three focused voice logs reflect the implementation test run. Final source/asset hashes below were refreshed after the final editorial-only builds. The root complete-suite report verifies the combined final snapshot.",
-  "editorial_corpus_sha256": "6b3c666ddff137015610b7cb79d75cd2137758f17f442275c14b87ff474f7013"
+  "editorial_corpus_sha256": "3fda62cab16afeb1728ed16c0e416ffecea8ad9964efc049a1954baa4e0217d7",
+  "inventory_format": "gzip-compressed complete JSON; hashes refer to compressed files",
+  "final_inventory_json_sha256": "aa59f8b84612c27c9de2c6efce7c8ebcad03f78b927403acdc7f65b455933157",
+  "editorial_corpus_json_sha256": "44aafd1c3becd484dd96efbe9e8b6e635acdd567be585dbc5882b9dc8ab35d38"
 }

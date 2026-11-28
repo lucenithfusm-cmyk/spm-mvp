@@ -11,6 +11,8 @@ const matching=value=>routes.filter(route=>route.src&&new RegExp(route.src).test
 const denied=value=>matching(value).find(route=>route.status===404&&route.continue!==true);
 const blocked=[
  '/docs/qa/editorial-20261127/active-corpus.json',
+ '/docs/qa/editorial-20261127/active-corpus.json.gz',
+ '/docs/qa/spm-voice-20261127-inventory.json.gz',
  '/docs/qa/spm-agenda-legacy-manifest.json?v=1',
  '/scripts/qa/build-progress-migration.cjs',
  '/tests/support/progress-schema.sql',

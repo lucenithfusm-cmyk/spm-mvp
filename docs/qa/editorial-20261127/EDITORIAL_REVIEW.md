@@ -12,7 +12,7 @@ La base para el antes/después es `c27bbbba0292513b898d0684a30a95cd1e4e6449`. Lo
 
 | Archivo | Contenido y uso |
 |---|---|
-| `active-corpus.json` | Identidades y asignaciones de agenda, fuentes y claves, textos íntegros antes/después, estado revisado/conservado, objetivo, acción, registro, modalidad, cierre y comprobación pendiente. |
+| `active-corpus.json.gz` | Identidades y asignaciones de agenda, fuentes y claves, textos íntegros antes/después, estado revisado/conservado, objetivo, acción, registro, modalidad, cierre y comprobación pendiente. |
 | `active-corpus-matrix.md` | Tabla legible por identidad de contenido y número de apariciones. |
 | `active-corpus-summary.json` | Cifras reproducibles y errores de extracción. |
 | `E01-E13-full-text.json` | Las nueve guías completas de Conexión afectadas por E01–E09, los tres resúmenes E10–E12 y el cue E13. No son sólo citas recortadas del anexo. |
@@ -29,6 +29,13 @@ La base para el antes/después es `c27bbbba0292513b898d0684a30a95cd1e4e6449`. Lo
 | `breathing-final-build.log`, `pelvic-final-build.log` | Builds finales de fuentes y distribución sincronizados. |
 | `sensate-tests.tap` | 28 pruebas aprobadas tras el ajuste de cierre de Focalización. |
 | `coverage-gaps.json` | Pendientes específicos, fuente y siguiente comprobación. |
+
+Los inventarios completos se distribuyen como JSON comprimido sin pérdida. `active-corpus.json.gz` contiene todos los campos y textos; `../spm-voice-20261127-inventory.json.gz` contiene todas las fuentes, llamadas candidatas, textos y dependencias de video. Los generadores escriben ese formato y el auditor de voz lo lee directamente. Para consultar los JSON:
+
+```sh
+gzip -dc docs/qa/editorial-20261127/active-corpus.json.gz > /tmp/spm-active-corpus.json
+gzip -dc docs/qa/spm-voice-20261127-inventory.json.gz > /tmp/spm-voice-inventory.json
+```
 
 El barrido genérico inicial de 18.305 candidatos se retiró del entregable principal: mezclaba código, rutas, duplicados y archivos no efectivos. Se conserva fuera del repositorio como auxiliar de trabajo. No se utiliza como evidencia de revisión integral.
 

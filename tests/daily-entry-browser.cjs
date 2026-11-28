@@ -8,7 +8,9 @@ const fixture=fs.readFileSync(path.join(__dirname,'returning-user-fixture.js'),'
   const page=await browser.newPage({viewport:{width,height:844},ignoreHTTPSErrors:true});page.setDefaultTimeout(15000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
   let mock=fixture.replace("parent.document.getElementById('route').value",JSON.stringify(primary)).replace("parent.document.getElementById('safety')?.value||'none'","'none'").replace('motives:[primary]','motives:[primary,"desire"]').replace('primary_domain:primary','primary_domain:primary,secondary_domain:"desire"');
   await page.route('**/npm/@supabase/supabase-js@2',r=>r.fulfill({body:mock,contentType:'text/javascript'}));
-  await page.goto(base+'live.html?v=20261013-entry2');await page.locator('#map.on').waitFor();await page.locator('#goPlan').click();await page.locator('#plan.on #spmGoToday').waitFor();
+  // This smoke specifically covers the welcome Map → plan CTA path. A normal
+  // returning visit now restores directly into Hoy, covered by the other smokes.
+  await page.goto(base+'live.html?v=20261013-entry2&welcome=1');await page.locator('#map.on').waitFor();await page.locator('#goPlan').click();await page.locator('#plan.on #spmGoToday').waitFor();
   const cta=page.locator('#spmGoToday');await page.waitForFunction(()=>window.SPM_CURRENT_DAY===12&&document.querySelector('#spmGoToday').textContent.includes('Día 12'));
   await page.waitForFunction(()=>document.activeElement?.id==='spmGoToday');await page.screenshot({path:`/tmp/spm-daily-entry-${primary}-${width}.png`});
   const box=await cta.boundingBox();console.log(JSON.stringify({primary,width,ctaTop:box.y,ctaBottom:box.y+box.height,firstPlanChild:await page.locator('#plan').evaluate(p=>p.firstElementChild.id)}));assert.ok(box.y>=await page.locator('.top').evaluate(h=>h.getBoundingClientRect().bottom)&&box.y+box.height<=844,'Daily CTA visible without scrolling');checks++;
