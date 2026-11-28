@@ -34,7 +34,7 @@ function hydrate(spec,c){
  const identity={...spec,scheduleVersion:versionOf(c),scheduledDay:Number(c.day),sourceDay:Number(spec.sourceDay),contentVersion:spec.contentVersion};
  // source ID, content ID and assignment ID remain independently available even
  // where the legacy renderer still calls its daily slot "main".
- return {...item,...identity,title:spec.title,connectionDay:spec.connectionDay||(spec.kind==='connection'?spec.sourceDay:undefined),optional:spec.optional===true,
+ return {...item,...identity,...(versionOf(c)===BALANCED_VERSION?{confidenceDay:spec.confidenceDay||undefined}:{}),title:spec.title,connectionDay:spec.connectionDay||(spec.kind==='connection'?spec.sourceDay:undefined),optional:spec.optional===true,
   label:spec.role==='primary'?'TU PRÁCTICA PRINCIPAL':spec.role==='support'?'UN APOYO SEGÚN TU NECESIDAD':'RECURSO OPCIONAL',
   optionalLabel:spec.role==='primary'?'PRÁCTICA PRINCIPAL · VOLUNTARIA':'APOYO · VOLUNTARIO',
   integratedExplanations:[]};
