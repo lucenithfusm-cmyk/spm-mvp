@@ -332,7 +332,7 @@
         "program-checkpoint": 3,
         "nutrition": 10,
         "sleep": 18,
-        "confidence": 10,
+        "confidence": 9,
         "pelvic_strength": 8,
         "movement": 9,
         "breathing": 8,
@@ -340,8 +340,8 @@
         "sensate": 6,
         "recovery": 7,
         "connection": 3,
-        "worksheet": 2,
-        "ep-checkpoint": 1
+        "ep-checkpoint": 2,
+        "worksheet": 2
       },
       "activeCollisions": [
         3,
@@ -435,7 +435,7 @@
         "program-checkpoint": 3,
         "nutrition": 10,
         "sleep": 18,
-        "confidence": 10,
+        "confidence": 9,
         "pelvic_strength": 8,
         "movement": 9,
         "breathing": 8,
@@ -444,8 +444,8 @@
         "recovery": 7,
         "desire": 3,
         "connection": 3,
-        "worksheet": 2,
-        "ep-checkpoint": 1
+        "ep-checkpoint": 2,
+        "worksheet": 2
       },
       "activeCollisions": [
         3,
