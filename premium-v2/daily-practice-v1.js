@@ -242,9 +242,6 @@ function todayPriority(a){
  if(a.kind==='video')return 3;
  return 4;
 }
-function todaySection(a){
- return a.kind==='wellness'?'Bienestar':todayPriority(a)<=2?'Tu práctica principal':a.kind==='video'?'Video de hoy':'Actividad de hoy';
-}
 // Restituye la programación educativa original sin añadir requisitos de cierre
 // ni alterar la identidad de las actividades de la agenda versionada.
 function todayEducationVideos(c,items){
@@ -278,7 +275,7 @@ function recoveryCard(plan,c){
 function render(){
  layout();const host=$('#spmDailySession'),c=ctx();if(!host)return;if(!c){host.replaceChildren();return;}
  const plan=agenda(c),items=plan.assignments,required=plan.required,done=required.filter(a=>recordSatisfies(a,records,c)).length;
- const updated=plan.version===window.SPM_AGENDA?.VERSION,visible=[...items].sort((a,b)=>todayPriority(a)-todayPriority(b)),decision=closeDecision(c,records,{recordsLoaded:loaded});
+ const updated=plan.version===window.SPM_AGENDA?.VERSION,visible=updated?[...items].sort((a,b)=>todayPriority(a)-todayPriority(b)):items,decision=closeDecision(c,records,{recordsLoaded:loaded});
  const pelvicPreview=!updated&&Number(c.day)===1&&window.SPM_DAILY_RESOURCES?.strengthEligible?.(c)===true;
  const paused=restricted(c),pending=required.some(a=>restricted(c,a));
  // Una sincronización posterior al guardado no debe desmontar el cierre visible.
