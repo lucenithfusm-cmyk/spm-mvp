@@ -33,7 +33,7 @@ function restriction(c,s={}){
  if(sc.aware!=='ok'||sc.releaseOk!=='si'||sc.comp?.length!==3)return 'awareness';
  return 'ready';
 }
-let modal=null,scope='',state={},openDay=1,origin='library',intent='library',activityId=null,openedAt=0,initialResults=new Set(),acceptedResult='',onResult=null,onClose=null,lastFocus=null,dirty=0,saved=0,timer=0,inFlight=null,watch=0,generation=0;
+let modal=null,scope='',state={},openDay=1,sourceDay=1,origin='library',intent='library',activityId=null,openedAt=0,initialResults=new Set(),acceptedResult='',onResult=null,onClose=null,lastFocus=null,dirty=0,saved=0,timer=0,inFlight=null,watch=0,generation=0;
 const sameContext=()=>scopeOf(ctx())===scope&&(origin!=='dailyPlan'||Number(ctx()?.day)===openDay);
 const effectiveRestriction=()=>{const level=restriction(ctx(),state);return level==='review'?'review':intent==='daily-relax'?'relax':level;};
 function status(text,error=false){const el=modal?.querySelector('[data-pf-status]');if(el){el.textContent=text;el.dataset.error=String(error);}const retry=modal?.querySelector('[data-pf-retry]');if(retry)retry.hidden=!error;}
@@ -76,6 +76,7 @@ async function load(opts){
  if(modal&&!(await close()))return false;
  const c=ctx();if(!c)return false;
  scope=scopeOf(c);openDay=Number.isInteger(opts.day)&&opts.day>=1&&opts.day<=28?opts.day:Math.min(28,Math.max(1,c.day||1));origin=['dailyPlan','erectile','library'].includes(opts.origin)?opts.origin:'library';
+ sourceDay=Number.isInteger(opts.sourceDay)&&opts.sourceDay>=1&&opts.sourceDay<=28?opts.sourceDay:openDay;
  if(origin==='dailyPlan'&&Number(c.day)!==openDay){scope='';return false;}
  intent=origin==='dailyPlan'?(opts.intent==='scheduled'?'scheduled':'daily-relax'):'library';activityId=typeof opts.activityId==='string'&&/^[a-z0-9-]{1,60}$/.test(opts.activityId)?opts.activityId:null;
  onResult=typeof opts.onResult==='function'?opts.onResult:null;onClose=typeof opts.onClose==='function'?opts.onClose:null;openedAt=Date.now();acceptedResult='';initialResults=new Set();
@@ -96,7 +97,7 @@ function showLab(){
  const token=generation;
  window.SPM_PELVIC_LAB_HOST={
   getState:()=>token===generation?clone(state):{},write:(k,v)=>token===generation&&write(k,v),close:()=>token===generation?close():Promise.resolve(false),
-  getContext:()=>({day:openDay,origin,intent,activityId,restriction:token===generation&&sameContext()?effectiveRestriction():'review'}),
+  getContext:()=>({day:openDay,sourceDay,origin,intent,activityId,restriction:token===generation&&sameContext()?effectiveRestriction():'review'}),
   onResult:r=>token===generation&&receiveResult(r),
  };
  const frame=document.createElement('iframe');frame.title='Pelvic Floor Lab · Conciencia y relajación';frame.allow='autoplay';frame.src='pelvic-floor-lab/index.html?v=20261120-audio-fullscreen1';
