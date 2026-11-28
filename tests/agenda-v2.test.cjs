@@ -130,3 +130,26 @@ test('complete pre-reduction agenda retains the approved inventory in all 168 da
   if(primary==='ejaculation')assert.equal(count('ejaculation'),12);
  }
 });
+
+
+test('balanced candidate resolves every day and preserves content identities for all routes and mixed profiles',()=>{
+ const h=harness(),api=h.window.SPM_DAILY_PRACTICE,version='spm-20261128-v2';
+ for(const primary of routes)for(const secondary of primary==='desire'?[null]:[null,'desire'])for(const strength of [false,true]){
+  const unique=new Set();const counts={},loads=[];
+  for(let day=1;day<=28;day++){
+   const c=h.makeContext(primary,day,{scheduleVersion:version,secondary,motives:[primary,...(secondary?['desire']:[])]});if(strength)c.answers.pf_awareness='good_control';h.setContext(c);
+   const p=api.agenda(c);assert.ok(p.ok,primary+'/'+secondary+'/'+strength+'/'+day+': '+p.reason);
+   assert.equal(p.version,version);assert.ok(p.assignments.length>0);const items=p.assignments.filter(a=>!a.reminder);
+   assert.equal(new Set(p.assignments.map(a=>a.id)).size,p.assignments.length);
+   assert.ok(items.every(a=>a.scheduledDay===day&&a.assignmentId&&a.sourceActivityId));
+   for(const a of items){assert.ok(!unique.has(a.contentId),'Repeated '+primary+'/'+secondary+'/'+a.contentId);unique.add(a.contentId);counts[a.family]=(counts[a.family]||0)+1;}
+   assert.deepEqual(Array.from(p.required,a=>a.id),Array.from(items.filter(a=>!a.optional),a=>a.id));
+   loads.push(items.length);
+  }
+  assert.equal(counts.recovery,7);assert.equal(counts.movement,9);assert.equal(counts.nutrition,10);assert.equal(counts.sleep,18);assert.equal(counts.sensate,6);assert.equal(counts.pelvic_strength||0,strength?8:0);
+  if(primary==='erection')assert.equal(counts.erection,10);
+  if(primary==='ejaculation')assert.equal(counts.ejaculation,12);
+  if(primary==='desire')assert.equal(counts.desire,28);
+  assert.ok(Math.max(...loads)<=6);
+ }
+});
