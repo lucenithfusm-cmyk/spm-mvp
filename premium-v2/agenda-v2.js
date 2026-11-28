@@ -1,6 +1,8 @@
 /* SPM 27/11/2026. A versioned selection of existing activities, never a second curriculum. */
 (()=>{'use strict';
-const VERSION='spm-20261127-v1',LEGACY_VERSION='legacy';
+const VERSION='spm-20261127-v1',BALANCED_VERSION='spm-20261128-v2',LEGACY_VERSION='legacy';
+const versioned=v=>v===VERSION||v===BALANCED_VERSION;
+const manifestFor=v=>v===BALANCED_VERSION?window.SPM_BALANCED_AGENDA_MANIFEST:window.SPM_AGENDA_MANIFEST;
 const aliases={anxiety:'confidence',mixed:'confidence',optimization:'wellbeing'};
 const routeOf=c=>aliases[c?.primary]||c?.primary;
 const versionOf=c=>c?.scheduleVersion||c?.schedule_version||LEGACY_VERSION;
@@ -13,7 +15,7 @@ function error(code,reason,c){return {ok:false,code,reason,version:versionOf(c),
 function requested(c,scenario){return c?.recoveryCase===scenario||c?.recoveryRequests?.includes(scenario)||requests.get(scopeOf(c)+':'+c?.day)?.has(scenario)===true;}
 function requestRecovery(c,scenario){if(!scopeOf(c)||typeof scenario!=='string')return false;const key=scopeOf(c)+':'+c.day;const selected=requests.get(key)||new Set();selected.add(scenario);requests.set(key,selected);return true;}
 function selection(c){
- const manifest=window.SPM_AGENDA_MANIFEST,route=routeOf(c),day=Number(c?.day);
+ const manifest=manifestFor(versionOf(c)),route=routeOf(c),day=Number(c?.day);
  const mixed=lowDesire(c)&&manifest?.variants?.[route+'-desire'];
  return (mixed||manifest?.routes?.[route])?.[day]||null;
 }
@@ -24,11 +26,12 @@ function hydrate(spec,c){
  const source={...c,userId:'spm-content-catalog',planId:spec.sourceRoute,answers:{...c.answers,pf_awareness:'unsure',pf_tension:1},primary:spec.sourceRoute,day:spec.sourceDay,secondary:null,motives:[spec.sourceRoute],safety:'none',flags:[],checkins:[],completed:[],scheduleVersion:LEGACY_VERSION};
  let item=legacy(source).find(a=>a.id===spec.sourceActivityId);
  if(spec.kind==='pelvic'&&spec.pelvicIntent==='scheduled')item={kind:'pelvic',pelvicIntent:'scheduled',pelvicPreference:'classic',title:spec.title,summary:'Sesión opcional de contracción y relajación según tu preparación guardada.'};
+ if(spec.kind==='video'&&!item){const v=window.SPM_VIDEO_LIBRARY?.find(x=>x.key===spec.videoKey);if(v)item={kind:'video',videoKey:v.key,title:spec.title,summary:window.SPM_VIDEO_ACTIONS?.summary(v.key)||'Abre la explicación de hoy.',duration:v.duration};}
  if(!item)throw Error('Falta el contenido '+spec.catalogCode);
  if(spec.confidenceDay&&!item.confidenceDay)throw Error('No se cargó la pantalla de Confianza '+spec.confidenceDay);
  if(spec.kind==='connection'&&!window.SPM_CONNECTION)throw Error('No se cargó Conexión');
  if(spec.kind==='sensate'&&!window.SPM_DAILY_SUPPORT)throw Error('No se cargó Focalización');
- const identity={...spec,scheduleVersion:VERSION,scheduledDay:Number(c.day),sourceDay:Number(spec.sourceDay),contentVersion:spec.contentVersion};
+ const identity={...spec,scheduleVersion:versionOf(c),scheduledDay:Number(c.day),sourceDay:Number(spec.sourceDay),contentVersion:spec.contentVersion};
  // source ID, content ID and assignment ID remain independently available even
  // where the legacy renderer still calls its daily slot "main".
  return {...item,...identity,title:spec.title,connectionDay:spec.connectionDay||(spec.kind==='connection'?spec.sourceDay:undefined),optional:spec.optional===true,
@@ -48,10 +51,16 @@ function resolve(c){
   if(!all.length)return error('catalog-unavailable','No se pudo cargar tu agenda anterior. Recarga para reintentar.',c);
   return {ok:true,version,route:routeOf(c),day:Number(c.day),assignments:all,required:all.filter(a=>!a.optional),resources:[],conditionalSupport:null};
  }
- if(version!==VERSION)return error('version-unknown','Esta versión del plan necesita actualizarse antes de continuar. Tus registros se conservan.',c);
- if(window.SPM_AGENDA_MANIFEST?.version!==VERSION)return error('manifest-unavailable','No se cargó la versión de tu agenda. Recarga para reintentar.',c);
+ if(!versioned(version))return error('version-unknown','Esta versión del plan necesita actualizarse antes de continuar. Tus registros se conservan.',c);
+ if(manifestFor(version)?.version!==version)return error('manifest-unavailable','No se cargó la versión de tu agenda. Recarga para reintentar.',c);
  const selected=selection(c);if(!selected?.primary)return error('day-unavailable','La jornada no está definida en esta versión de tu plan.',c);
  try{
+  if(version===BALANCED_VERSION){
+   const candidates=[selected.primary,selected.support,...selected.resources].filter(Boolean);
+   const assignments=candidates.filter(a=>a.condition!=='strength'||window.SPM_DAILY_RESOURCES?.strengthEligible?.(c)===true).map(a=>hydrate(a,c));
+   if(!assignments.length||new Set(assignments.map(a=>a.id)).size!==assignments.length||new Set(assignments.map(a=>a.contentId)).size!==assignments.length)throw Error('Agenda equilibrada no válida');
+   return {ok:true,version,route:routeOf(c),day:Number(c.day),assignments,required:assignments.filter(a=>!a.optional&&!a.reminder),resources:assignments.filter(a=>a.role==='resource'),conditionalSupport:null};
+  }
   const main=hydrate(selected.primary,c),support=hydrate(selected.support,c),resources=selected.resources.filter(a=>a.condition!=='strength'||window.SPM_DAILY_RESOURCES?.strengthEligible?.(c)===true).map(a=>hydrate(a,c));
   const eligibleSupport=!support||support.condition!=='recovery-request'||requested(c,support.scenario);
   const shown=[main,...(support&&eligibleSupport?[support]:[])];
@@ -63,7 +72,7 @@ function resolve(c){
   return {ok:true,version,route:routeOf(c),day:Number(c.day),assignments,required:shown.filter(a=>!a.optional),resources:compact,conditionalSupport:support&&!eligibleSupport?support:null};
  }catch(e){return error('content-unavailable','No se pudo preparar una actividad de esta jornada. Recarga para reintentar.',c);}
 }
-function metadata(a){return a?.scheduleVersion===VERSION?{scheduleVersion:VERSION,contentVersion:a.contentVersion,contentId:a.contentId,assignmentId:a.assignmentId,sourceActivityId:a.sourceActivityId,sourceDay:a.sourceDay,scheduledDay:a.scheduledDay,role:a.role}:{};}
-function matches(a,record){return a?.scheduleVersion!==VERSION||record?.scheduleVersion===VERSION&&record?.assignmentId===a.assignmentId&&record?.contentId===a.contentId&&record?.contentVersion===a.contentVersion&&record?.scheduledDay===a.scheduledDay;}
-window.SPM_AGENDA=Object.freeze({VERSION,LEGACY_VERSION,register,resolve,selection,versionOf,routeOf,sourceDay,metadata,matches,requestRecovery,requested});
+function metadata(a){return versioned(a?.scheduleVersion)?{scheduleVersion:a.scheduleVersion,contentVersion:a.contentVersion,contentId:a.contentId,assignmentId:a.assignmentId,sourceActivityId:a.sourceActivityId,sourceDay:a.sourceDay,scheduledDay:a.scheduledDay,role:a.role}:{};}
+function matches(a,record){return !versioned(a?.scheduleVersion)||record?.scheduleVersion===a.scheduleVersion&&record?.assignmentId===a.assignmentId&&record?.contentId===a.contentId&&record?.contentVersion===a.contentVersion&&record?.scheduledDay===a.scheduledDay;}
+window.SPM_AGENDA=Object.freeze({VERSION,BALANCED_VERSION,versioned,LEGACY_VERSION,register,resolve,selection,versionOf,routeOf,sourceDay,metadata,matches,requestRecovery,requested});
 })();
