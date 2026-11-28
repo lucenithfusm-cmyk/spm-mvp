@@ -245,6 +245,7 @@ function todayPriority(a){
 // Restituye la programación educativa original sin añadir requisitos de cierre
 // ni alterar la identidad de las actividades de la agenda versionada.
 function todayEducationVideos(c,items){
+ if(c.scheduleVersion===window.SPM_AGENDA?.BALANCED_VERSION)return []; // videos already assigned by the same calendar
  const existing=new Set(items.filter(a=>a.kind==='video').map(a=>a.videoKey));
  const scheduled=window.SPM_DAILY_RESOURCES?.videoFor(Number(c.day),c);
  const keys=new Set([scheduled,...items.flatMap(a=>(a.integratedExplanations||[]).map(v=>v.videoKey))].filter(Boolean));
@@ -275,7 +276,7 @@ function recoveryCard(plan,c){
 function render(){
  layout();const host=$('#spmDailySession'),c=ctx();if(!host)return;if(!c){host.replaceChildren();return;}
  const plan=agenda(c),items=plan.assignments,required=plan.required,done=required.filter(a=>recordSatisfies(a,records,c)).length;
- const updated=plan.version===window.SPM_AGENDA?.VERSION,visible=updated?[...items].sort((a,b)=>todayPriority(a)-todayPriority(b)):items,decision=closeDecision(c,records,{recordsLoaded:loaded});
+ const balanced=plan.version===window.SPM_AGENDA?.BALANCED_VERSION,updated=window.SPM_AGENDA?.versioned?.(plan.version)===true,visible=balanced?items.filter(a=>!a.reminder):updated?[...items].sort((a,b)=>todayPriority(a)-todayPriority(b)):items,decision=closeDecision(c,records,{recordsLoaded:loaded});
  const pelvicPreview=!updated&&Number(c.day)===1&&window.SPM_DAILY_RESOURCES?.strengthEligible?.(c)===true;
  const paused=restricted(c),pending=required.some(a=>restricted(c,a));
  // Una sincronización posterior al guardado no debe desmontar el cierre visible.
@@ -536,9 +537,9 @@ async function launch(id){
    let baseline;
    if(contentDay===28){
     let baselineDay=1,baselineId=module.storageKey,baselineSpec=null;
-    if(a.scheduleVersion===window.SPM_AGENDA?.VERSION){
+    if(window.SPM_AGENDA?.versioned?.(a.scheduleVersion)){
      baselineDay=null;
-     for(let d=1;d<=28;d++){const row=window.SPM_AGENDA.selection({...c,day:d});const candidate=[row?.primary,row?.support].find(x=>x?.kind==='connection'&&Number(x.connectionDay||x.sourceDay)===1);if(candidate){baselineDay=d;baselineId=candidate.id;baselineSpec={...candidate,scheduleVersion:a.scheduleVersion};break;}}
+     for(let d=1;d<=28;d++){const row=window.SPM_AGENDA.selection({...c,day:d});const candidate=[row?.primary,row?.support,...(row?.resources||[])].find(x=>x?.kind==='connection'&&Number(x.connectionDay||x.sourceDay)===1);if(candidate){baselineDay=d;baselineId=candidate.id;baselineSpec={...candidate,scheduleVersion:a.scheduleVersion};break;}}
     }
     if(baselineDay!==null){const first=await window.SPM_DAILY_RECORDS.read(session.scope,baselineDay);if(active!==session||!validActive())return;const record=first[baselineId];if(module.complete(1,record)&&(!baselineSpec||window.SPM_AGENDA.matches(baselineSpec,record)))baseline=record.answers;}
    }
@@ -573,7 +574,7 @@ async function launch(id){
    }
   else if(['confidence','response','recovery'].includes(a.kind))window.SPM_RESOURCES.open(a.kind,Number(c.day),{origin:'dailyPlan',scenario:a.scenario});
   else if(a.kind==='ep-checkpoint')window.SPM_EP_ASSESSMENT.open(Number(c.day));
-  else if(a.kind==='pelvic')await window.SPM_PELVIC_LAB.openScheduled({origin:'dailyPlan',day:Number(c.day),activityId:a.id,intent:pelvicIntent(a),preference:pelvicIntent(a)==='scheduled'?'classic':'lab',onResult:r=>receivePelvicResult(r,session,a),onClose:()=>{if(active!==session||!validActive())return;if(freshPelvicResult(a))confirmActivity(a.id);else open();}});
+  else if(a.kind==='pelvic')await window.SPM_PELVIC_LAB.openScheduled({origin:'dailyPlan',day:Number(c.day),sourceDay:Number(a.sourceDay||c.day),activityId:a.id,intent:pelvicIntent(a),preference:pelvicIntent(a)==='scheduled'?'classic':'lab',onResult:r=>receivePelvicResult(r,session,a),onClose:()=>{if(active!==session||!validActive())return;if(freshPelvicResult(a))confirmActivity(a.id);else open();}});
   else if(a.kind==='breathing')await window.SPM_BREATHING_LAB.open({origin:'dailyPlan',day:Number(c.day),activity:a});
   else if(a.kind==='sensate')await window.SPM_SENSATE_LAB.open({origin:'dailyPlan',day:Number(c.day),activity:a});
   else if(a.kind==='wellness')wellness(a);
