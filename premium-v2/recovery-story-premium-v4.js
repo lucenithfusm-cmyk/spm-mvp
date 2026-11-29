@@ -61,15 +61,10 @@ function patientSrc(index){
  if(window.SPM_REAL_AVATAR)return window.SPM_REAL_AVATAR;
  return `assets/insights/insight-${index}-${lang()==='en'?'en':'es'}.png`;
 }
-function cancelSpeech(){try{window.SPM_VOICE?.cancel?.()}catch{}speaking=false;if(activeRoot){activeRoot.querySelector('.spm-v4-wave')?.classList.remove('playing');}}
+function cancelSpeech(){window.SPM_RECOVERY_AUDIO?.stop();}
 function setActive(root,i,scroll=true){root.querySelectorAll('.spm-v4-card').forEach((c,n)=>c.classList.toggle('active',n===i));const c=root.querySelectorAll('.spm-v4-card')[i];if(scroll&&c)c.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});}
-function playStory(root,story){
- cancelSpeech();activeRoot=root;speaking=true;let i=0;
- const next=()=>{if(!speaking||activeRoot!==root||!root.isConnected)return;if(i>=story.turns.length){speaking=false;root.querySelector('.spm-v4-wave')?.classList.remove('playing');root.querySelector('.spm-v4-status').textContent=t('Historia finalizada. Puedes escucharla nuevamente cuando quieras.','Story finished. You can listen again whenever you want.');return;}
-  const turn=story.turns[i];window.SPM_VOICE?.listen(lang()==='en'?turn.en:turn.es,{owner:root,lang:lang()==='en'?'en-US':'es-CO',onstate:({state,message})=>{if(state==='playing'){setActive(root,i,true);root.querySelector('.spm-v4-wave')?.classList.add('playing');root.querySelector('.spm-v4-status').textContent=(turn.who==='doctor'?'Doctor SPM':t('Paciente','Patient'))+': '+t('reproduciendo…','playing…');}if(state==='error'){speaking=false;root.querySelector('.spm-v4-status').textContent=message;}},onend:()=>{i++;next();},oncancel:()=>{speaking=false;root.querySelector('.spm-v4-wave')?.classList.remove('playing');}});
- };next();
-}
-function pauseResume(root){if(!speaking)return;try{if(window.SPM_VOICE.paused){window.SPM_VOICE.resume();root.querySelector('.spm-v4-pause').textContent='⏸ '+t('Pausar audio','Pause audio');root.querySelector('.spm-v4-wave')?.classList.add('playing');}else{window.SPM_VOICE.pause();root.querySelector('.spm-v4-pause').textContent='▶ '+t('Reanudar desde este párrafo','Resume this paragraph');root.querySelector('.spm-v4-wave')?.classList.remove('playing');root.querySelector('.spm-v4-status').textContent=t('Audio en pausa.','Audio paused.');}}catch{}}
+function playStory(root){if(window.SPM_RECOVERY_AUDIO){window.SPM_RECOVERY_AUDIO.play(root);return;}const el=root.querySelector('.spm-v4-status');if(el)el.textContent=t('La grabación original no está disponible. Puedes leer la historia.','The original recording is unavailable. You can read the story.');}
+function pauseResume(root){window.SPM_RECOVERY_AUDIO?.toggle(root);}
 
 function renderScene(scene){
  if(!scene||scene.dataset.spmPremiumV4==='1')return;
