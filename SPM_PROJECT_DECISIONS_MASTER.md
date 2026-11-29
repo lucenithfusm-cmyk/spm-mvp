@@ -312,15 +312,15 @@ En producción, datos de salud deben usar almacenamiento autenticado y seguro; l
 Antes de realizar cambios grandes, consultar este documento y mantener coherencia con estas decisiones. Si una nueva decisión modifica una regla anterior, actualizar este archivo para que quede como fuente de verdad del producto.
 
 
-## 21. Voz estándar del dispositivo · decisión vigente del 27/11/2026
+## 21. Voz estándar del dispositivo y excepciones · aclaración del 28/11/2026
 
-Por instrucción expresa de Lucenith, todas las narraciones usan la voz estándar del dispositivo. Esta decisión sustituye las prioridades anteriores de Lenny, grabaciones y voces por género, también en personajes y videos narrados. Los textos aprobados y los activos históricos se conservan como procedencia.
+La voz estándar del dispositivo se aplica exclusivamente a las guías de las pantallas táctiles interactivas. Todos los videos de entrenamiento conservan íntegramente sus voces y pistas originales; las siete historietas de recuperación después de una caída conservan sus grabaciones originales de paciente masculino y doctora profesional. No editar, regenerar, doblar, silenciar ni sustituir estas pistas.
 
 - Un único coordinador, `premium-v2/device-voice-v1.js`, controla las narraciones de Central y sus visores del mismo origen. `SpeechSynthesisUtterance.voice` no se asigna por defecto; se solicita español `es-CO`.
-- No seleccionar nombres, proveedor, género ni tono de personaje. La voz estándar varía entre dispositivos. Solo una elección explícita de recuperación puede cambiar a otra voz española disponible en ese equipo.
+- En guías táctiles no seleccionar nombres, proveedor, género ni tono de personaje. La voz estándar varía entre dispositivos. Solo una elección explícita de recuperación puede cambiar a otra voz española disponible en ese equipo.
 - Inicio por acción de escuchar/reanudar; cola exclusiva, cancelación al salir/cambiar sesión y callbacks descartados por generación. Pausa recuperable con el rótulo «Reanudar desde este párrafo».
 - Toda narración conserva texto legible. Los errores ofrecen lectura y reintento; escuchar no es requisito, registro de práctica ni cierre de jornada.
-- Las locuciones incrustadas requieren guion íntegro y sincronización por segmentos. El inventario de 27/11 identifica piezas sin esas fuentes como pendientes concretos; no se silencian con un resumen incompleto ni se declaran migradas.
+- Los videos conservan locuciones incrustadas. Las historietas reproducen el manifiesto original recovery-story-audio-v1.js y sus marcas temporales. No convertirlos a síntesis ni usarla como respaldo. Los inventarios del 27/11 describen el estado anterior a esta aclaración.
 - No encargar voces nuevas, no añadir otro proveedor TTS ni habilitar micrófono. La voz del navegador puede usar un servicio local o remoto del sistema.
 
 ### Historia sustituida (conservada para procedencia; no vigente)
