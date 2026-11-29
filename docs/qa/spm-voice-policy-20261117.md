@@ -1,6 +1,6 @@
-# SPM · Política vigente de voz, 27 de noviembre de 2026
+# SPM · Política vigente de voz, aclaración del 28 de noviembre de 2026
 
-La orden actual de Lucenith sustituye la decisión de 17/11 reproducida abajo. Todas las narraciones deben usar la voz estándar del dispositivo, sin filtro de nombre, género ni proveedor, incluido el contenido hablado de videos. No existe una excepción vigente para Lenny ni para un personaje.
+La voz estándar se aplica exclusivamente a las guías de pantallas táctiles. Por aclaración expresa de dirección del 28/11, todos los videos de entrenamiento y las siete historietas de recuperación mantienen sus voces y pistas originales. No editar, silenciar, regenerar ni sustituir sus audios. No crear nuevas voces.
 
 Implementación: `device-voice-v1.js`, coordinador compartido por pantallas e iframes de igual origen. Español `es-CO` por defecto, sin asignar `voice`. Recuperación por elección explícita de variante/voz expuesta por el dispositivo, texto equivalente, reintento por gesto, cancelación por generación y reanudación desde párrafo. Escuchar no escribe progreso.
 
