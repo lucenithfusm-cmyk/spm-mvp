@@ -16,38 +16,6 @@ async function setup({missing=false}={}){
  const act=async fn=>w.__act(fn);await act(()=>w.__mount());
  return{w,calls,errors,act,get canceled(){return canceled;},get plays(){return plays;},reject(value){reject=value;},async close(){await act(()=>w.__root.unmount());w.close();}};
 }
-const figure=h=>h.w.document.querySelector('figure'),button=(h,label)=>[...figure(h).querySelectorAll('button')].find(n=>n.textContent===label);
-async function click(h,label){const node=button(h,label);assert.ok(node,label);assert.equal(node.disabled,false,label+' enabled');await h.act(()=>node.click());}
-
-test('the six original scenes have complete readable narration and no autoplay or automatic progression',async()=>{
- const h=await setup();try{
-  assert.equal(h.calls.length,0);assert.equal(h.plays,0);assert.equal(h.w.__scenes.length,6);
-  assert.ok(figure(h).textContent.includes(h.w.__transcript));
-  for(let i=0;i<6;i++){
-   assert.match(figure(h).querySelector('figcaption').textContent,new RegExp(`escena ${i+1} de 6`));
-   assert.equal(figure(h).querySelector('img').getAttribute('src'),`./media/device-demo/scene-${i+1}.jpg`);
-   assert.ok(fs.existsSync(path.join(root,'public/media/device-demo',`scene-${i+1}.jpg`)));
-   await click(h,'Escuchar escena');const u=h.calls.at(-1);assert.equal(u.text,h.w.__scenes[i].text);assert.equal(u.lang,'es-CO');assert.equal(u.voice,null);
-   await h.act(()=>u.onend());assert.match(figure(h).querySelector('figcaption').textContent,new RegExp(`escena ${i+1} de 6`));
-   if(i<5)await click(h,'Siguiente escena');
-  }
-  assert.equal(button(h,'Siguiente escena').disabled,true);assert.deepEqual(h.errors,[]);
- }finally{await h.close();}
-});
-test('pause repeats the current text; manual navigation and unmount cancel speech and invalidate old callbacks',async()=>{
- const h=await setup();try{
-  await click(h,'Escuchar escena');const old=h.calls.at(-1),late=old.onend;
-  await click(h,'Pausar voz');assert.equal(h.w.SPM_VOICE.state,'paused');await click(h,'Reanudar desde este párrafo');assert.equal(h.calls.at(-1).text,old.text);
-  const count=h.calls.length;await click(h,'Siguiente escena');await h.act(()=>late());assert.equal(h.calls.length,count);assert.match(figure(h).querySelector('figcaption').textContent,/escena 2/);
-  await click(h,'Escuchar escena');const canceled=h.canceled;await h.act(()=>h.w.__root.unmount());assert.ok(h.canceled>canceled);assert.equal(h.w.SPM_VOICE.speaking,false);
- }finally{h.w.close();}
-});
-test('a blocked or absent voice leaves the complete text and a retry; the preserved motion is always muted',async()=>{
- const h=await setup({missing:true});try{
-  await click(h,'Escuchar escena');assert.ok(button(h,'Reintentar voz'));assert.ok(figure(h).textContent.includes(h.w.__transcript));
-  const video=figure(h).querySelector('video');assert.equal(video.muted,true);assert.equal(video.controls,false);
-  await h.act(()=>{video.muted=false;video.dispatchEvent(new h.w.Event('volumechange'));});assert.equal(video.muted,true);
-  h.reject(true);await click(h,'Ver movimiento sin voz');assert.match(figure(h).textContent,/No se pudo reproducir el movimiento/);
-  h.reject(false);await click(h,'Ver movimiento sin voz');assert.ok(button(h,'Pausar movimiento'));assert.equal(h.plays,2);assert.equal(h.calls.length,0);
- }finally{await h.close();}
-});
+const figure=h=>h.w.document.querySelector('figure');
+test('original breathing video uses its native audio and readable transcript, with no autoplay or synthesis',async()=>{const h=await setup();try{const v=figure(h).querySelector('video');assert.match(v.getAttribute('src'),/SPM_Respiracion_Lenny_Audio_Corregido\.mp4/);assert.equal(v.muted,false);assert.equal(v.controls,true);assert.equal(h.calls.length,0);assert.equal(h.plays,0);assert.ok(figure(h).textContent.includes(h.w.__transcript));await h.act(()=>v.dispatchEvent(new h.w.Event('play')));assert.equal(h.calls.length,0);assert.deepEqual(h.errors,[]);}finally{await h.close();}});
+test('media error permits retry and preserves text without a synthesized fallback',async()=>{const h=await setup({missing:true});try{const v=figure(h).querySelector('video');await h.act(()=>v.dispatchEvent(new h.w.Event('error')));assert.match(figure(h).textContent,/No se pudo cargar el video/);const b=[...figure(h).querySelectorAll('button')].find(n=>n.textContent==='Reintentar video');assert.ok(b);await h.act(()=>b.click());assert.doesNotMatch(figure(h).textContent,/No se pudo cargar el video/);assert.ok(figure(h).textContent.includes(h.w.__transcript));assert.equal(h.calls.length,0);}finally{await h.close();}});
