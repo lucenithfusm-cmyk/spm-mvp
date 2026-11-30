@@ -13,8 +13,9 @@ const CHANNEL={'visual':'visual-explore','tactile':'sensory-focus','auditory':'v
 const NOTE='desireWeek2TouchDay';
 const ctx=()=>window.SPM_RESOURCE_CONTEXT?.();
 const scopeOf=c=>c?.userId&&c?.planId?String(c.userId)+':'+String(c.planId):'';
-const main=c=>window.SPM_DAILY_PRACTICE?.contentAssignment?.('desire',c)||window.SPM_DAILY_PRACTICE?.assignments?.(c)?.find(a=>a?.kind==='desire');
-const eligible=(c,o)=>o?.origin==='dailyPlan'&&(c?.primary==='desire'||c?.scheduleVersion==='spm-20261127-v1')&&main(c)?.kind==='desire'&&DAYS.has(Number(main(c)?.sourceDay||c.day));
+const main=c=>{const daily=window.SPM_DAILY_PRACTICE;return typeof daily?.contentAssignment==='function'?daily.contentAssignment('desire',c):daily?.assignments?.(c)?.find(a=>a?.kind==='desire');};
+const matchesAssignment=(c,o)=>{const a=main(c),requested=o?.activity;if(!c?.userId||!c?.planId||a?.kind!=='desire')return false;return !requested||(requested.kind==='desire'&&requested.id===a.id&&Number(requested.sourceDay||c.day)===Number(a.sourceDay||c.day)&&(requested.assignmentId||null)===(a.assignmentId||null));};
+const eligible=(c,o)=>o?.origin==='dailyPlan'&&matchesAssignment(c,o)&&DAYS.has(Number(main(c)?.sourceDay||c.day));
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const text=v=>typeof v==='string'?v.slice(0,400):'';
 const number=v=>v===null?null:Number.isInteger(v)&&v>=0&&v<=10?v:null;

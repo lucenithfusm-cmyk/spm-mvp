@@ -13,8 +13,9 @@ const RANK=['partner-visual','touch','words','massage','fantasy','foreplay','amb
 const NOTE='desireWeek1TouchDay';
 const context=()=>window.SPM_RESOURCE_CONTEXT?.();
 const scopeOf=c=>c?.userId&&c?.planId?String(c.userId)+':'+String(c.planId):'';
-const main=c=>window.SPM_DAILY_PRACTICE?.contentAssignment?.('desire',c)||window.SPM_DAILY_PRACTICE?.assignments?.(c)?.find(a=>a?.kind==='desire');
-const eligible=(c,opts)=>opts?.origin==='dailyPlan'&&(c?.primary==='desire'||c?.scheduleVersion==='spm-20261127-v1')&&main(c)?.kind==='desire'&&DAYS.includes(Number(main(c)?.sourceDay||c?.day));
+const main=c=>{const daily=window.SPM_DAILY_PRACTICE;return typeof daily?.contentAssignment==='function'?daily.contentAssignment('desire',c):daily?.assignments?.(c)?.find(a=>a?.kind==='desire');};
+const matchesAssignment=(c,o)=>{const a=main(c),requested=o?.activity;if(!c?.userId||!c?.planId||a?.kind!=='desire')return false;return !requested||(requested.kind==='desire'&&requested.id===a.id&&Number(requested.sourceDay||c.day)===Number(a.sourceDay||c.day)&&(requested.assignmentId||null)===(a.assignmentId||null));};
+const eligible=(c,opts)=>opts?.origin==='dailyPlan'&&matchesAssignment(c,opts)&&DAYS.includes(Number(main(c)?.sourceDay||c?.day));
 const safeStr=x=>typeof x==='string'?x.slice(0,400):'';
 const clamp=(v,max)=>Math.max(0,Math.min(max,Number(v)||0));
 const chosen=(v,allowed,max)=>Array.isArray(v)?[...new Set(v.filter(x=>allowed.includes(x)))].slice(0,max):[];

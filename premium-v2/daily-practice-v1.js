@@ -377,7 +377,7 @@ function open({focus:shouldFocus=true}={}){window.SPM_ERECTION_PRACTICE?.stop();
 let desireCalendarOpening=false;
 async function openDesireFromCalendar(){
  const c=ctx();
- if(c?.primary!=='desire'||desireCalendarOpening)return false;
+ if(!c||desireCalendarOpening||!assignments(c).some(a=>a.kind==='desire'))return false;
  desireCalendarOpening=true;
  const captured=scopeOf(c),day=Number(c.day);
  try{
@@ -388,12 +388,12 @@ async function openDesireFromCalendar(){
   if(!loaded){status('No se pudieron recuperar tus registros de hoy. Usa Reintentar antes de iniciar Deseo.',true);return false;}
   const next=ctx();
   if(scopeOf(next)!==captured||Number(next?.day)!==day)return false;
-  const a=assignments(next).find(x=>x.id==='main');
+  const a=assignments(next).find(x=>x.kind==='desire');
   if(a?.kind!=='desire'||!$('#spmDailyWorkspace')?.isConnected){
    status('No se pudo preparar la práctica de Deseo. Abre Hoy para reintentar.',true);
    return false;
   }
-  await launch('main');
+  await launch(a.id);
   const shown=!!document.querySelector('#spmDailyWorkspace [data-ds1-page],#spmDailyWorkspace [data-ds2-page],#spmDailyWorkspace [data-ds3-page],#spmDailyWorkspace .spm-ds-week1-root,#spmDailyWorkspace .spm-ds-week2-root,#spmDailyWorkspace .spm-ds-week3-root,#spmDailyWorkspace .spm-ds-week4-root,.spm-desire-modal[open]');
   if(!shown)status('No se pudo mostrar la práctica de Deseo. Pulsa Iniciar mi práctica de hoy para reintentar.',true);
   return shown;
@@ -503,9 +503,9 @@ function revealDesireActivity(session){
  requestAnimationFrame(show);
  return true;
 }
-function desireLaunchIssue(message){
+function desireLaunchIssue(message,activityId='main'){
  status(message,true);
- const card=$('#spmDailySession [data-activity="main"]');
+ const card=[...document.querySelectorAll('#spmDailySession [data-activity]')].find(el=>el.dataset.activity===activityId);
  if(!card)return;
  let notice=card.querySelector('[data-desire-open-issue]');
  if(!notice){
@@ -520,7 +520,7 @@ function desireLaunchIssue(message){
 async function launch(id){
  window.SPM_ERECTION_PRACTICE?.stop();delete $('#spmDailySession')?.dataset.focusedPractice;
  window.SPM_PRACTICE_AUDIO?.stop();pauseDailyVideo();
- const c=ctx(),items=assignments(c),a=id==='main'?items[0]:items.find(x=>x.id===id);if(!a||a.kind==='erection-support-day')return;
+ const c=ctx(),items=assignments(c),a=items.find(x=>x.id===id)||(id==='main'?items[0]:null);if(!a||a.kind==='erection-support-day')return;
  id=a.id;
  // Si faltan los controladores aprobados, nunca mostrar el formulario viejo.
  if(c?.primary==='erection'&&window.SPM_ERECTION_10_SCHEDULE?.isReady(c.day)===true&&a.id==='main'&&a.kind==='erection'&&!window.SPM_ACTIVE_MODULE_RELEASE?.ready?.(c,a)){
@@ -560,13 +560,20 @@ async function launch(id){
     // No abrir con registros pendientes ni duplicar el Lab anterior.
     if(!loaded){
      active=null;
-     desireLaunchIssue(loadError?'No pudimos recuperar tus registros. Pulsa Reintentar.':'Estamos recuperando tus registros. Vuelve a tocar Abrir actividad.');
+     desireLaunchIssue(loadError?'No pudimos recuperar tus registros. Pulsa Reintentar.':'Estamos recuperando tus registros. Vuelve a tocar Abrir actividad.',id);
      return false;
     }
-    const opened=await window.SPM_DESIRE_LAB?.open?.({origin:'dailyPlan',activity:a});
+    // Use the one approved renderer for the scheduled content day, in every domain.
+    const sourceDay=Number(a.sourceDay||c.day),bridgeName=sourceDay<=3?'SPM_DESIRE_DAY'+sourceDay+'_BRIDGE':'SPM_DESIRE_WEEK'+Math.ceil(sourceDay/7)+'_BRIDGE';
+    const bridge=window[bridgeName];
+    const opts={origin:'dailyPlan',activity:a};
+    if(!Number.isInteger(sourceDay)||sourceDay<1||sourceDay>28||!bridge?.eligible?.(c,opts)||typeof bridge.open!=='function'){
+     active=null;desireLaunchIssue('No se pudo cargar la actividad táctil actual. Recarga para reintentar; tu progreso se conserva.',id);return false;
+    }
+    const opened=await bridge.open(opts);
     if(opened!==true){
      active=null;
-     desireLaunchIssue('No se pudo abrir Deseo. Tus registros siguen guardados. Recarga esta página y vuelve a intentarlo.');
+     desireLaunchIssue('No se pudo abrir Deseo. Tus registros siguen guardados. Recarga esta página y vuelve a intentarlo.',id);
      return false;
     }
     $('#spmDailySession [data-desire-open-issue]')?.remove();
@@ -584,7 +591,7 @@ async function launch(id){
  }catch{
   delete $('#spmDailySession')?.dataset.focusedPractice;
   if(a.kind==='desire'){
-   active=null;desireLaunchIssue('No se pudo abrir Deseo. Tu avance se conserva. Recarga la página e inténtalo de nuevo.');
+   active=null;desireLaunchIssue('No se pudo abrir Deseo. Tu avance se conserva. Recarga la página e inténtalo de nuevo.',id);
   }else status('No pudimos abrir la actividad. Vuelve a intentarlo.',true);
  }
 }

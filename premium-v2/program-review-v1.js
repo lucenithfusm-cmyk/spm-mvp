@@ -178,7 +178,7 @@ const scripts=[
   'recovery-story-premium-v4.js?v=20261129-original-voices','recovery-story-extra-v1.js?v=20261113-instructions1','recovery-media-local-staging-v4.js?v=20261127-technical','recovery-story-audio-v1.js?v=20261113-recovery-audio2','recovery-audio-controller-staging-v10.js?v=20261129-original-voices',
   'technique-microclips.js','ejaculatory-startstop-v2.js?v=20261127-technical','ejaculatory-squeeze-v1.js?v=20261127-technical','ejaculatory-combined-v1.js?v=20261127-technical','ejaculatory-control.js?v=20261114-ep-combined-premium1','ejaculatory-control-router.js','erectile-function-route.js?v=20261127-technical','erectile-function-premium.js?v=20261113-closing1',
   'erectile-platform-v2.js','erectile-library-v3.js?v=20261114-pelvic-entry2','erectile-guided-v3.js','erectile-central-v3.js?v=20261114-pelvic-entry2',
-  'pelvic-module-rebuild-v2.js?v=20261127-technical','pelvic-guided-v3-hotfix.js?v=20261114-classic1','pelvic-lab-bridge-v1.js?v=20261129-day26-guides1','pelvic-strength-readiness-v1.js?v=20261114-pelvic-adaptive6','desire-lab-bridge-v1.js?v=20261119-deseo-calendario-r3','sensate-lab-bridge-v1.js?v=20261127-technical','breathing-lab-bridge-v1.js?v=20261127-technical',
+  'pelvic-module-rebuild-v2.js?v=20261127-technical','pelvic-guided-v3-hotfix.js?v=20261114-classic1','pelvic-lab-bridge-v1.js?v=20261129-day26-guides1','pelvic-strength-readiness-v1.js?v=20261114-pelvic-adaptive6','desire-lab-bridge-v1.js?v=20261129-desire-shared1','sensate-lab-bridge-v1.js?v=20261127-technical','breathing-lab-bridge-v1.js?v=20261127-technical',
   'erection-daily-plan-v1.js?v=20261127-technical','daily-resource-plan-v1.js?v=20261117-erection10x28-v1','checkpoint-audio-v1.js?v=20261127-technical','spm-checkpoint-touch-v1.js?v=20261127-technical','program-checkpoint-v1.js?v=20261127-technical','erection-ten-schedule-v1.js?v=20261118-dia27-prevencion-v1','erection-practice-v1.js?v=20261127-technical',
   'erection-fullscreen-v1.js?v=20261117-er-fullscreen-cierre1',
   'erection-day1-touch-v1.js?v=20261127-technical','erection-day1-bridge-v1.js?v=20261116-approved6-v2',
@@ -193,14 +193,14 @@ const scripts=[
     'erection-day10-touch-v1.js?v=20261127-technical','erection-day10-bridge-v1.js?v=20261118-dia27-prevencion-v1',
   'spm-active-module-release-v1.js?v=20261118-dia27-prevencion-v1','ep-pattern.js','ep-bloque/voice.js?v=20261127-technical','confianza-nuevas/activities.js?v=20261127-technical','confianza-nuevas/day1.js','confianza-nuevas/screen.js?v=20261127-technical',
   'conexion-satisfaccion/guiones.js?v=20261127-technical','conexion-satisfaccion/actividades.js?v=20261127-technical','conexion-satisfaccion/pantalla.js?v=20261127-technical',
-  'ep-bloque/screen.js?v=20261127-technical','agenda-manifest-20261127.js?v=20261127-technical','agenda-balanced-20261128.js?v=20261128-candidate','agenda-pelvic8-20261129.js?v=20261129-day26-guides1','agenda-v2.js?v=20261129-pelvic8','daily-practice-v1.js?v=20261129-pelvic8',
-  'desire-day1-touch-v1.js?v=20261127-technical','desire-day1-bridge-v1.js?v=20261127-technical',
-  'desire-day2-touch-v1.js?v=20261127-technical','desire-day2-bridge-v1.js?v=20261127-technical',
-  'desire-day3-touch-v1.js?v=20261127-technical','desire-day3-bridge-v1.js?v=20261127-technical','desire-week1-bridge-v1.js?v=20261127-technical',
-  'desire-week2-bridge-v1.js?v=20261127-technical',
-  'desire-week3-bridge-v1.js?v=20261127-technical',
+  'ep-bloque/screen.js?v=20261127-technical','agenda-manifest-20261127.js?v=20261127-technical','agenda-balanced-20261128.js?v=20261128-candidate','agenda-pelvic8-20261129.js?v=20261129-day26-guides1','agenda-v2.js?v=20261129-pelvic8','daily-practice-v1.js?v=20261129-desire-shared1',
+  'desire-day1-touch-v1.js?v=20261127-technical','desire-day1-bridge-v1.js?v=20261129-desire-shared1',
+  'desire-day2-touch-v1.js?v=20261127-technical','desire-day2-bridge-v1.js?v=20261129-desire-shared1',
+  'desire-day3-touch-v1.js?v=20261127-technical','desire-day3-bridge-v1.js?v=20261129-desire-shared1','desire-week1-bridge-v1.js?v=20261129-desire-shared1',
+  'desire-week2-bridge-v1.js?v=20261129-desire-shared1',
+  'desire-week3-bridge-v1.js?v=20261129-desire-shared1',
   'desire-week4-v1/catalog.js?v=20261127-technical',
-  'desire-week4-bridge-v1.js?v=20261127-technical'
+  'desire-week4-bridge-v1.js?v=20261129-desire-shared1'
 ];
 async function boot(){
   try{

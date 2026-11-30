@@ -9,8 +9,9 @@
   const oldOpen=lab.open.bind(lab),oldClose=lab.close.bind(lab);
   const context=()=>window.SPM_RESOURCE_CONTEXT?.();
   const scopeOf=c=>c?.userId&&c?.planId?String(c.userId)+':'+String(c.planId):'';
-  const mainAssignment=c=>window.SPM_DAILY_PRACTICE?.contentAssignment?.('desire',c)||window.SPM_DAILY_PRACTICE?.assignments?.(c)?.find(a=>a?.kind==='desire');
-  const eligible=(c,opts)=>opts?.origin==='dailyPlan'&&(c?.primary==='desire'||c?.scheduleVersion==='spm-20261127-v1')&&mainAssignment(c)?.kind==='desire'&&Number(mainAssignment(c)?.sourceDay||c.day)===1;
+  const mainAssignment=c=>{const daily=window.SPM_DAILY_PRACTICE;return typeof daily?.contentAssignment==='function'?daily.contentAssignment('desire',c):daily?.assignments?.(c)?.find(a=>a?.kind==='desire');};
+const matchesAssignment=(c,o)=>{const a=mainAssignment(c),requested=o?.activity;if(!c?.userId||!c?.planId||a?.kind!=='desire')return false;return !requested||(requested.kind==='desire'&&requested.id===a.id&&Number(requested.sourceDay||c.day)===Number(a.sourceDay||c.day)&&(requested.assignmentId||null)===(a.assignmentId||null));};
+  const eligible=(c,opts)=>opts?.origin==='dailyPlan'&&matchesAssignment(c,opts)&&Number(mainAssignment(c)?.sourceDay||c.day)===1;
   let ownSession=null;
   function permitted(scope,binding){
     const c=context(),a=mainAssignment(c);

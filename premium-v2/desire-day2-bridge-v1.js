@@ -9,8 +9,9 @@
   const oldOpen=current.open.bind(current),oldClose=current.close.bind(current);
   const ctx=()=>window.SPM_RESOURCE_CONTEXT?.();
   const scopeOf=c=>c?.userId&&c?.planId?`${c.userId}:${c.planId}`:'';
-  const main=c=>window.SPM_DAILY_PRACTICE?.contentAssignment?.('desire',c)||window.SPM_DAILY_PRACTICE?.assignments?.(c)?.find(a=>a?.kind==='desire');
-  const eligible=(c,opts)=>opts?.origin==='dailyPlan'&&(c?.primary==='desire'||c?.scheduleVersion==='spm-20261127-v1')&&main(c)?.kind==='desire'&&Number(main(c)?.sourceDay||c.day)===2;
+  const main=c=>{const daily=window.SPM_DAILY_PRACTICE;return typeof daily?.contentAssignment==='function'?daily.contentAssignment('desire',c):daily?.assignments?.(c)?.find(a=>a?.kind==='desire');};
+const matchesAssignment=(c,o)=>{const a=main(c),requested=o?.activity;if(!c?.userId||!c?.planId||a?.kind!=='desire')return false;return !requested||(requested.kind==='desire'&&requested.id===a.id&&Number(requested.sourceDay||c.day)===Number(a.sourceDay||c.day)&&(requested.assignmentId||null)===(a.assignmentId||null));};
+  const eligible=(c,opts)=>opts?.origin==='dailyPlan'&&matchesAssignment(c,opts)&&Number(main(c)?.sourceDay||c.day)===2;
   let owns=null;
   function permitted(scope,binding){
     const c=ctx(),a=main(c);

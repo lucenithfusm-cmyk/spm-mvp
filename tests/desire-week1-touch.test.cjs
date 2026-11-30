@@ -8,7 +8,7 @@ test('SPM Deseo 4–7: assets, estados, cierre real y aislamiento',async()=>{
   assert(fs.existsSync(path.join(__dirname,'../premium-v2/desire-week1-v1/assets/'+name+'.webp')));
  }
  assert(html.includes('SPM_WEEK1_READY'));
- let day=6,primary='desire',scope='u1:p1',saveCount=0,completeCount=0,legacy=0;
+ let day=6,primary='desire',hasAssignment=true,scope='u1:p1',saveCount=0,completeCount=0,legacy=0;
  let data={'spm-desire-program':JSON.stringify({sessions:[],dayDone:{},map:{accel:['Previo'],brake:['Anterior'],suggestions:'Nota anterior'},detailNotes:{}})};
  const ctx=()=>({userId:'u1',planId:'p1',day,primary});
  const activity=()=>({id:'main',scope,day});
@@ -23,7 +23,7 @@ test('SPM Deseo 4–7: assets, estados, cierre real y aislamiento',async()=>{
  const window={location:{origin:'https://spm-premium-staging.vercel.app'},
   crypto:{randomUUID:()=> 'spm-test-session-001'},
   SPM_RESOURCE_CONTEXT:ctx,
-  SPM_DAILY_PRACTICE:{assignments:()=>[{id:'main',kind:'desire'}],restricted:()=>false,active:activity,saveActivity:async()=>{completeCount++;return true},open(){return true},showContinuation(){}},
+  SPM_DAILY_PRACTICE:{assignments:()=>hasAssignment?[{id:'main',kind:'desire'}]:[],restricted:()=>false,active:activity,saveActivity:async()=>{completeCount++;return true},open(){return true},showContinuation(){}},
   SPM_DESIRE_RECORDS:{read:async()=>structuredClone(data),save:async(v)=>{data=structuredClone(v);saveCount++}},
   SPM_DESIRE_LAB:{open:async()=>{legacy++;return true},close:async()=>true},
   addEventListener:(name,fn)=>{listeners[name]=fn},
@@ -49,6 +49,7 @@ test('SPM Deseo 4–7: assets, estados, cierre real y aislamiento',async()=>{
  day=7;assert.equal(await window.SPM_DESIRE_LAB.open({origin:'dailyPlan'}),true);
  msg('SPM_WEEK1_READY');await sleep();msg('SPM_WEEK1_COMPLETE',{good:'Más calma',adjust:'Menos estrés',liked:['touch','massage'],ranking:['massage','touch'],next:'Repetir',completed:true});await sleep();
  p=JSON.parse(data['spm-desire-program']);assert.deepEqual(p.ranking,['massage','touch']);assert.equal(p.sessions.filter(s=>s.day===7&&s.practiceId==='week-review').length,1);
- primary='erection';assert.equal(await window.SPM_DESIRE_LAB.open({origin:'dailyPlan'}),true);assert.equal(legacy,2);
+ primary='erection';assert.equal(await window.SPM_DESIRE_LAB.open({origin:'dailyPlan'}),true);assert.equal(legacy,1);assert(latest.src.includes('day=7'));
+ hasAssignment=false;assert.equal(await window.SPM_DESIRE_LAB.open({origin:'dailyPlan'}),true);assert.equal(legacy,2);
  assert(saveCount>=3);assert.equal(completeCount,3);
 });
