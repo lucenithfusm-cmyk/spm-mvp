@@ -1,8 +1,9 @@
 /* SPM 27/11/2026. A versioned selection of existing activities, never a second curriculum. */
 (()=>{'use strict';
-const VERSION='spm-20261127-v1',BALANCED_VERSION='spm-20261128-v2',LEGACY_VERSION='legacy';
-const versioned=v=>v===VERSION||v===BALANCED_VERSION;
-const manifestFor=v=>v===BALANCED_VERSION?window.SPM_BALANCED_AGENDA_MANIFEST:window.SPM_AGENDA_MANIFEST;
+const VERSION='spm-20261127-v1',BALANCED_VERSION='spm-20261128-v2',PELVIC8_VERSION='spm-20261129-v3',LEGACY_VERSION='legacy';
+const balanced=v=>v===BALANCED_VERSION||v===PELVIC8_VERSION;
+const versioned=v=>v===VERSION||balanced(v);
+const manifestFor=v=>v===PELVIC8_VERSION?window.SPM_PELVIC8_AGENDA_MANIFEST:v===BALANCED_VERSION?window.SPM_BALANCED_AGENDA_MANIFEST:window.SPM_AGENDA_MANIFEST;
 const aliases={anxiety:'confidence',mixed:'confidence',optimization:'wellbeing'};
 const routeOf=c=>aliases[c?.primary]||c?.primary;
 const versionOf=c=>c?.scheduleVersion||c?.schedule_version||LEGACY_VERSION;
@@ -34,7 +35,7 @@ function hydrate(spec,c){
  const identity={...spec,scheduleVersion:versionOf(c),scheduledDay:Number(c.day),sourceDay:Number(spec.sourceDay),contentVersion:spec.contentVersion};
  // source ID, content ID and assignment ID remain independently available even
  // where the legacy renderer still calls its daily slot "main".
- return {...item,...identity,...(versionOf(c)===BALANCED_VERSION?{confidenceDay:spec.confidenceDay||undefined}:{}),title:spec.title,connectionDay:spec.connectionDay||(spec.kind==='connection'?spec.sourceDay:undefined),optional:spec.optional===true,
+ return {...item,...identity,...(balanced(versionOf(c))?{confidenceDay:spec.confidenceDay||undefined}:{}),title:spec.title,connectionDay:spec.connectionDay||(spec.kind==='connection'?spec.sourceDay:undefined),optional:spec.optional===true,
   label:spec.role==='primary'?'TU PRÁCTICA PRINCIPAL':spec.role==='support'?'UN APOYO SEGÚN TU NECESIDAD':'RECURSO OPCIONAL',
   optionalLabel:spec.role==='primary'?'PRÁCTICA PRINCIPAL · VOLUNTARIA':'APOYO · VOLUNTARIO',
   integratedExplanations:[]};
@@ -55,7 +56,7 @@ function resolve(c){
  if(manifestFor(version)?.version!==version)return error('manifest-unavailable','No se cargó la versión de tu agenda. Recarga para reintentar.',c);
  const selected=selection(c);if(!selected?.primary)return error('day-unavailable','La jornada no está definida en esta versión de tu plan.',c);
  try{
-  if(version===BALANCED_VERSION){
+  if(balanced(version)){
    const candidates=[selected.primary,selected.support,...selected.resources].filter(Boolean);
    const assignments=candidates.filter(a=>a.condition!=='strength'||window.SPM_DAILY_RESOURCES?.strengthEligible?.(c)===true).map(a=>hydrate(a,c));
    if(!assignments.length||new Set(assignments.map(a=>a.id)).size!==assignments.length||new Set(assignments.map(a=>a.contentId)).size!==assignments.length)throw Error('Agenda equilibrada no válida');
@@ -74,5 +75,5 @@ function resolve(c){
 }
 function metadata(a){return versioned(a?.scheduleVersion)?{scheduleVersion:a.scheduleVersion,contentVersion:a.contentVersion,contentId:a.contentId,assignmentId:a.assignmentId,sourceActivityId:a.sourceActivityId,sourceDay:a.sourceDay,scheduledDay:a.scheduledDay,role:a.role}:{};}
 function matches(a,record){return !versioned(a?.scheduleVersion)||record?.scheduleVersion===a.scheduleVersion&&record?.assignmentId===a.assignmentId&&record?.contentId===a.contentId&&record?.contentVersion===a.contentVersion&&record?.scheduledDay===a.scheduledDay;}
-window.SPM_AGENDA=Object.freeze({VERSION,BALANCED_VERSION,versioned,LEGACY_VERSION,register,resolve,selection,versionOf,routeOf,sourceDay,metadata,matches,requestRecovery,requested});
+window.SPM_AGENDA=Object.freeze({VERSION,BALANCED_VERSION,PELVIC8_VERSION,balanced,versioned,LEGACY_VERSION,register,resolve,selection,versionOf,routeOf,sourceDay,metadata,matches,requestRecovery,requested});
 })();

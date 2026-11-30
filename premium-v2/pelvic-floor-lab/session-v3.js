@@ -1,0 +1,81 @@
+/* Candidate segmented Lab. Uses the existing authenticated bridge, never writes account or plan IDs itself. */
+(()=>{'use strict';
+const root=document.getElementById('session'),host=(()=>{try{return window.parent.SPM_PELVIC_LAB_HOST}catch{return null}})(),ctx=host?.getContext?.(),catalog=window.SPM_PELVIC8_CONTENT,session=Number(ctx?.pelvicSession);
+const sessionSpec=catalog?.sessions?.[session-1];
+const valid=()=>{try{const c=host?.getContext?.();return !!c&&c.origin==='dailyPlan'&&c.intent==='daily-relax'&&c.activityId==='pelvic-daily-lab'&&c.day===ctx.day&&c.pelvicSession===session&&c.restriction!=='review'}catch{return false}};
+if(!root||!sessionSpec||ctx?.origin!=='dailyPlan'||ctx?.activityId!=='pelvic-daily-lab'){if(root)root.textContent='Abre esta sesión desde tu jornada de SPM.';return}
+const items=sessionSpec.items.map(id=>catalog.activities.find(x=>x.id===id));
+const assets={anatomy:'assets/pelvic-anatomy-Be2oguaa.jpg',animation:'assets/spm-pelvic-relaxation-animation.webp',seated:'assets/spm-posture-seated-20261113.webp',reclined:'assets/spm-posture-reclined-20261113.webp'};
+const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let index=0,view='activity',voiceState='idle',voiceKey='',clinicalStop=false,busy=false,pending=null,accepted=false,observations={},guideIndex=0,guideStart=0,guideElapsed=0,timer=null;
+const phases=[['Percibe','Nota el apoyo de tu cuerpo y el contacto de la región perineal.'],['Respira','Deja que el aire entre y salga con naturalidad.'],['Suelta','Afloja la mandíbula, el abdomen y los glúteos; permite el reposo del piso pélvico.']];
+const button=(a,t,cls='',pressed)=>'<button type="button" class="'+cls+'" data-action="'+escape(a)+'"'+(pressed===undefined?'':' aria-pressed="'+pressed+'"')+'>'+escape(t)+'</button>';
+const choices=(field,opts)=>'<div class="choices">'+opts.map(([key,label])=>button('choose:'+field+':'+key,label,'',observations[field]===key)).join('')+'</div>';
+const picture=(key,alt)=>key?'<img class="visual" src="'+assets[key]+'" alt="'+escape(alt)+'">':'';
+function cancelVoice(){if(voiceKey){voiceKey='';voiceState='idle';window.SPM_VOICE?.cancel();}}
+function audio(text,key){if(!valid())return;if(voiceKey===key&&voiceState==='paused'){window.SPM_VOICE?.resume();return}if(voiceKey===key&&['preparing','playing'].includes(voiceState)){window.SPM_VOICE?.pause();return}if(voiceKey===key&&voiceState==='error'){window.SPM_VOICE?.retry();return}cancelVoice();voiceKey=key;window.SPM_VOICE?.listen(text,{owner:root,lang:'es-CO',onstate:({state,message})=>{if(voiceKey!==key)return;voiceState=state;const el=root.querySelector('[data-audio-status]');if(el)el.textContent=message||'';const b=root.querySelector('[data-action="listen"]');if(b)b.textContent=state==='playing'?'Pausar guía':state==='paused'?'Reanudar guía':state==='error'?'Reintentar audio':'Escuchar guía';if(['ended','stopped'].includes(state)){voiceKey='';voiceState='idle'}},oncancel:()=>{voiceKey='';voiceState='idle'}});}
+function pauseGuide(){if(guideStart){guideElapsed+=Math.max(0,performance.now()-guideStart);guideStart=0;}clearInterval(timer);timer=null;cancelVoice();}
+function clock(){const n=Math.floor((guideElapsed+(guideStart?performance.now()-guideStart:0))/1000);return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}
+function stop(){clinicalStop=true;pauseGuide();render();}
+function practice(){return '<section><h2>'+escape(phases[guideIndex][0])+'</h2><p>'+escape(phases[guideIndex][1])+'</p><div class="pair">'+phases.map(([label],i)=>button('phase:'+i,label,'',i===guideIndex)).join('')+'</div><p class="note">Tiempo de orientación: <span id="clock">'+clock()+'</span></p><div class="pair">'+button('guide-toggle',guideStart?'Pausar':'Iniciar o reanudar','gold')+button('guide-end','Terminé la práctica')+'</div>'+button('stop','Detener por malestar')+'</section>'}
+function controls(item){
+ switch(item.action){
+ case 'intro':return '<p class="note">Conciencia y relajación · práctica individual.</p>';
+ case 'map':return picture(observations.map==='rest'?'anatomy':'animation','Referencia de la base de la pelvis')+choices('map',[['rest','Reposo'],['release','Relajación']]);
+ case 'awareness':return choices('awareness',[['yes','Identifico la zona'],['unsure','Tengo dudas'],['no','Todavía estoy ubicándola']]);
+ case 'posture':return '<div class="posture">'+['seated','reclined'].map((id,i)=>'<button type="button" data-action="choose:posture:'+id+'" aria-pressed="'+(observations.posture===id)+'"><img src="'+assets[id]+'" alt="'+(i?'Recostado con apoyo':'Sentado con apoyo')+'">'+(i?'Recostado':'Sentado')+'</button>').join('')+'</div>';
+ case 'guide':return practice();
+ case 'screening':return choices(item.id,[['comfortable','Me encuentro cómodo'],['symptom','Tengo dolor, síntomas urinarios nuevos o tensión marcada']])+(observations[item.id]==='symptom'?'<p class="clinical">Suspende la práctica y solicita valoración clínica según los síntomas.</p>':'');
+ case 'coordination':return choices('breath',[['inhale','Inhala suave'],['exhale','Exhala sin apretar']])+'<p>'+escape(observations.breath==='inhale'?'Deja que el abdomen se expanda suavemente.':observations.breath==='exhale'?'Deja que el aire salga sin apretar.':'Observa cómo acompaña la región pélvica.')+'</p>';
+ case 'anchor':return choices('anchor',[['hands','Contacto de las manos'],['body','Peso del cuerpo'],['sound','Sonido del entorno']]);
+ case 'transfer':return choices('transfer',[['individual','Práctica individual'],['partner','Práctica en pareja']])+'<p>'+escape(observations.transfer==='partner'?'Acuerden una pausa durante las caricias y retomen el contacto de mutuo acuerdo.':observations.transfer==='individual'?'Antes de iniciar una práctica individual, percibe el apoyo y suelta los glúteos.':'Elige la situación que quieres practicar.')+'</p>';
+ case 'safety':return '<p class="clinical">La imposibilidad de orinar, el dolor abdominal intenso o el dolor testicular repentino e intenso requieren atención inmediata.</p>';
+ case 'library':return choices('library',[['awareness','Ubicar la zona'],['breath','Acompañar la respiración'],['release','Soltar tensión']]);
+ case 'progression':return choices('progression',[['posture','Ajustar mi postura'],['repeat','Repetir una guía breve'],['routine','Integrarla en mi rutina']]);
+ case 'perception':return choices('perception',[['support','Reconozco el apoyo'],['breath','Reconozco mi respiración'],['tension','Identifico tensión'],['unclear','Sigo explorando']]);
+ case 'checkin':return '<label for="tension">Tensión percibida (opcional): <output id="value">'+escape(observations.tension??'Sin registrar')+'</output></label><input id="tension" type="range" min="0" max="10" step="1" value="'+(observations.tension??0)+'">'+choices('ease',[['easy','Fácil'],['regular','Regular'],['difficult','Difícil']])+button('omit-checkin','Omitir medición');
+ case 'close':return choices('next',[['awareness','Reconocer la zona'],['breath','Respirar con calma'],['release','Reducir el esfuerzo']]);
+ default:return '';
+ }
+}
+function render(){
+ const header='<header><span>SPM · PELVIC FLOOR LAB</span><span>SESIÓN '+session+'/8</span></header><progress max="'+items.length+'" value="'+Math.min(index+1,items.length)+'" aria-label="Avance de la sesión"></progress>';
+ if(!valid()){pauseGuide();root.innerHTML=header+'<h1>Consulta la orientación de seguridad</h1><p>Tu información clínica indica que debes revisar la práctica antes de continuar.</p>'+button('leave','Volver a Hoy','gold');return}
+ if(clinicalStop){root.innerHTML=header+'<h1>Cuida tu comodidad</h1><p>Descansa y respira con naturalidad. Si el malestar persiste, es nuevo o empeora, solicita valoración.</p>'+button('leave','Volver a Hoy','gold');return}
+ if(view==='saved'){root.innerHTML=header+'<h1>Práctica registrada</h1><p>Tu experiencia queda registrada. Continúa con tu jornada cuando estés listo.</p>'+button('leave','Volver a Hoy','gold');return}
+ if(view==='finish'){root.innerHTML=header+'<h1>Tu experiencia de hoy</h1><p>Si realizaste la práctica, puedes guardar cómo se sintió. También puedes regresar a Hoy sin registrar.</p>'+choices('performed',[['yes','Realicé la práctica'],['no','Solo revisé la explicación']])+choices('release',[['yes','Pude dejar la zona en reposo'],['no','Me costó soltar']])+choices('discomfort',[['yes','Sentí dolor o molestia'],['no','Me sentí cómodo']])+choices('postTension',[['yes','Sentí más tensión'],['no','La tensión no aumentó']])+choices('voluntaryControl',[['yes','Ya sé contraer y soltar sin molestias'],['no','Todavía me cuesta'],['unsure','No estoy seguro']])+'<p class="note">Responde sobre tu experiencia, sin hacer una contracción para comprobarlo.</p><div class="nav">'+button('save','Guardar práctica','gold')+button('leave','Volver a Hoy sin registrar')+'</div><div class="status" data-status role="status"></div>';return}
+ const item=items[index];root.innerHTML=header+'<p class="note">'+escape(sessionSpec.title)+' · Actividad '+(index+1)+' de '+items.length+'</p><h1>'+escape(item.title)+'</h1>'+((item.visual&&item.action!=='map')?picture(item.visual,item.visual==='animation'?'Animación educativa de relajación pélvica':'Referencia anatómica de la pelvis masculina'):'')+button('listen','Escuchar guía','gold listen')+'<div class="status" data-audio-status role="status"></div><details><summary>Leer instrucciones</summary><p>'+escape(item.trainer)+'</p></details>'+controls(item)+'<div class="nav">'+(index?button('previous','Anterior'):button('leave','Volver a Hoy'))+button('next',index===items.length-1?'Finalizar sesión':'Siguiente','gold')+'</div>';
+}
+async function save(){
+ if(busy||accepted||!valid())return;const o=observations,status=root.querySelector('[data-status]');
+ if(o.performed!=='yes'||!o.release||!o.discomfort||!o.postTension){status.textContent='Elige tus respuestas para guardar, o vuelve a Hoy sin registrar.';return}
+ if(o.discomfort==='yes'){stop();return}
+ busy=true;const saveBtn=root.querySelector('[data-action="save"]');if(saveBtn)saveBtn.disabled=true;
+ try{if(!pending){pending={practiceId:'percibe',completed:true,cleanContraction:null,fullRelease:o.release==='yes',discomfort:false,postTension:o.postTension==='yes',recommendation:o.release==='yes'&&o.postTension==='no'?'repeat':'relax',at:new Date().toISOString(),origin:'dailyPlan',day:ctx.day,activityId:'pelvic-daily-lab',intent:'daily-relax',weekly:{week:Math.ceil(session/2),session,guidedSeconds:Math.floor(guideElapsed/1000),voluntaryControl:o.voluntaryControl||null,recognition:o.awareness||null,anchor:o.anchor||null,perception:o.perception||null,posture:o.posture||null}}}
+ const state=host.getState(),prior=state['pf-results']||[];
+ if(!prior.some(x=>JSON.stringify(x)===JSON.stringify(pending))&&!host.write('pf-results',[...prior,pending].slice(-60)))throw Error('record');
+ if(!host.write('pf-daily-result',pending)||!host.onResult(pending))throw Error('daily');
+ accepted=true;view='saved';render();
+ }catch{if(status)status.textContent='No se pudo preparar el registro. Reintenta sin cambiar tus respuestas.';}
+ finally{busy=false;if(saveBtn?.isConnected)saveBtn.disabled=false;}
+}
+root.addEventListener('input',e=>{if(e.target.id==='tension'){observations.tension=Number(e.target.value);root.querySelector('#value').textContent=e.target.value;}});
+root.addEventListener('click',e=>{
+ const act=e.target.closest('button')?.dataset.action;if(!act)return;
+ if(act==='leave'){pauseGuide();void host.close();return}
+ if(!valid()){render();return}
+ if(act==='listen'){const item=items[index];audio(item.trainer,item.id);return}
+ if(act==='stop'){stop();return}
+ if(act.startsWith('choose:')){if(busy||pending)return;const [,field,value]=act.split(':');cancelVoice();observations[field]=value;if(value==='symptom'){stop();return}render();return}
+ if(act==='omit-checkin'){delete observations.tension;delete observations.ease;render();return}
+ if(act.startsWith('phase:')){guideIndex=Number(act.split(':')[1]);render();audio(phases[guideIndex][1],'phase-'+guideIndex);return}
+ if(act==='guide-toggle'){if(guideStart){pauseGuide();render();return}guideStart=performance.now();render();audio(phases[guideIndex][1],'phase-'+guideIndex);timer=setInterval(()=>{const el=root.querySelector('#clock');if(el)el.textContent=clock()},250);return}
+ if(act==='guide-end'){pauseGuide();observations.performed='yes';render();return}
+ if(act==='save'){void save();return}
+ if(act==='next'||act==='previous'){pauseGuide();guideIndex=0;if(act==='previous')index=Math.max(0,index-1);else if(index<items.length-1)index++;else view='finish';render();}
+});
+window.addEventListener('spm:pelvic-context',()=>{if(!valid())render()});
+window.addEventListener('spm:pelvic-pause',pauseGuide);window.addEventListener('pagehide',pauseGuide);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGuide()});
+render();
+})();

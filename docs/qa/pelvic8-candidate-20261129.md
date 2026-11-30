@@ -1,0 +1,36 @@
+# Etapa 1 · Pelvic Floor Lab · candidato 29/11/2026
+
+Versión candidata `spm-20261129-v3`, derivada de la agenda equilibrada v2. Mantiene las versiones anteriores y no cambia el valor por defecto de planes nuevos, los cobros, ni las voces de videos o historias. El visor usa `?agenda=pelvic8`. El programa real carga la misma función de agenda si recibe la versión v3 de un plan autorizado. El exportador de SQL se entrega para revisión y pruebas aisladas; **no se ha aplicado**.
+
+## Ocho encuentros
+
+El fuente React tiene 16 pantallas; se añade la segmentación de dos acciones existentes (PracticeFlow y el check-in de progreso), para 18 unidades, no 18 pantallas originales. Los guiones breves y la correspondencia de los nuevos controles necesitan revisión de navegador y clínica antes de publicar. Los recursos históricos y los videos quedan intactos.
+
+| Sesión | Contenido |
+|---|---|
+| 1 · Conoce tu piso pélvico | welcome, map, awareness |
+| 2 · Postura, respiración y reposo | technique, breath |
+| 3 · Reconoce señales y practica a tu ritmo | relax-first, guided |
+| 4 · Coordinación con el diafragma | coordination, guided-practice |
+| 5 · Atención y aplicación en tu día | fine-control, transfer |
+| 6 · Comodidad y autocuidado | overload, safety |
+| 7 · Elige y adapta tu práctica | library, progression |
+| 8 · Registra y consolida tu aprendizaje | progress, checkin, close |
+
+| Ruta | Días S1–S8 |
+|---|---|
+| erection | 3, 7, 10, 12, 18, 21, 24, 26 |
+| ejaculation | 3, 7, 10, 12, 18, 21, 24, 26 |
+| desire | 3, 7, 10, 12, 17, 21, 24, 26 |
+| confidence | 4, 7, 10, 12, 17, 21, 24, 26 |
+| wellbeing | 4, 7, 10, 12, 17, 19, 24, 26 |
+| lifestyle | 4, 7, 10, 12, 18, 21, 24, 26 |
+| erection-desire | 3, 5, 10, 12, 17, 19, 24, 26 |
+| ejaculation-desire | 3, 7, 10, 12, 18, 21, 24, 26 |
+| confidence-desire | 3, 7, 10, 12, 17, 21, 24, 26 |
+| wellbeing-desire | 4, 7, 10, 12, 18, 21, 24, 26 |
+| lifestyle-desire | 4, 7, 10, 12, 17, 19, 24, 26 |
+
+## Validación inicial
+
+Se ejecutaron comprobaciones de datos sobre 168 jornadas base y 140 jornadas de variantes: ocho citas voluntarias, dos semanales, 18 identificadores distintos, ninguna coincidencia con las sesiones de fuerza, ninguna pérdida de actividades ajenas al Lab y ninguna duplicación por jornada. La prueba Node se entrega junto al cambio. No acredita reproducción real, dimensiones de dispositivos, persistencia alojada, acceso de compradores ni los demás módulos. La recuperación de borradores y registros clínicos requiere la etapa de persistencia. No se ha cambiado el esquema ni activado la versión en producción.
