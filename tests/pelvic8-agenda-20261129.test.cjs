@@ -7,7 +7,7 @@ const rows=d=>Object.entries(d).flatMap(([day,v])=>[v.primary,v.support,...v.res
 for(const [r,days] of Object.entries({...manifest.routes,...manifest.variants})){
  test(r+' · 28 days; eight distinct voluntary Lab encounters; no lost activities',()=>{
  const flat=rows(days),before=rows(({...base.routes,...base.variants})[r]),lab=flat.filter(x=>x.a.family==='pelvic_lab');
- assert.equal(Object.keys(days).length,28);assert.equal(lab.length,8);assert.equal(lab[2].day,10);assert.equal(lab[5].day,21);
+ assert.equal(Object.keys(days).length,28);assert.equal(lab.length,8);assert.equal(lab[2].day,10);assert.equal(lab[5].day,21);assert.equal(lab[6].day,24);
  assert.deepEqual(lab.map(x=>x.a.pelvicSession),[1,2,3,4,5,6,7,8]);
  assert.equal(new Set(lab.flatMap(x=>x.a.pelvicActivityIds)).size,18);
  assert.equal(lab.flatMap(x=>x.a.pelvicActivityIds).length,18);
@@ -27,3 +27,31 @@ test('client shared version and source inventory',()=>{
 });
 
 test('approved visual mappings are attached to the content rather than a route-specific date',()=>{const ctx={window:{}};vm.runInNewContext(fs.readFileSync(path.join(root,'premium-v2/pelvic-floor-lab/session-content-20261129.js'),'utf8'),ctx);const a=ctx.window.SPM_PELVIC8_CONTENT.activities;assert.equal(a.find(x=>x.id==='technique').visual,'approved-prepare');assert.equal(a.find(x=>x.id==='relax-first').visual,'approved-check');assert.equal(a.find(x=>x.id==='overload').visual,'approved-stop');});
+
+test('day 24: opens three independent optional visual guides and cancels audio on navigation',()=>{
+ const window={},events={},root={innerHTML:'',addEventListener:(name,fn)=>{events[name]=fn},querySelector:()=>null};
+ const context={day:24,pelvicSession:7,origin:'dailyPlan',intent:'daily-relax',activityId:'pelvic-daily-lab',restriction:'none'};
+ let writes=0,canceled=0,spoken='';
+ window.parent={SPM_PELVIC_LAB_HOST:{getContext:()=>context,write:()=>{writes++;return true;},onResult:()=>{writes++;return true;},close:()=>{}}};
+ window.addEventListener=()=>{};
+ window.SPM_VOICE={listen:(s)=>{spoken=s},cancel:()=>{canceled++}};
+ const box=vm.createContext({window,document:{getElementById:()=>root,addEventListener:()=>{}},clearInterval:()=>{}});
+ const file=p=>fs.readFileSync(path.join(__dirname,'../premium-v2/pelvic-floor-lab',p),'utf8');
+ vm.runInContext(file('session-content-20261129.js'),box);
+ vm.runInContext(file('session-v3.js'),box);
+ const click=act=>events.click({target:{closest:()=>({dataset:{action:act}})}});
+ assert.match(root.innerHTML,/spm-pf-day24-main\.gif/);
+ for(const [key,asset] of [['awareness','locate'],['breath','breathe'],['release','release']]){
+  click('open-library-guide:'+key);
+  assert.ok(root.innerHTML.includes('spm-pf-day24-'+asset+'.gif'));
+  assert.doesNotMatch(root.innerHTML,/spm-pf-day24-main\.gif/);
+  click('listen');
+  assert.equal(spoken,window.SPM_PELVIC8_CONTENT.day24Guides[key].trainer);
+  click('return-library');
+  assert.match(root.innerHTML,/spm-pf-day24-main\.gif/);
+ }
+ assert.equal(writes,0);assert.equal(canceled,3);
+ click('open-library-guide:release');click('continue-library');
+ assert.match(root.innerHTML,/Adapta la práctica a tu ritmo/);
+ assert.equal(writes,0);
+});

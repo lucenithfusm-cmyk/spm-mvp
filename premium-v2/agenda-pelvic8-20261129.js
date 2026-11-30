@@ -30,7 +30,7 @@ const build=function buildPelvic8(base,sessions){
     if([14,28].includes(a)||activityList(days[a]).some(x=>x.family==="pelvic_strength"))continue;
     for(let z=a+2;z<=week*7+7;z++){
      // Approved day 10 opening and day 21 opening are fixed across domains.
-     if(week===1&&a!==10||week===2&&z!==21)continue;
+     if(week===1&&a!==10||week===2&&z!==21||week===3&&a!==24)continue;
      if([14,28].includes(z)||activityList(days[z]).some(x=>x.family==="pelvic_strength"))continue;
      if(scheduled.length&&a-scheduled.at(-1)<2)continue;
      const score=[a,z].reduce((cost,d)=>{const items=activityList(days[d]);return cost+items.length*2+items.filter(x=>active.has(x.family)).length*3+items.filter(x=>x.family==="sensate").length*4;},0)+Math.min(Math.abs(a-orig.day),Math.abs(z-orig.day))*.55+Math.abs(z-a-3)*.2;

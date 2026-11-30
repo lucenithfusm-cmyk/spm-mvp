@@ -52,3 +52,7 @@ Se fijan sesión 3 en día 10 y sesión 6 en día 21. La imagen de preparación 
 | confidence-desire | 3, 7, 10, 12, 17, 21, 24, 26 |
 | wellbeing-desire | 4, 7, 10, 12, 18, 21, 24, 26 |
 | lifestyle-desire | 4, 7, 10, 12, 18, 21, 24, 26 |
+
+## Día 24 · opciones visuales aprobadas
+
+La sesión 7 comienza el día 24 en las seis rutas y cinco variantes. La portada se asocia a `spm-pf-day24-main.gif`; las opciones abren guías distintas de ubicación (`spm-pf-day24-locate.gif`), respiración (`spm-pf-day24-breathe.gif`) y liberación (`spm-pf-day24-release.gif`). Las opciones permiten regresar sin registrar cumplimiento, usan voz del dispositivo y cancelan el audio al navegar. No incrementan las 18 unidades del calendario. Los binarios originales siguen pendientes de transferencia al repositorio; los paths y pruebas de navegación están preparados, no constituyen evidencia de reproducción alojada.
