@@ -51,14 +51,15 @@ const base=process.env.SPM_TEST_BASE||'http://127.0.0.1:4173/premium-v2/';
    const before=await page.evaluate(()=>({day:SPM_RESOURCE_CONTEXT().day,closed:SPM_RESOURCE_CONTEXT().completed}));
    await page.locator('[data-daily-open="program-checkpoint"]').click();
    if(day===28)await page.locator('[data-checkpoint-edit]').click();
-   const expected=Object.fromEntries(['firmness','control','desire','confidence','comfort','sleep','skill'].map(key=>[key,key==='control'?null:day===1?(key==='firmness'?0:1):day===14?2:4]));
+   const baselineScores={confidence:0,satisfaction:1,desire:null,performanceAnxiety:2};
+   const expected=Object.fromEntries(['firmness','control','desire','confidence','comfort','sleep','skill'].map(key=>[key,day===1?baselineScores[key]??null:key==='control'?null:day===14?2:4]));
    if(day===1){
-    await page.locator('[data-program-checkpoint]').waitFor();
-    for(const [key,value] of Object.entries(expected))await page.locator(`[name="${key}"]`).selectOption(value===null?'na':String(value));
-    await page.locator('.spm-checkpoint-notes summary').click();
-    await page.locator('[data-program-checkpoint] [name="reflection"]').fill('Reconozco mejor mi cuerpo.');
-    await page.locator('[data-program-checkpoint] [name="continuity"]').fill('Continuar las prácticas cómodas.');
-    await page.locator('[data-program-checkpoint] button[type=submit]').click();
+    const baseline=page.locator('.conf-baseline[open]');
+    await baseline.waitFor();
+    for(const [key,value] of Object.entries(baselineScores)){
+     await baseline.locator(`[name="conf-d1-${key}"][value="${value===null?'na':value}"]`).check();
+    }
+    await baseline.getByRole('button',{name:'Guardar y finalizar'}).click();
    }else{
     await page.locator('[data-checkpoint-screen="1"]').waitFor();
     for(const key of ['firmness','control','desire','confidence'])await page.locator(`[data-ck-action="score"][data-metric="${key}"][data-value="${expected[key]===null?5:expected[key]}"]`).click();
@@ -72,7 +73,11 @@ const base=process.env.SPM_TEST_BASE||'http://127.0.0.1:4173/premium-v2/';
    assert.match(await page.locator('[data-program-report]').innerText(),/Sin dato \/ no evaluable/);
    const saved=await page.evaluate(day=>SPM_QA.rows.activity_completions.filter(row=>row.day_number===day&&row.module_key==='resource:daily_activity:program-checkpoint'),day);
    assert.equal(saved.length,1);assert.deepEqual(saved[0].metadata.metrics,expected);
-   assert.equal(saved[0].metadata.reflection,'Reconozco mejor mi cuerpo.');assert.equal(saved[0].metadata.continuity,'Continuar las prácticas cómodas.');
+   if(day===1)assert.deepEqual(saved[0].metadata.answers.scores,baselineScores);
+   else{
+    assert.equal(saved[0].metadata.reflection,'Reconozco mejor mi cuerpo.');
+    assert.equal(saved[0].metadata.continuity,'Continuar las prácticas cómodas.');
+   }
    assert.deepEqual(await page.evaluate(()=>({day:SPM_RESOURCE_CONTEXT().day,closed:SPM_RESOURCE_CONTEXT().completed})),before);
    assert.equal(await page.evaluate(()=>SPM_QA.writes.filter(row=>row.table==='spm_day_closures').length),0);
   }
@@ -82,8 +87,8 @@ const base=process.env.SPM_TEST_BASE||'http://127.0.0.1:4173/premium-v2/';
   await page.screenshot({path:'/tmp/spm-integral-report-mobile.png',fullPage:true});
   await page.reload();await openRestoredToday(page);await page.locator('[data-daily-open="program-checkpoint"]').click();
   await page.locator('[data-program-report]').waitFor();
-  const firmness=page.locator('[data-program-report] tbody tr').filter({hasText:'Firmeza, si pudiste observarla'});
-  assert.deepEqual(await firmness.locator('td').allTextContents(),['0/4','2/4','4/4']);
+  const confidence=page.locator('[data-program-report] tbody tr').filter({hasText:'Confianza'});
+  assert.deepEqual(await confidence.locator('td').allTextContents(),['0/4','2/4','4/4']);
   const control=page.locator('[data-program-report] tbody tr').filter({hasText:'Control eyaculatorio, si pudiste observarlo'});
   assert.deepEqual(await control.locator('td').allTextContents(),Array(3).fill('Sin dato / no evaluable'));
   assert.equal(await page.evaluate(()=>SPM_RESOURCE_CONTEXT().day),28);
@@ -92,7 +97,18 @@ const base=process.env.SPM_TEST_BASE||'http://127.0.0.1:4173/premium-v2/';
   await seedDay(2,true);await page.locator('[data-daily-open="support-pelvic"]').click();
   await page.locator('#spmPelvicV2 [data-pelvic-poster-step="1"]').waitFor();
   assert.equal(await page.locator('#spmPelvicV2').isVisible(),true);
-  assert.equal(await page.locator('#spmPelvicV2 .pv2-step').count(),7);await page.locator('.pv2-close').click();
+  assert.equal(await page.locator('#spmPelvicV2 .pv2-step').count(),7);
+  const pelvicNav=page.locator('#spmPelvicV2 .pv2-nav');
+  assert.equal(await pelvicNav.evaluate(nav=>getComputedStyle(nav).position),'static');
+  assert.equal(await pelvicNav.evaluate(nav=>nav.previousElementSibling.matches('.pv2-main')),true);
+  for(const [step,file] of [[2,'fuerza-sentado.gif'],[4,'fuerza-recostado.gif']]){
+   await page.locator('#spmPelvicV2 .pv2-step').nth(step-1).click();
+   const animation=page.locator('#spmPelvicV2 .pv2-main .pv2-demo');
+   await animation.waitFor();
+   assert.ok((await animation.getAttribute('src')).endsWith('/'+file));
+   await page.waitForFunction(()=>{const gif=document.querySelector('#spmPelvicV2 .pv2-demo');return gif?.complete&&gif.naturalWidth>0;});
+  }
+  await page.locator('.pv2-close').click();
   await page.locator('#spmPelvicV2').waitFor({state:'hidden'});
   await seedDay(3,false);
   assert.equal(await page.evaluate(()=>SPM_DAILY_PRACTICE.assignments().filter(a=>a.pelvicIntent==='scheduled').length),0);

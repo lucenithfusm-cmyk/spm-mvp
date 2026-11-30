@@ -9,6 +9,9 @@ const deferred=()=>{let resolve,reject;const promise=new Promise((yes,no)=>{reso
 function harness(){
  const d=new JSDOM('<div id="plan"><div id="spmDailyWorkspace"></div></div>',{url:'https://spm.test/premium-v2/live.html',runScripts:'outside-only',pretendToBeVisual:true}),w=d.window;
  w.HTMLElement.prototype.scrollIntoView=function(){};
+ w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
+ w.HTMLDialogElement.prototype.close=function(){this.open=false;};
+ w.structuredClone=structuredClone;
  w.HTMLMediaElement.prototype.pause=function(){};w.HTMLMediaElement.prototype.load=function(){};w.HTMLMediaElement.prototype.play=async function(){};
  const c={userId:'u',planId:'p',day:1},db={},writes=[];
  w.SPM_RESOURCE_CONTEXT=()=>c;
@@ -21,45 +24,71 @@ function harness(){
   writes.push(clone(record));db[day]={[id]:clone(record)};
   w.document.getElementById('plan').innerHTML='<div id="spmDailyWorkspace"></div>';
  }};
- for(const file of ['device-voice-v1.js','practice-audio-v1.js','checkpoint-audio-v1.js','program-checkpoint-v1.js'])w.eval(fs.readFileSync(path.join(__dirname,'../premium-v2',file),'utf8'));
+ for(const file of ['modules.js','device-voice-v1.js','practice-audio-v1.js','confianza-nuevas/day1.js','erection-fullscreen-v1.js','spm-checkpoint-touch-v1.js','checkpoint-audio-v1.js','program-checkpoint-v1.js'])w.eval(fs.readFileSync(path.join(__dirname,'../premium-v2',file),'utf8'));
  return{w,c,db,writes,close:()=>w.close()};
 }
-function fill(form,value=2){for(const key of keys)form.querySelector('[name="'+key+'"]').value=key==='control'?'na':String(value);}
-function submit(form){return form.onsubmit({preventDefault(){}});}
+const baselineKeys=['confidence','satisfaction','desire','performanceAnxiety'];
+function baseline(h){return h.w.document.querySelector('dialog.conf-baseline[open]');}
+function baselineSave(h){return [...baseline(h).querySelectorAll('button')].find(b=>b.textContent==='Guardar y finalizar').onclick();}
+function fillBaseline(h,scores){
+ for(const [key,value] of Object.entries(scores))baseline(h).querySelector(`[name="conf-d1-${key}"][value="${value}"]`).click();
+}
+function touch(h,action){return h.w.document.querySelector(`[data-ck-action="${action}"]`);}
+function fillFollowup(h,value=2,note='',continuity=''){
+ for(const page of [keys.slice(0,4),keys.slice(4)]){
+  for(const key of page)h.w.document.querySelector(`[data-ck-action="score"][data-metric="${key}"][data-value="${key==='control'?5:value}"]`).click();
+  if(page.length===4)touch(h,'next').click();
+ }
+ for(const [key,text] of Object.entries({reflection:note,continuity})){
+  const input=h.w.document.querySelector(`[data-ck-note="${key}"]`);
+  input.value=text;input.dispatchEvent(new h.w.Event('input',{bubbles:true}));
+ }
+}
+const flush=()=>new Promise(resolve=>setImmediate(resolve));
+async function saveFollowup(h){touch(h,'save').click();await flush();}
 function reportText(w,rows){const box=w.document.createElement('div');box.innerHTML=w.SPM_PROGRAM_CHECKPOINT.comparison(rows);return box.textContent;}
 
-test('baseline offers only 0–4, no default rating, an optional standard-device narration control and closed instructions/notes',async()=>{
+test('day 1 offers four tactile ratings from 0 to 4 or NA, with no default and optional device narration',async()=>{
  const h=harness();try{
-  await h.w.SPM_PROGRAM_CHECKPOINT.open(activity,true);const form=h.w.document.querySelector('[data-program-checkpoint]');
-  assert.ok(form);assert.equal(form.querySelectorAll('select').length,7);
-  for(const select of form.querySelectorAll('select')){
-   assert.deepEqual([...select.options].map(option=>option.value),['','na','0','1','2','3','4']);assert.equal(select.value,'');assert.equal(select.required,true);
+  await h.w.SPM_PROGRAM_CHECKPOINT.open(activity);
+  const dialog=baseline(h);assert.ok(dialog);
+  assert.equal(h.w.document.querySelector('[data-program-checkpoint]'),null);
+  for(const key of baselineKeys){
+   const radios=[...dialog.querySelectorAll(`[name="conf-d1-${key}"]`)];
+   assert.deepEqual(radios.map(r=>r.value),['0','1','2','3','4','na']);
+   assert.ok(radios.every(r=>!r.checked));
   }
-  const legend=form.querySelector('.spm-checkpoint-scale');assert.ok(legend);assert.equal(legend.querySelectorAll('li').length,5);
-  assert.doesNotMatch(legend.textContent,/muy bajo|muy malo|malo|\b10\b/i);
-  assert.ok(form.querySelector('[data-spm-speak]'),'the exact written explanation is available to the shared voice control');
-  assert.equal(form.querySelector('audio'),null,'no previous recorded voice is played');
-  assert.equal(form.querySelector('[data-spm-speak]').dataset.spmSpeak,form.querySelector('.spm-checkpoint-audio-transcript').textContent);
-  assert.ok(form.querySelectorAll('details').length>=2);
-  for(const details of form.querySelectorAll('details'))assert.equal(details.open,false);
-  for(const name of ['reflection','continuity'])assert.ok(form.querySelector('[name="'+name+'"]').closest('details'),'optional notes stay collapsed');
-  assert.equal(form.querySelector('button[type=submit]').textContent.trim(),'Guardar mi punto de partida');
-  assert.equal(form.querySelector(':scope > p:not([role="status"])'),null,'there is no long visible introduction');
-  await submit(form);assert.equal(h.writes.length,0,'unanswered ratings cannot become zeros');
+  assert.equal(dialog.querySelector('[data-spm-speak]').dataset.spmSpeak,h.w.SPM_MODULES.days[0].practice_es);
+  assert.equal(dialog.querySelector('audio'),null);
+  await baselineSave(h);assert.equal(h.writes.length,0);
+  assert.match(dialog.querySelector('[role=alert]').textContent,/Elige una opción/);
  }finally{h.close();}
 });
 
-test('all three checkpoints save version 2, preserve null and reopen without a day advance',async()=>{
+test('all three tactile checkpoints save version 2, preserve zero and null, and reopen reports without day advance',async()=>{
  const h=harness();try{
-  for(const [day,value] of [[1,0],[14,2],[28,4]]){
-   h.c.day=day;await h.w.SPM_PROGRAM_CHECKPOINT.open(activity,true);const form=h.w.document.querySelector('form');fill(form,value);
-   form.querySelector('[name=reflection]').value='<script>texto</script>';form.querySelector('[name=continuity]').value='Continuar';
-   await submit(form);assert.ok(h.w.document.querySelector('[data-program-report]'));assert.equal(h.c.day,day);
+  await h.w.SPM_PROGRAM_CHECKPOINT.open(activity);
+  fillBaseline(h,{confidence:0,satisfaction:4,desire:'na',performanceAnxiety:2});
+  await baselineSave(h);
+  const first=h.writes[0];
+  assert.deepEqual(first.answers.scores,{confidence:0,satisfaction:4,desire:null,performanceAnxiety:2});
+  assert.equal(first.metrics.confidence,0);assert.equal(first.metrics.desire,null);
+  assert.equal(first.metrics.firmness,null);
+  assert.ok(h.w.document.querySelector('[data-program-report]'));assert.equal(h.c.day,1);
+  await h.w.SPM_PROGRAM_CHECKPOINT.open(activity);
+  assert.ok(h.w.document.querySelector('[data-program-report]'));
+  h.w.document.querySelector('[data-checkpoint-edit]').click();await flush();
+  assert.equal(baseline(h).querySelector('[name="conf-d1-confidence"]:checked').value,'0');
+  assert.equal(baseline(h).querySelector('[name="conf-d1-desire"]:checked').value,'na');
+  for(const [day,value] of [[14,2],[28,4]]){
+   h.c.day=day;await h.w.SPM_PROGRAM_CHECKPOINT.open(activity,true);
+   fillFollowup(h,value,'<script>texto</script>','Continuar');await saveFollowup(h);
+   assert.ok(h.w.document.querySelector('[data-program-report]'));assert.equal(h.c.day,day);
   }
   assert.equal(h.writes.length,3);
   for(const [index,record] of h.writes.entries()){
    assert.equal(record.checkpointVersion,2);assert.equal(record.scaleMax,4);assert.equal(record.metrics.control,null);
-   assert.equal(record.metrics.firmness,[0,2,4][index]);assert.equal(record.milestone,[1,14,28][index]);
+   assert.equal(record.milestone,[1,14,28][index]);assert.equal(record.submittedDay,record.milestone);
   }
   assert.equal(h.w.document.querySelectorAll('script').length,0);assert.match(h.w.document.body.textContent,/Tu informe final/);
   assert.match(h.w.document.body.textContent,/Sin dato \/ no evaluable/);
@@ -92,49 +121,80 @@ test('comparison retains raw denominators and identifies mixed scales without in
  }finally{h.close();}
 });
 
-test('reanswering a legacy checkpoint leaves numeric choices blank and retains one original snapshot',async()=>{
+test('reanswering a legacy baseline leaves tactile ratings blank and retains one original snapshot',async()=>{
  const h=harness();try{
   h.db[1]={'program-checkpoint':clone(legacy)};
-  await h.w.SPM_PROGRAM_CHECKPOINT.open(activity,true);let form=h.w.document.querySelector('form');
-  for(const key of keys)assert.equal(form.querySelector('[name="'+key+'"]').value,key==='control'?'na':'');
-  assert.equal(form.querySelector('[name=reflection]').value,legacy.reflection);assert.equal(form.querySelector('[name=continuity]').value,legacy.continuity);
-  fill(form,2);await submit(form);const first=h.writes[0];
-  assert.equal(first.checkpointVersion,2);assert.equal(first.legacyCheckpoint.checkpointVersion,1);
-  assert.deepEqual(first.legacyCheckpoint.metrics,legacy.metrics);assert.equal(first.legacyCheckpoint.reflection,legacy.reflection);
-  assert.equal(first.legacyCheckpoint.continuity,legacy.continuity);assert.equal(first.legacyCheckpoint.at,legacy.at);
-  const archive=[...h.w.document.querySelectorAll('[data-program-report] details')].find(details=>/8\s*\/\s*10/.test(details.textContent));
-  assert.ok(archive,'the original scale is available in the report');assert.equal(archive.open,false);
-  await h.w.SPM_PROGRAM_CHECKPOINT.open(activity,true);form=h.w.document.querySelector('form');
-  assert.equal(form.querySelector('[name=firmness]').value,'2');fill(form,3);await submit(form);
-  assert.deepEqual(h.writes[1].legacyCheckpoint,first.legacyCheckpoint);assert.equal(h.writes[1].legacyCheckpoint.legacyCheckpoint,undefined);
-  assert.deepEqual(legacy.metrics,{firmness:8,control:null,desire:4,confidence:4,comfort:6,sleep:7,skill:4});
+  await h.w.SPM_PROGRAM_CHECKPOINT.open(activity,true);
+  assert.equal(baseline(h).querySelector(':checked'),null);
+  const scores={confidence:2,satisfaction:3,desire:2,performanceAnxiety:'na'};
+  fillBaseline(h,scores);await baselineSave(h);const first=h.writes[0];
+  assert.equal(first.checkpointVersion,2);assert.deepEqual(first.legacyCheckpoint,legacy);
+  assert.equal(first.reflection,legacy.reflection);assert.equal(first.continuity,legacy.continuity);
+  const archive=h.w.document.querySelector('[data-program-report] .spm-checkpoint-archive');
+  assert.match(archive.textContent,/8\s*\/\s*10/);assert.equal(archive.open,false);
+  await h.w.SPM_PROGRAM_CHECKPOINT.open(activity,true);
+  assert.equal(baseline(h).querySelector('[name="conf-d1-confidence"]:checked').value,'2');
+  fillBaseline(h,{confidence:3});await baselineSave(h);
+  assert.deepEqual(h.writes[1].legacyCheckpoint,legacy);
  }finally{h.close();}
 });
 
-test('a failed save retains selections and notes, re-enables submission and permits retry',async()=>{
+test('failed tactile saves retain answers and allow retry',async()=>{
  const h=harness();try{
-  await h.w.SPM_PROGRAM_CHECKPOINT.open(activity,true);const form=h.w.document.querySelector('form');fill(form,3);form.querySelector('[name=reflection]').value='Conservar';
-  const save=h.w.SPM_DAILY_PRACTICE.saveActivity;h.w.SPM_DAILY_PRACTICE.saveActivity=async()=>{throw Error('offline');};
-  await submit(form);assert.equal(form.querySelector('[name=reflection]').value,'Conservar');assert.equal(form.querySelector('[name=firmness]').value,'3');
-  assert.equal(form.querySelector('button[type=submit]').disabled,false);assert.match(form.textContent,/No se pudo guardar/);
-  h.w.SPM_DAILY_PRACTICE.saveActivity=save;await submit(form);assert.equal(h.writes.length,1);assert.equal(h.writes[0].reflection,'Conservar');
+  const save=h.w.SPM_DAILY_PRACTICE.saveActivity;
+  h.w.SPM_DAILY_PRACTICE.saveActivity=async()=>{throw Error('offline');};
+  await h.w.SPM_PROGRAM_CHECKPOINT.open(activity,true);
+  fillBaseline(h,{confidence:0,satisfaction:3,desire:3,performanceAnxiety:'na'});
+  await baselineSave(h);
+  assert.match(baseline(h).querySelector('[role=alert]').textContent,/No se pudo guardar/);
+  assert.equal(baseline(h).querySelector('[name="conf-d1-confidence"]:checked').value,'0');
+  h.w.SPM_DAILY_PRACTICE.saveActivity=save;await baselineSave(h);
+  assert.equal(h.writes[0].metrics.confidence,0);
+  h.c.day=14;await h.w.SPM_PROGRAM_CHECKPOINT.open(activity,true);fillFollowup(h,3,'Conservar');
+  h.w.SPM_DAILY_PRACTICE.saveActivity=async()=>{throw Error('offline');};
+  await saveFollowup(h);
+  assert.equal(h.w.document.querySelector('[data-ck-note=reflection]').value,'Conservar');
+  assert.equal(touch(h,'save').disabled,false);assert.match(h.w.document.querySelector('[data-ck-status]').textContent,/No fue posible guardar/);
+  h.w.SPM_DAILY_PRACTICE.saveActivity=save;await saveFollowup(h);
+  assert.equal(h.writes.length,2);assert.equal(h.writes[1].reflection,'Conservar');
+  assert.equal(h.writes[1].metrics.sleep,3);
  }finally{h.close();}
 });
 
-test('duplicate in-flight submission sends one save and keeps the selected answers',async()=>{
+test('duplicate in-flight tactile submission sends one save',async()=>{
  const h=harness();try{
-  await h.w.SPM_PROGRAM_CHECKPOINT.open(activity,true);const form=h.w.document.querySelector('form');fill(form,2);
+  await h.w.SPM_PROGRAM_CHECKPOINT.open(activity,true);
+  fillBaseline(h,{confidence:0,satisfaction:3,desire:3,performanceAnxiety:'na'});
   const pending=deferred(),save=h.w.SPM_DAILY_PRACTICE.saveActivity;let calls=0;
   h.w.SPM_DAILY_PRACTICE.saveActivity=async(...args)=>{calls++;await pending.promise;return save(...args);};
-  const first=submit(form);assert.equal(form.querySelector('button[type=submit]').disabled,true);
-  const second=submit(form);assert.equal(calls,1);pending.resolve();await Promise.all([first,second]);assert.equal(h.writes.length,1);
+  const first=baselineSave(h);assert.equal(baseline(h).querySelector('.conf-baseline-art').inert,true);
+  await baselineSave(h);assert.equal(calls,1);pending.resolve();await first;assert.equal(h.writes.length,1);
  }finally{h.close();}
 });
 
-test('forms from a previous account, plan, day or replaced activity cannot save',async()=>{
+test('tactile baselines from a previous account, plan, day or replaced activity cannot save',async()=>{
  for(const change of [h=>h.c.userId='other',h=>h.c.planId='other',h=>h.c.day=14,h=>h.w.document.getElementById('spmDailyWorkspace').replaceChildren()]){
-  const h=harness();try{await h.w.SPM_PROGRAM_CHECKPOINT.open(activity,true);const form=h.w.document.querySelector('form');fill(form,2);change(h);await submit(form);assert.equal(h.writes.length,0);}finally{h.close();}
+  const h=harness();try{
+   await h.w.SPM_PROGRAM_CHECKPOINT.open(activity,true);
+   fillBaseline(h,{confidence:0,satisfaction:3,desire:3,performanceAnxiety:'na'});
+   const save=[...baseline(h).querySelectorAll('button')].find(b=>b.textContent==='Guardar y finalizar').onclick;
+   change(h);await save();assert.equal(h.writes.length,0);
+  }finally{h.close();}
  }
+});
+
+test('a completed save cannot replace a newer tactile evaluation in the same session',async()=>{
+ const h=harness();try{
+  h.c.day=14;await h.w.SPM_PROGRAM_CHECKPOINT.open(activity,true);fillFollowup(h,2);
+  const pending=deferred();h.w.SPM_DAILY_PRACTICE.saveActivity=()=>pending.promise;
+  touch(h,'save').click();
+  await h.w.SPM_PROGRAM_CHECKPOINT.open(activity,true);
+  const reopened=h.w.document.querySelector('[data-checkpoint-screen="1"]');
+  assert.ok(reopened);
+  pending.resolve();await flush();
+  assert.ok(reopened.isConnected);
+  assert.equal(h.w.document.querySelector('[data-program-report]'),null);
+ }finally{h.close();}
 });
 
 test('failed history read never offers a form that could replace unseen answers',async()=>{
@@ -167,7 +227,7 @@ test('final report remains available without evaluations or writes and retains c
 
 test('late midpoint records the actual response day and is recovered without a new reminder',async()=>{
  const h=harness();try{
-  h.c.day=18;await h.w.SPM_PROGRAM_CHECKPOINT.open(activity);const form=h.w.document.querySelector('form');for(const select of form.querySelectorAll('select'))select.value='na';await submit(form);
+  h.c.day=18;await h.w.SPM_PROGRAM_CHECKPOINT.open(activity);assert.ok(h.w.document.querySelector('[data-checkpoint-day="14"]'));fillFollowup(h,0);await saveFollowup(h);
   assert.equal(h.writes[0].milestone,14);assert.equal(h.writes[0].submittedDay,18);assert.equal(h.writes[0].checkpointVersion,2);
   assert.match(h.w.document.body.textContent,/respondido el día 18/);assert.equal(h.w.SPM_PROGRAM_CHECKPOINT.assignment(h.c),null);
   await h.w.SPM_PROGRAM_CHECKPOINT.open(activity);assert.ok(h.w.document.querySelector('[data-program-report]'));assert.match(h.w.document.body.textContent,/respondido el día 18/);

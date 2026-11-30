@@ -78,7 +78,7 @@ test('intro has one playable voice control, the five-screen layout starts at 1/5
   assert.match(h.page.textContent,/1 \/ 5/);
   assert.equal(h.page.querySelectorAll('[data-act=audio]').length,1);
   assert.equal(h.page.querySelectorAll('.voice-hotspot').length,0);
-  h.click('audio');assert.match(h.spoken[0],/Focalización sensorial no es una prueba de desempeño/);
+  h.click('audio');assert.match(h.spoken[0],/temperatura de la piel, la presión y el ritmo de las caricias/);
   h.click('next');assert.match(h.page.textContent,/2 \/ 5/);
   assert.equal(h.page.querySelectorAll('.mode-photo').length,2);
   assert.equal(h.page.querySelectorAll('[data-field=consent]').length,0);

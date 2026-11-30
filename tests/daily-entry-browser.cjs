@@ -14,7 +14,10 @@ const fixture=fs.readFileSync(path.join(__dirname,'returning-user-fixture.js'),'
   const cta=page.locator('#spmGoToday');await page.waitForFunction(()=>window.SPM_CURRENT_DAY===12&&document.querySelector('#spmGoToday').textContent.includes('Día 12'));
   await page.waitForFunction(()=>document.activeElement?.id==='spmGoToday');await page.screenshot({path:`/tmp/spm-daily-entry-${primary}-${width}.png`});
   const box=await cta.boundingBox();console.log(JSON.stringify({primary,width,ctaTop:box.y,ctaBottom:box.y+box.height,firstPlanChild:await page.locator('#plan').evaluate(p=>p.firstElementChild.id)}));assert.ok(box.y>=await page.locator('#appScreen > header.top').evaluate(h=>h.getBoundingClientRect().bottom)&&box.y+box.height<=844,'Daily CTA visible without scrolling');checks++;
-  assert.equal(await page.locator('[data-desire-daily]').count(),primary==='desire'?1:0);assert.equal(await page.locator('.dayCard .spmPlay[data-key="dr-low-desire"]').count(),0);assert.ok(await page.locator('#spmDesireLabEntry button').count());checks+=3;
+  const desireAssigned=await page.evaluate(()=>SPM_DAILY_PRACTICE.assignments().some(a=>a.kind==='desire'));
+  const desireEntry=page.locator('[data-desire-daily]');
+  assert.equal(await desireEntry.count(),desireAssigned?1:0);
+  if(desireAssigned)assert.equal(await desireEntry.locator('xpath=ancestor::*[contains(@class,"dayCard")]').locator('.dayNum').textContent(),'12');assert.equal(await page.locator('.dayCard .spmPlay[data-key="dr-low-desire"]').count(),0);assert.ok(await page.locator('#spmDesireLabEntry button').count());checks+=3;
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);checks++;
   await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await cta.evaluate(b=>getComputedStyle(b,'::before').animationName),'none');checks++;
   // The CTA opens actionable daily tasks, not the legacy text accordion.

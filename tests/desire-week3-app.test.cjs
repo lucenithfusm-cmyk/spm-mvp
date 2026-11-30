@@ -242,7 +242,7 @@ test('choice and phase buttons use their own brief guide; deselection and clinic
 
 test('missing optional narration data preserves a usable guide and control fallback',async()=>{
  const h=harness({withoutNarration:true});await h.ready();h.day(17);h.click('audio-guide');
- assert(h.spoken.at(-1).includes('contacto que te resulte agradable'));
+ assert.match(h.spoken.at(-1),/contacto agradable.*ritmo que prefieres/);
  h.click('primary');h.click('rhythm_cues-slower');assert(h.spoken.at(-1).trim().length>0);
  assert.equal(h.screen(),'d17_02');assert.equal(h.state().session[17].status,'draft');
 });

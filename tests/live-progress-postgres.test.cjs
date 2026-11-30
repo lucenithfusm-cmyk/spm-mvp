@@ -1,6 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {backend,plain}=require('./helpers/live-postgres-harness.cjs');
 const {validDailyRecord}=require('./helpers/valid-daily-record.cjs');
+const fs=require('node:fs'),path=require('node:path');
 let b;test.before(async()=>{b=await backend()});test.after(async()=>{await b.close()});
 const scope=w=>{const c=w.SPM_RESOURCE_CONTEXT();return c.userId+':'+c.planId};
 const assigned=w=>w.SPM_DAILY_PRACTICE.assignments(w.SPM_RESOURCE_CONTEXT()).find(x=>!x.optional)||w.SPM_DAILY_PRACTICE.assignments(w.SPM_RESOURCE_CONTEXT())[0];
@@ -38,6 +39,40 @@ test('reintento con fecha regenerada conserva el payload original y rechaza resp
   const state=await b.state(p);assert.equal(state.plan.current_day,1);assert.equal(state.closures.length,0);assert.equal(h.w.SPM_RESOURCE_CONTEXT().day,1);assert.deepEqual(h.errors,[]);
  }finally{h.close()}
 });
+test('tactile baseline → PostgreSQL: restores all four answers and retries without closing the day',async()=>{
+ const plan=await b.createPlan('desire'),h=await b.app(plan);
+ try{
+  const {w}=h,doc=w.document;
+  const workspace=doc.createElement('div');workspace.id='spmDailyWorkspace';doc.getElementById('plan').append(workspace);
+  w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
+  w.SPM_PRACTICE_AUDIO={stop(){}};
+  w.SPM_DAILY_PRACTICE.saveActivity=(id,record,captured,day)=>w.SPM_DAILY_RECORDS.save(id,record,captured,day);
+  for(const file of ['confianza-nuevas/day1.js','program-checkpoint-v1.js']){
+   w.eval(fs.readFileSync(path.join(__dirname,'../premium-v2',file),'utf8'));
+  }
+  await w.SPM_PROGRAM_CHECKPOINT.open({id:'program-checkpoint'});
+  const liveScores={confidence:0,satisfaction:4,desire:null,performanceAnxiety:2};
+  for(const [key,value] of Object.entries(liveScores)){
+   workspace.querySelector(`[name="conf-d1-${key}"][value="${value===null?'na':value}"]`).click();
+  }
+  const submit=[...workspace.querySelectorAll('button')].find(x=>x.textContent==='Guardar y finalizar');
+  h.hook('spm_save_activity',()=>({data:null,error:{message:'Network disconnected after commit'}}));
+  await submit.onclick();
+  assert.match(workspace.querySelector('[role=alert]').textContent,/No se pudo guardar/);
+  await submit.onclick();
+  assert.ok(workspace.querySelector('[data-program-report]'));
+  const calls=h.requests.filter(x=>x.name==='spm_save_activity');
+  assert.equal(calls.length,2);assert.deepEqual(calls[1].request,calls[0].request);
+  const persisted=await h.w.SPM_DAILY_RECORDS.readCheckpoints(scope(w));
+  assert.equal(persisted.length,1);assert.equal(persisted[0].day_number,1);
+  assert.deepEqual(persisted[0].metadata.answers.scores,liveScores);
+  assert.equal(persisted[0].metadata.metrics.confidence,0);assert.equal(persisted[0].metadata.metrics.desire,null);
+  const state=await b.state(plan);
+  assert.equal(state.plan.current_day,1);assert.equal(state.closures.length,0);
+  assert.deepEqual(h.errors,[]);
+ }finally{h.close()}
+});
+
 test('respuesta perdida tras cerrar: el reintento avanza exactamente una jornada',async()=>{
  const p=await b.createPlan(),h=await b.app(p);
  try{const key=scope(h.w);h.hook('spm_close_program_day',()=>({data:null,error:{message:'Network disconnected after commit'}}));await assert.rejects(h.w.SPM_COMPLETE_DAILY_PRACTICE(1,key,{confirmVoluntary:true}),/confirmar el guardado/);assert.equal(h.w.SPM_RESOURCE_CONTEXT().day,1);assert.equal((await b.state(p)).plan.current_day,2);

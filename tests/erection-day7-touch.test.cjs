@@ -55,7 +55,7 @@ test('Advertencias de selección faltante son modales centrados y accesibles, no
 test('Tres guías con voz predeterminada del dispositivo; ninguna voz de proveedor se impone',()=>{
  assert.equal(touch.voiceMode,'device-default');
  assert.equal(touch.guides.length,3);
- assert.match(touch.guides[0],/Revisa tu experiencia/);assert.match(touch.guides[0],/no identificas cambios/);
+ assert.match(touch.guides[0],/habilidades has practicado/);assert.match(touch.guides[0],/no identificas cambios/);
  assert.match(touch.guides[1],/confianza/);
  assert.match(touch.guides[2],/siguiente paso/);
  assert.match(js,/new window\.SpeechSynthesisUtterance\(GUIDES\[key-1\]\)/);

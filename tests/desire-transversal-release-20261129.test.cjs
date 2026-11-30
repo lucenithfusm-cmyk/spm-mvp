@@ -7,6 +7,7 @@ test('same approved renderer for 28 content days and every scheduled domain/vers
  let assignment=null,activeOther=false;
  const window={SPM_DESIRE_LAB:{open:async()=>true,close:async()=>true},SPM_DAILY_PRACTICE:{contentAssignment:()=>activeOther?null:assignment,assignments:()=>assignment?[assignment]:[]},SPM_DESIRE_RECORDS:{},SPM_DESIRE_DAY1_TOUCH:{},SPM_DESIRE_DAY2_TOUCH:{},SPM_DESIRE_DAY3_TOUCH:{}};
  const context=vm.createContext({window,document:{},setTimeout,clearTimeout,setInterval,clearInterval,location:{origin:'https://example.test'}});
+ vm.runInContext(read('premium-v2/desire-week4-v1/catalog.js'),context);
  paths.forEach(p=>vm.runInContext(read('premium-v2/desire-'+p+'-bridge-v1.js'),context));
  const apis=globals.map(x=>window['SPM_DESIRE_'+x+'_BRIDGE']);
  assert.ok(apis.every(x=>x&&typeof x.eligible==='function'));
@@ -25,7 +26,7 @@ test('same approved renderer for 28 content days and every scheduled domain/vers
 });
 test('live and reviewer load the same seven versioned controllers and never silently route missing daily UI to old Lab',()=>{
  const live=read('premium-v2/live.html'),review=read('premium-v2/program-review-v1.js'),daily=read('premium-v2/daily-practice-v1.js');
- for(const p of paths){const src='desire-'+p+'-bridge-v1.js?v=20261129-editorial-stage2b';assert.ok(live.includes(src));assert.ok(review.includes(src));}
+ for(const p of paths){const file='desire-'+p+'-bridge-v1.js?v=';const src=[...live.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).find(url=>url.startsWith(file));assert.ok(src,file);assert.ok(review.includes("'"+src+"'"),src);}
  assert.match(daily,/const opened=await bridge\.open\(opts\)/);
  assert.match(daily,/!bridge\?\.eligible\?\.\(c,opts\)/);
 });

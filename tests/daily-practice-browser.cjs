@@ -41,12 +41,17 @@ const fixture=fs.readFileSync(path.join(__dirname,'support/daily-fixture.js'),'u
     await sf.getByRole('group',{name:'SPM Focalización I, sesión 3, pantalla 4 de 4',exact:true}).waitFor();await sf.locator('[data-act="save"]').click();await p.locator('.spm-sensate-modal').waitFor({state:'detached'});await saved(p,'sensate-presence');
     const learning=await p.evaluate(()=>JSON.parse(SPM_QA.rows.activity_completions.find(r=>r.module_key==='resource:sensate_lab_state'&&r.day_number===12).metadata.state['spm-sensate-records']).find(r=>r.day===12&&r.practiceId==='sf-i-3'));assert.equal(learning.lessonCompleted,true);assert.equal(learning.intimatePracticeCompleted,null);checks+=2;
     assert.equal(await p.locator('#spmDailyComplete').isDisabled(),true);checks++;
-    // Secondary Desire on this legacy erection plan retains the React Lab;
-    // primary Desire below uses the newer week-2 tactile bridge.
-    await p.locator('[data-daily-open="de-desire-12"]').click();const ds=p.frameLocator('.spm-desire-modal iframe');
-    await ds.getByRole('button',{name:'Ir a mi práctica',exact:true}).waitFor();assert.equal(await ds.locator('.dz-tabs button').count(),1);assert.equal(await ds.getByRole('button',{name:'Recorrido 20 pantallas',exact:true}).count(),0);checks+=2;
-    await ds.getByRole('button',{name:'Ninguno',exact:true}).click();await ds.getByRole('button',{name:'Táctiles',exact:true}).click();await ds.getByRole('button',{name:'Ir a mi práctica',exact:true}).click();
-    await ds.getByRole('button',{name:'Iniciar mi práctica',exact:true}).click();await ds.getByRole('button',{name:'Ya terminé · Registrar experiencia',exact:true}).click();await ds.getByLabel('Realicé la actividad',{exact:true}).check();await ds.getByRole('button',{name:'Guardar y continuar',exact:true}).click();await p.locator('.spm-desire-modal').waitFor({state:'detached'});await saved(p,'de-desire-12');
+    // The assigned transversal practice uses the same day-12 touch screens as primary Desire.
+    await p.locator('[data-daily-open="de-desire-12"]').click();
+    const secondaryDesire=p.frameLocator('.spm-ds-week2-root iframe');
+    await secondaryDesire.locator('.nav .count').waitFor();
+    assert.equal(await secondaryDesire.locator('.nav .count').textContent(),'1 / 3');
+    assert.equal(await p.locator('.spm-desire-modal').count(),0);checks+=2;
+    const next=secondaryDesire.locator('.nav [data-act="next"]');
+    await next.click();
+    await secondaryDesire.locator('[data-field="moment"]').fill('Una tarde tranquila');
+    await next.click();await next.click();
+    await p.locator('.spm-ds-week2-root').waitFor({state:'detached'});await saved(p,'de-desire-12');
     await p.locator('#spmDailyComplete').click();await p.waitForFunction(()=>SPM_RESOURCE_CONTEXT().day===13);assert.deepEqual(await p.evaluate(()=>SPM_RESOURCE_CONTEXT().completed),Array.from({length:12},(_,i)=>i+1),'Explicit closure adds day 12 exactly once');checks++;
     const rows=await p.evaluate(()=>SPM_QA.rows.activity_completions);assert.equal(rows.filter(r=>r.module_key==='daily_practice'&&r.day_number===12).length,1);assert.equal(rows.filter(r=>r.module_key.startsWith('resource:daily_activity:')&&r.day_number===12).length,3);checks+=2;
     await p.reload();await openRestoredToday(p);assert.equal(await p.evaluate(()=>SPM_RESOURCE_CONTEXT().day),13);assert.equal(await p.locator('[data-daily-open="breath-rescue"]').count(),1);checks+=2;

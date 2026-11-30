@@ -84,12 +84,13 @@ async function open(activity,edit=false){
  catch{if(current()&&host.contains(loading))host.innerHTML='<p role="status">No pudimos cargar tus seguimientos. Vuelve a abrir esta actividad para reintentar; no se han cambiado tus datos.</p>';return;}
  const prior=valid(rows[milestone])?rows[milestone]:null;
  if(milestone===1){
+  if(prior?.answers?.scores&&!edit){showReport(rows,day,captured);return;}
   const baseline=window.SPM_CONFIDENCE_BASELINE;
   if(!baseline){host.textContent='No se pudo cargar la pantalla de inicio. Vuelve a abrir la actividad para reintentar.';return;}
   host.replaceChildren();
   baseline.open({
    host,prior:prior||{},
-   exit:()=>window.SPM_DAILY_PRACTICE.open(),
+   exit:()=>{if(current())window.SPM_DAILY_PRACTICE.open();},
    save:async ({answers})=>{
     if(!current()||!host.querySelector('dialog.conf-baseline[open]'))throw Error('checkpoint-stale');
     const scores=answers.scores;
@@ -131,7 +132,7 @@ async function open(activity,edit=false){
   saving=true;const button=form.querySelector('button[type=submit]'),cancel=form.querySelector('[data-checkpoint-cancel]');button.disabled=true;cancel.disabled=true;stopAudio();
   try{
    await window.SPM_DAILY_PRACTICE.saveActivity(activity.id,record,captured,day);
-   if(scope(ctx())!==captured||Number(ctx()?.day)!==day||activeAtOpen&&window.SPM_DAILY_PRACTICE?.active?.()!==activeAtOpen)return;
+   if(token!==requestId||scope(ctx())!==captured||Number(ctx()?.day)!==day||activeAtOpen&&window.SPM_DAILY_PRACTICE?.active?.()!==activeAtOpen)return;
    rows[milestone]=record;cachedScope=captured;cachedRows=rows;
    window.SPM_DAILY_PRACTICE.open({focus:false});showReport(rows,day,captured);
   }catch{

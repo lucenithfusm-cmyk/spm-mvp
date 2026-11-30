@@ -119,7 +119,7 @@ test('audio stages contain a focused intro, numeric scale, all five precise clin
    if(i<4)h.ui.querySelector('#next').click();
   }
   assert.equal(spoken.length,5);
-  assert.match(spoken[0],/Repetir la secuencia/);
+  assert.match(spoken[0],/pausa de la estimulación con una compresión suave y breve/);
   assert.doesNotMatch(spoken[0],/tres sesiones|bocina/i);
   assert.match(spoken[1],/Cero significa ausencia/);
   assert.match(spoken[1],/ocho sobre diez/);

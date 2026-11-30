@@ -70,7 +70,7 @@ test('La sesión 4 se abre el día 9 desde Hoy y la revisión general',()=>{
  for(const name of ['erection-day4-touch-v1.js','erection-day4-bridge-v1.js']){
   const url=[...live.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).find(v=>v.startsWith(name+'?v='));
   assert.ok(url,name+' debe tener versión en Live');assert.ok(central.includes("'"+url+"'"),name+' debe coincidir en revisión');
-  if(name==='erection-day4-touch-v1.js'){assert.equal(url,name+'?v=20261127-technical');assert.ok(review.includes('src="'+url+'"'));}
+  if(name==='erection-day4-touch-v1.js'){assert.ok(review.includes('src="'+url+'"'));}
  }
  const stylesheet=live.match(/href="(erection-day4-touch-v1\.css\?v=[^"]+)"/)?.[1];assert.ok(stylesheet);assert.ok(html.includes('href="'+stylesheet+'"'));
  assert.ok(old.includes("if(c?.primary==='erection'&&window.SPM_DAILY_PRACTICE?.open)"));

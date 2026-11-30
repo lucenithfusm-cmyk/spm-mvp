@@ -38,13 +38,28 @@ const base=process.env.SPM_TEST_BASE||'http://127.0.0.1:4173/premium-v2/';
   assert.equal(await p.evaluate(()=>SPM_RESOURCE_CONTEXT().day),1);assert.equal(await p.locator('#spmDailyComplete').isDisabled(),true);checks+=2;
   await p.reload();await openRestoredToday(p);await p.locator('[data-activity="de-video-dr-performance-anxiety"] .spm-daily-saved').waitFor();checks++;
   await p.screenshot({path:'/tmp/spm-erection-day1.png',fullPage:true});await clean(p);
-  for(const [day,title,width] of [2,5,7,10,11,12,15,17,21,22,25,26].map((day,i)=>[day,day===5?'Mapa de aceleradores y frenos':day===15?'Escalera de intimidad sin presión':null,[390,768,1440][i%3]])){
-   const page=await pageFor(day,width);
+  for(const [index,day] of [2,5,7,10,11,12,15,17,21,22,25,26].entries()){
+   const page=await pageFor(day,[390,768,1440][index%3]);
    await page.evaluate(()=>SPM_QA.rows.activity_completions.push({user_id:'qa-user',plan_id:'qa-plan',day_number:1,module_key:'resource:desire_lab_state',metadata:{state:{'spm-desire-state':JSON.stringify({health:['none'],stimuli:['touch']})}}}));
-   await page.locator(`[data-daily-open="de-desire-${day}"]`).click();const f=page.frameLocator('.spm-desire-modal iframe');await f.locator('.dz-tabs').waitFor();
-   if(title)await f.getByRole('heading',{name:title,level:2,exact:true}).waitFor();
-   assert.equal(await page.evaluate(()=>SPM_DESIRE_LAB_HOST.getContext().day),day);assert.equal(await f.locator('.dz-tabs button').count(),1);assert.equal(await page.evaluate(()=>SPM_RESOURCE_CONTEXT().day),day);checks+=3;
-   await page.locator('[data-desire-close]').click();await page.locator('.spm-desire-modal').waitFor({state:'detached'});await clean(page);
+   await page.locator(`[data-daily-open="de-desire-${day}"]`).click();
+   if(day===2){
+    const surface=page.locator('.spm-ds2-session[data-ds2-page="1"]');
+    await surface.waitFor();
+    await surface.locator('[data-ds2-action="exit"]').click();
+    await surface.waitFor({state:'detached'});
+   }else{
+    const week=Math.ceil(day/7),root=page.locator(`.spm-ds-week${week}-root iframe`);
+    await root.waitFor();
+    const url=new URL(await root.getAttribute('src'),page.url());
+    assert.equal(url.pathname,`/premium-v2/desire-week${week}-v1/index.html`);
+    assert.equal(url.searchParams.get('day'),String(day));
+    const exit=week===2?'[data-act="home"]':'[data-action="home"]';
+    await root.contentFrame().locator(exit).click();
+    await root.waitFor({state:'detached'});
+   }
+   assert.equal(await page.locator('.spm-desire-modal[open]').count(),0);
+   assert.equal(await page.evaluate(()=>SPM_RESOURCE_CONTEXT().day),day);checks+=3;
+   await clean(page);
   }
   const breath=await pageFor(3);await breath.locator('[data-daily-open="breath-learn"]').click();await breath.frameLocator('.spm-breathing-modal iframe').locator('body').waitFor();assert.equal(await breath.evaluate(()=>SPM_BREATHING_LAB_HOST.getContext().activity.id),'breath-learn');checks++;await breath.evaluate(()=>SPM_BREATHING_LAB.close());await clean(breath);
   const pelvic=await pageFor(3);await pelvic.locator('[data-daily-open="pelvic-daily-lab"]').click();const weekly=pelvic.frameLocator('.spm-pf-modal iframe');await weekly.locator('#spmWeeklyFlow').waitFor();assert.equal((await weekly.locator('.pf-weekly-week').textContent()).trim(),'SEMANA 1 / 4');checks++;assert.deepEqual(await pelvic.evaluate(()=>{const c=SPM_PELVIC_LAB_HOST.getContext();return {day:c.day,intent:c.intent,restriction:c.restriction};}),{day:3,intent:'daily-relax',restriction:'relax'});assert.equal(await pelvic.evaluate(()=>SPM_DAILY_PRACTICE.assignments().some(a=>a.pelvicIntent==='scheduled')),false);checks+=2;await pelvic.locator('[data-pf-close]').click();await clean(pelvic);
