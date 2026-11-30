@@ -29,7 +29,7 @@ const actions={
   context:'Cuando tengas indicada tu práctica de respiración, vuelve al tramo de demostración y acompáñalo solo mientras te resulte cómodo.',
   steps:[
    'Siéntate con la espalda apoyada y los hombros cómodos. Coloca una mano sobre el abdomen, sin presionarlo.',
-   'Reproduce la demostración y respira suavemente. Observa el movimiento del abdomen sin intentar llenarlo al máximo.',
+   'Reproduce la demostración y respira suavemente. Observa cómo se expanden el abdomen y las costillas inferiores mientras entra el aire en los pulmones.',
    'Mantén un ritmo cómodo para ti, sin retener el aire ni forzar la respiración. Después vuelve a respirar como lo haces habitualmente.'
   ],
   note:'Si aparece mareo o incomodidad, detén el ejercicio y vuelve a tu respiración natural.'
@@ -45,14 +45,14 @@ const actions={
   note:'Practica ese regreso a las sensaciones cada vez que notes una preocupación durante una experiencia íntima.'
  },
  'dr-metabolic':{
-  title:'Prepara un momento de descanso',
-  context:'Lleva el cuidado de tus hábitos a una acción sencilla antes de tu próximo periodo de descanso.',
+  title:'Elige un hábito para tu salud metabólica',
+  context:'La salud metabólica forma parte del cuidado de la función sexual. Elige una acción que puedas incorporar a tu rutina.',
   steps:[
-   'Deja preparado un espacio cómodo para descansar y reduce una interrupción que puedas controlar, como las notificaciones del teléfono.',
-   'Aparta la pantalla durante unos minutos y baja la intensidad de la luz si puedes.',
-   'Usa ese rato para una actividad tranquila que te resulte agradable, como leer unas páginas o escuchar música suave.'
+   'Revisa cuál de estos hábitos puedes cuidar: alimentación, movimiento adaptado a tu capacidad o regularidad del sueño.',
+   'Elige una acción concreta: sustituir una bebida azucarada por agua, realizar tu caminata habitual si está indicada o preparar una rutina de descanso.',
+   'Decide en qué momento de tu día incorporarás esa acción. Si tienes controles de glucosa, lípidos o presión arterial indicados, conserva tu seguimiento clínico.'
   ],
-  note:'Adapta esta preparación a tu horario y mantén las indicaciones de salud que ya tengas.'
+  note:'Mantén las indicaciones nutricionales, de actividad y tratamiento que te haya dado tu profesional de salud.'
  },
  'anxiety-regulation':{
   title:'Haz una pausa para soltar tensión',
@@ -68,11 +68,11 @@ const actions={
   title:'Empieza sin ponerte a prueba',
   context:'Antes de comenzar tu práctica prevista, prepara la forma en que vas a prestar atención.',
   steps:[
-   'Recuérdate esta frase: «Hoy puedo explorar sin tener que demostrar nada».',
+   'Recuérdate esta frase: «Puedo dirigir mi atención a lo que siento y elegir cómo continuar».',
    'Elige una sensación a la que puedas regresar: el calor de tu piel, el contacto que disfrutas o la presión suave de una caricia.',
    'Si empiezas a evaluar cómo respondes, vuelve a esa sensación y continúa a tu ritmo. Puedes hacer una pausa cuando lo necesites.'
   ],
-  note:'Esta acción acompaña la práctica que tengas indicada; no añade una prueba de rendimiento.'
+  note:'Utiliza esta herramienta durante la práctica que tengas indicada, cuando notes que tu atención se desplaza hacia el desempeño.'
  },
  'sensory-focus':{
   title:'Observa un contacto sencillo',
@@ -88,11 +88,11 @@ const actions={
   title:'Ensaya cómo pedir un ritmo cómodo',
   context:'Después del video, practica una forma clara y amable de expresar lo que necesitas.',
   steps:[
-   'En un momento tranquilo, ensaya en voz baja: «Me gustaría ir más despacio y decirnos qué nos resulta cómodo».',
+   'En un momento tranquilo, ensaya en voz baja: «Me gustaría dedicar más tiempo a los besos y las caricias, y que nos digamos qué contacto disfrutamos».',
    'Si decides compartirlo con tu pareja, hazlo sin prisas y escucha también su preferencia.',
    'Acuerden que cualquiera puede pedir una pausa o cambiar de idea. Si hoy estás por tu cuenta, basta con ensayar la frase.'
   ],
-  note:'La conversación puede ocurrir fuera de un encuentro íntimo; no obliga a iniciar ninguna actividad.'
+  note:'Puedes conversar fuera del encuentro íntimo y acordar las preferencias de ambos para una próxima experiencia.'
  },
  'dr-medications':{
   title:'Prepara una pregunta sobre tu tratamiento',
