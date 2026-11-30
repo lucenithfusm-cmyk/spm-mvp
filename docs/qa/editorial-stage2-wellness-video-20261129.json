@@ -1,0 +1,193 @@
+{
+  "base": "6b0b424ca2cbdb6abbac37e382ee97c1d5814cea",
+  "changes": [
+    {
+      "file": "premium-v2/nutrition-daily-cards-v1.js",
+      "count": 1,
+      "before": "Combina vegetales y leguminosas para sumar variedad y fibra.",
+      "after": "La fibra de los vegetales y las leguminosas forma parte de una alimentación favorable para la salud cardiometabólica y vascular."
+    },
+    {
+      "file": "premium-v2/nutrition-daily-cards-v1.js",
+      "count": 1,
+      "before": "Variar los vegetales es una forma sencilla de cuidar tu alimentación.",
+      "after": "Los vegetales aportan fibra y micronutrientes; incluirlos de manera habitual ayuda a cuidar la salud cardiometabólica."
+    },
+    {
+      "file": "premium-v2/nutrition-daily-cards-v1.js",
+      "count": 1,
+      "before": "El cambio de mañana es reducir el azúcar añadido en una bebida habitual.",
+      "after": "Reducir bebidas con azúcar añadido es una acción concreta para cuidar la salud metabólica, importante también para la función sexual."
+    },
+    {
+      "file": "premium-v2/nutrition-daily-cards-v1.js",
+      "count": 1,
+      "before": "Las leguminosas permiten variar tus fuentes de proteína vegetal.",
+      "after": "Las leguminosas aportan proteína vegetal y fibra, útiles dentro de un patrón alimentario cardioprotector."
+    },
+    {
+      "file": "premium-v2/nutrition-daily-cards-v1.js",
+      "count": 1,
+      "before": "La constancia se construye con elecciones que encajen en tu vida.",
+      "after": "Conserva las preparaciones que encajen en tu rutina y en tus indicaciones nutricionales. Un patrón de alimentación sostenible contribuye al cuidado vascular a largo plazo."
+    },
+    {
+      "file": "premium-v2/wellness-daily-tip-v1.js",
+      "count": 1,
+      "before": "Cuida tu bienestar sexual con una caminata a tu ritmo.",
+      "after": "Una caminata adaptada a tu capacidad contribuye al cuidado cardiovascular, que también participa en la función eréctil."
+    },
+    {
+      "file": "premium-v2/wellness-daily-tip-v1.js",
+      "count": 1,
+      "before": "Una pausa activa dentro de los hábitos que eliges para tu bienestar sexual.",
+      "after": "Interrumpir periodos prolongados sentado facilita incorporar movimiento cotidiano al cuidado cardiometabólico."
+    },
+    {
+      "file": "premium-v2/wellness-daily-tip-v1.js",
+      "count": 1,
+      "before": "Integra pequeños movimientos al cuidado de tu bienestar sexual.",
+      "after": "Acumular oportunidades de movimiento a lo largo del día ayuda a mantener la actividad física de forma sostenible."
+    },
+    {
+      "file": "premium-v2/wellness-daily-tip-v1.js",
+      "count": 1,
+      "before": "Explora la comodidad de tu cuerpo como parte de tu bienestar sexual.",
+      "after": "Conservar movilidad en caderas, columna y hombros puede facilitar posturas cómodas durante la vida cotidiana y la intimidad."
+    },
+    {
+      "file": "premium-v2/wellness-daily-tip-v1.js",
+      "count": 1,
+      "before": "Dedica este momento a tu cuerpo y a tu bienestar sexual, sin exigencias.",
+      "after": "Ajusta el ritmo a tu tolerancia y conserva la posibilidad de hablar con comodidad. La regularidad es parte del cuidado cardiovascular."
+    },
+    {
+      "file": "premium-v2/wellness-daily-tip-v1.js",
+      "count": 1,
+      "before": "Elige una forma cómoda de moverte y cuidar tu bienestar sexual.",
+      "after": "Elige una actividad compatible con tu movilidad y tus indicaciones de salud para mantener el hábito de movimiento."
+    },
+    {
+      "file": "premium-v2/sleep-library-v1.js",
+      "count": 1,
+      "before": "Una hora de despertar relativamente estable, incluso el fin de semana, ayuda a ordenar el resto del día.",
+      "after": "Una hora de despertar relativamente estable, incluso el fin de semana, ayuda a regular el ritmo de sueño y vigilia. Un descanso suficiente favorece la energía y la disposición para la intimidad."
+    },
+    {
+      "file": "premium-v2/sleep-library-v1.js",
+      "count": 1,
+      "before": "Tu cuerpo necesita una transición. Actividades tranquilas indican que el día está terminando.",
+      "after": "Prepara una transición entre las actividades del día y el descanso. Una rutina tranquila puede ayudarte a disminuir la activación antes de acostarte."
+    },
+    {
+      "file": "premium-v2/sleep-library-v1.js",
+      "count": 1,
+      "before": "La actividad física regular se asocia con un descanso de mejor calidad.",
+      "after": "La actividad física regular se asocia con un descanso de mejor calidad. Adapta la actividad a tu capacidad y a las indicaciones de salud que tengas."
+    },
+    {
+      "file": "premium-v2/sleep-library-v1.js",
+      "count": 1,
+      "before": "Calcular cuánto te queda aumenta la tensión y aleja el sueño.",
+      "after": "Mirar el reloj repetidamente puede aumentar la preocupación por dormir. Orienta tu atención hacia una actividad tranquila."
+    },
+    {
+      "file": "premium-v2/sleep-library-v1.js",
+      "count": 1,
+      "before": "Si llevas un rato largo despierto y frustrado, levántate a algo tranquilo con poca luz y vuelve cuando aparezca el sueño.",
+      "after": "Si llevas un rato largo despierto y aumenta tu inquietud, levántate a realizar una actividad tranquila con poca luz, si puedes hacerlo de forma segura, y vuelve a la cama cuando aparezca sueño."
+    },
+    {
+      "file": "premium-v2/spm-video-library.js",
+      "count": 1,
+      "before": "Observa el contacto de tus pies con el suelo o de tu espalda con la silla. Respira a tu ritmo mientras notas esa sensación.",
+      "after": "Nota el apoyo de los pies y la espalda mientras respiras con naturalidad. Usa esa referencia cuando aparezca preocupación por la firmeza de tu erección."
+    },
+    {
+      "file": "premium-v2/spm-video-library.js",
+      "count": 1,
+      "before": "El objetivo es practicar dónde pones tu atención. No necesitas comprobar tu erección ni provocar una respuesta sexual.",
+      "after": "En tu próxima experiencia íntima, recuerda la sensación elegida y vuelve a ella si comienzas a vigilar tu respuesta eréctil."
+    },
+    {
+      "file": "premium-v2/spm-video-library.js",
+      "count": 1,
+      "before": "No necesitas medir tu presión ahora ni subir información médica al programa.",
+      "after": "Conserva las mediciones y resultados que ya tengas para comentarlos con tu profesional. No hace falta incorporarlos al programa."
+    },
+    {
+      "file": "premium-v2/spm-video-library.js",
+      "count": 1,
+      "before": "Si aparece un pensamiento como «va a salir mal», reconócelo con una frase breve: «Estoy anticipando un resultado».",
+      "after": "Si anticipas que la erección disminuirá o que eyacularás antes de lo que deseas, reconoce esa preocupación: «Estoy anticipando una respuesta»."
+    },
+    {
+      "file": "premium-v2/spm-video-library.js",
+      "count": 1,
+      "before": "Mira a tu alrededor y elige un detalle concreto, como un color, una textura o un sonido.",
+      "after": "Elige una referencia presente: la temperatura de tu piel, el apoyo de tu cuerpo o el ritmo de la respiración."
+    },
+    {
+      "file": "premium-v2/spm-video-library.js",
+      "count": 1,
+      "before": "Puedes volver al presente aunque el pensamiento siga apareciendo; no tienes que eliminarlo para continuar.",
+      "after": "Practica ese regreso a las sensaciones cada vez que notes una preocupación durante una experiencia íntima."
+    },
+    {
+      "file": "premium-v2/spm-video-library.js",
+      "count": 1,
+      "before": "No necesitas sentir calma inmediata para dar por terminada la pausa.",
+      "after": "Al cerrar la pausa, observa qué zona pudiste relajar y decide si deseas retomar la actividad."
+    },
+    {
+      "file": "premium-v2/spm-video-library.js",
+      "count": 1,
+      "before": "Elige una sensación cómoda a la que puedas volver, como el apoyo de tu cuerpo o el contacto con tu ropa.",
+      "after": "Elige una sensación a la que puedas regresar: el calor de tu piel, el contacto que disfrutas o la presión suave de una caricia."
+    },
+    {
+      "file": "premium-v2/spm-video-library.js",
+      "count": 1,
+      "before": "Busca un lugar tranquilo y apoya suavemente una mano sobre tu antebrazo, por encima de la ropa si lo prefieres.",
+      "after": "En Focalización I individual, elige una zona no genital, como el antebrazo o el hombro. En pareja, acuerden el contacto y practiquen por turnos en las zonas permitidas por la fase."
+    },
+    {
+      "file": "premium-v2/spm-video-library.js",
+      "count": 1,
+      "before": "Observa una cualidad a la vez: la temperatura, la presión suave o la textura de la piel o de la tela.",
+      "after": "Observa una cualidad a la vez: la temperatura de la piel, la presión de la caricia o el ritmo del contacto."
+    },
+    {
+      "file": "premium-v2/spm-video-library.js",
+      "count": 1,
+      "before": "Puedes hacerlo por tu cuenta. El objetivo es prestar atención al contacto, sin buscar excitación ni medir tu respuesta.",
+      "after": "Identifica qué contacto te resultó cómodo. Si lo compartes en pareja, expresa qué ritmo o presión prefieres."
+    },
+    {
+      "file": "premium-v2/spm-video-library.js",
+      "count": 1,
+      "before": "Acomódate y elige un detalle que te resulte agradable: una temperatura cómoda, una tela suave o una música que te guste.",
+      "after": "A solas, puedes elegir un recuerdo íntimo, una fantasía o el contacto con tu piel. En pareja, si ambos desean compartir el momento, pueden comenzar con un beso o una caricia."
+    },
+    {
+      "file": "premium-v2/spm-video-library.js",
+      "count": 1,
+      "before": "Permítete estar en ese momento sin comprobar si aparece deseo. Puedes adaptar o terminar la práctica según tu comodidad.",
+      "after": "Observa si la privacidad, el estímulo elegido y el tiempo disponible favorecen tu disposición sexual. Adapta el contacto según tu comodidad."
+    },
+    {
+      "file": "premium-v2/spm-video-library.js",
+      "count": 1,
+      "before": "No necesitas tener pareja ni sentir deseo de inmediato para preparar este espacio.",
+      "after": "La práctica te ayuda a reconocer las condiciones en las que surge tu interés sexual, tanto de forma espontánea como responsiva."
+    },
+    {
+      "file": "premium-v2/spm-video-library.js",
+      "count": 1,
+      "before": "El objetivo es cuidar las condiciones del encuentro, sin exigirte un resultado sexual concreto.",
+      "after": "Conserva una condición que favorezca la comodidad y la comunicación en tu próxima experiencia íntima."
+    }
+  ],
+  "unmatched": [],
+  "notes": "Se conservan frecuencias, dosis, imágenes, enlaces y videos originales. Los textos de las acciones complementarias se revisan sin sustituir la pista original ni alterar indicaciones de seguridad."
+}

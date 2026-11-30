@@ -9,10 +9,10 @@ const actions={
   context:'Al terminar el video, dedica un minuto a practicar cómo volver tu atención al presente.',
   steps:[
    'Siéntate en un lugar cómodo y apoya ambos pies en el suelo.',
-   'Observa el contacto de tus pies con el suelo o de tu espalda con la silla. Respira a tu ritmo mientras notas esa sensación.',
+   'Nota el apoyo de los pies y la espalda mientras respiras con naturalidad. Usa esa referencia cuando aparezca preocupación por la firmeza de tu erección.',
    'Si aparece un pensamiento como «¿lo estaré haciendo bien?», vuelve con suavidad a esa misma sensación. Puedes usar este gesto durante tu práctica de hoy.'
   ],
-  note:'El objetivo es practicar dónde pones tu atención. No necesitas comprobar tu erección ni provocar una respuesta sexual.'
+  note:'En tu próxima experiencia íntima, recuerda la sensación elegida y vuelve a ella si comienzas a vigilar tu respuesta eréctil.'
  },
  'dr-vascular':{
   title:'Prepara tu próximo control de salud',
@@ -22,7 +22,7 @@ const actions={
    'Si está pendiente, identifica dónde solicitarlo y reserva un momento para hacerlo. Si ya tienes cita, deja a mano los resultados o registros que llevarás.',
    'En esa consulta, comenta también tus dudas sobre la erección. Si no tienes un control indicado y este tema te preocupa, pide orientación a tu profesional.'
   ],
-  note:'No necesitas medir tu presión ahora ni subir información médica al programa.'
+  note:'Conserva las mediciones y resultados que ya tengas para comentarlos con tu profesional. No hace falta incorporarlos al programa.'
  },
  'breathing-guided':{
   title:'Ensaya la respiración del video',
@@ -38,11 +38,11 @@ const actions={
   title:'Vuelve de la anticipación al presente',
   context:'Usa estos pasos cuando aparezca una preocupación por lo que podría ocurrir durante tu práctica.',
   steps:[
-   'Si aparece un pensamiento como «va a salir mal», reconócelo con una frase breve: «Estoy anticipando un resultado».',
-   'Mira a tu alrededor y elige un detalle concreto, como un color, una textura o un sonido.',
+   'Si anticipas que la erección disminuirá o que eyacularás antes de lo que deseas, reconoce esa preocupación: «Estoy anticipando una respuesta».',
+   'Elige una referencia presente: la temperatura de tu piel, el apoyo de tu cuerpo o el ritmo de la respiración.',
    'Dedica unos instantes a observar ese detalle y después retoma lo que estabas haciendo, a tu ritmo.'
   ],
-  note:'Puedes volver al presente aunque el pensamiento siga apareciendo; no tienes que eliminarlo para continuar.'
+  note:'Practica ese regreso a las sensaciones cada vez que notes una preocupación durante una experiencia íntima.'
  },
  'dr-metabolic':{
   title:'Prepara un momento de descanso',
@@ -62,14 +62,14 @@ const actions={
    'Deja descansar las manos y afloja los hombros y la mandíbula, sin forzarlos.',
    'Observa unas respiraciones a tu ritmo. Después retoma tu actividad despacio.'
   ],
-  note:'No necesitas sentir calma inmediata para dar por terminada la pausa.'
+  note:'Al cerrar la pausa, observa qué zona pudiste relajar y decide si deseas retomar la actividad.'
  },
  'performance-anxiety':{
   title:'Empieza sin ponerte a prueba',
   context:'Antes de comenzar tu práctica prevista, prepara la forma en que vas a prestar atención.',
   steps:[
    'Recuérdate esta frase: «Hoy puedo explorar sin tener que demostrar nada».',
-   'Elige una sensación cómoda a la que puedas volver, como el apoyo de tu cuerpo o el contacto con tu ropa.',
+   'Elige una sensación a la que puedas regresar: el calor de tu piel, el contacto que disfrutas o la presión suave de una caricia.',
    'Si empiezas a evaluar cómo respondes, vuelve a esa sensación y continúa a tu ritmo. Puedes hacer una pausa cuando lo necesites.'
   ],
   note:'Esta acción acompaña la práctica que tengas indicada; no añade una prueba de rendimiento.'
@@ -78,11 +78,11 @@ const actions={
   title:'Observa un contacto sencillo',
   context:'En tu práctica sensorial prevista, dedica unos instantes a reconocer un contacto que te resulte cómodo.',
   steps:[
-   'Busca un lugar tranquilo y apoya suavemente una mano sobre tu antebrazo, por encima de la ropa si lo prefieres.',
-   'Observa una cualidad a la vez: la temperatura, la presión suave o la textura de la piel o de la tela.',
+   'En Focalización I individual, elige una zona no genital, como el antebrazo o el hombro. En pareja, acuerden el contacto y practiquen por turnos en las zonas permitidas por la fase.',
+   'Observa una cualidad a la vez: la temperatura de la piel, la presión de la caricia o el ritmo del contacto.',
    'Si te distraes, vuelve a esa cualidad. Cambia o detén el contacto si deja de resultarte cómodo.'
   ],
-  note:'Puedes hacerlo por tu cuenta. El objetivo es prestar atención al contacto, sin buscar excitación ni medir tu respuesta.'
+  note:'Identifica qué contacto te resultó cómodo. Si lo compartes en pareja, expresa qué ritmo o presión prefieres.'
  },
  'partner-communication':{
   title:'Ensaya cómo pedir un ritmo cómodo',
@@ -109,10 +109,10 @@ const actions={
   context:'Antes de tu práctica prevista, prepara un entorno que te permita estar cómodo y tener menos interrupciones.',
   steps:[
    'Busca unos minutos con privacidad y aparta una distracción, como las notificaciones del teléfono.',
-   'Acomódate y elige un detalle que te resulte agradable: una temperatura cómoda, una tela suave o una música que te guste.',
-   'Permítete estar en ese momento sin comprobar si aparece deseo. Puedes adaptar o terminar la práctica según tu comodidad.'
+   'A solas, puedes elegir un recuerdo íntimo, una fantasía o el contacto con tu piel. En pareja, si ambos desean compartir el momento, pueden comenzar con un beso o una caricia.',
+   'Observa si la privacidad, el estímulo elegido y el tiempo disponible favorecen tu disposición sexual. Adapta el contacto según tu comodidad.'
   ],
-  note:'No necesitas tener pareja ni sentir deseo de inmediato para preparar este espacio.'
+  note:'La práctica te ayuda a reconocer las condiciones en las que surge tu interés sexual, tanto de forma espontánea como responsiva.'
  },
  'mental-preparation':{
   title:'Prepara un encuentro con menos presión',
@@ -122,7 +122,7 @@ const actions={
    'Prepara esa condición y, si hay pareja, coméntala antes de comenzar: «Me gustaría que tuviéramos tiempo para ir a nuestro ritmo».',
    'Recuerda que pueden adaptar el plan o hacer una pausa. Un acuerdo inicial puede cambiar si cambia la comodidad de cualquiera.'
   ],
-  note:'El objetivo es cuidar las condiciones del encuentro, sin exigirte un resultado sexual concreto.'
+  note:'Conserva una condición que favorezca la comodidad y la comunicación en tu próxima experiencia íntima.'
  }
 };
 const videos=[

@@ -61,12 +61,12 @@ const MOVEMENT_STEPS={
 // Añade las láminas recuperadas sin sustituir las indicaciones ni la agenda clínica.
 // Las recomendaciones sin lámina conservan su presentación y funcionamiento actuales.
 const MOVEMENT_VISUALS={
- 'mov.01':{image:'assets/movement-daily-cards/day-02.webp',imageAlt:'Tarjeta de Movimiento del día 2: Camina con intención.',optionalBenefit:'Cuida tu bienestar sexual con una caminata a tu ritmo.'},
- 'mov.02':{image:'assets/movement-daily-cards/day-05.webp',imageAlt:'Tarjeta de Movimiento del día 5: Rompe el tiempo sentado.',optionalBenefit:'Una pausa activa dentro de los hábitos que eliges para tu bienestar sexual.'},
- 'mov.03':{image:'assets/movement-daily-cards/day-08.webp',imageAlt:'Tarjeta de Movimiento del día 8: Suma movimiento cotidiano.',optionalBenefit:'Integra pequeños movimientos al cuidado de tu bienestar sexual.'},
- 'mov.04':{image:'assets/movement-daily-cards/day-11.webp',imageAlt:'Tarjeta de Movimiento del día 11: Movilidad a tu ritmo.',optionalBenefit:'Explora la comodidad de tu cuerpo como parte de tu bienestar sexual.'},
- 'mov.05':{image:'assets/movement-daily-cards/day-14.webp',imageAlt:'Tarjeta de Movimiento del día 14: Un poco más de ritmo.',optionalBenefit:'Dedica este momento a tu cuerpo y a tu bienestar sexual, sin exigencias.'},
- 'mov.08':{image:'assets/movement-daily-cards/day-23.webp',imageAlt:'Tarjeta de Movimiento del día 23: Actividad en el agua.',optionalBenefit:'Elige una forma cómoda de moverte y cuidar tu bienestar sexual.'}
+ 'mov.01':{image:'assets/movement-daily-cards/day-02.webp',imageAlt:'Tarjeta de Movimiento del día 2: Camina con intención.',optionalBenefit:'Una caminata adaptada a tu capacidad contribuye al cuidado cardiovascular, que también participa en la función eréctil.'},
+ 'mov.02':{image:'assets/movement-daily-cards/day-05.webp',imageAlt:'Tarjeta de Movimiento del día 5: Rompe el tiempo sentado.',optionalBenefit:'Interrumpir periodos prolongados sentado facilita incorporar movimiento cotidiano al cuidado cardiometabólico.'},
+ 'mov.03':{image:'assets/movement-daily-cards/day-08.webp',imageAlt:'Tarjeta de Movimiento del día 8: Suma movimiento cotidiano.',optionalBenefit:'Acumular oportunidades de movimiento a lo largo del día ayuda a mantener la actividad física de forma sostenible.'},
+ 'mov.04':{image:'assets/movement-daily-cards/day-11.webp',imageAlt:'Tarjeta de Movimiento del día 11: Movilidad a tu ritmo.',optionalBenefit:'Conservar movilidad en caderas, columna y hombros puede facilitar posturas cómodas durante la vida cotidiana y la intimidad.'},
+ 'mov.05':{image:'assets/movement-daily-cards/day-14.webp',imageAlt:'Tarjeta de Movimiento del día 14: Un poco más de ritmo.',optionalBenefit:'Ajusta el ritmo a tu tolerancia y conserva la posibilidad de hablar con comodidad. La regularidad es parte del cuidado cardiovascular.'},
+ 'mov.08':{image:'assets/movement-daily-cards/day-23.webp',imageAlt:'Tarjeta de Movimiento del día 23: Actividad en el agua.',optionalBenefit:'Elige una actividad compatible con tu movilidad y tus indicaciones de salud para mantener el hábito de movimiento.'}
 };
 TIPS.movement.forEach(t=>{t.steps=MOVEMENT_STEPS[t.id];if(MOVEMENT_VISUALS[t.id])Object.assign(t,MOVEMENT_VISUALS[t.id]);});
 function tipsFor(d=day()){
