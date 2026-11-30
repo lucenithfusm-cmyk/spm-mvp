@@ -26,7 +26,7 @@ const STEPS=[
 const GUIDE={
  1:'Hoy vas a reconocer dónde sientes tensión cuando te preocupa tu respuesta eréctil. Puedes notar tensión en la mandíbula, los hombros o el abdomen. Selecciona la zona que más reconoces. Si no identificas tensión, también está bien: elige esa opción. No intentes provocar ni comprobar una erección.',
  2:'Ahora suelta sin hacer fuerza. Acomódate con apoyo. Afloja la zona que elegiste; deja que el peso descanse. Al exhalar, suelta sin empujar. No hace falta sostener la respiración. Puedes usar el cronómetro de un minuto si te ayuda, pero es opcional. Si aparece dolor, mareo o malestar, detente.',
- 3:'Vuelve a una sensación sencilla. Puedes sentir el contacto de tus manos, notar el apoyo de tu cuerpo o escuchar un sonido del ambiente. Si no logras identificar un ancla, también puedes registrarlo. Lo importante no es medir la firmeza, sino practicar el regreso a una sensación cómoda.'
+ 3:'Vuelve a una sensación sencilla. Puedes sentir el contacto de tus manos, notar el apoyo de tu cuerpo o escuchar un sonido del ambiente. Si no logras identificar un ancla, también puedes registrarlo. Cada vez que vuelves a esa sensación entrenas la capacidad de dirigir tu atención durante una experiencia íntima.'
 };
 const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const rect=(x1,y1,x2,y2)=>`left:${(x1/864*100).toFixed(3)}%;top:${(y1/1536*100).toFixed(3)}%;width:${((x2-x1)/864*100).toFixed(3)}%;height:${((y2-y1)/1536*100).toFixed(3)}%`;
@@ -35,7 +35,7 @@ function stopAudio(m){
  if(!m)return;
  try{m.player?.pause?.();if(m.player)m.player.currentTime=0}catch{}
  m.player=null;
- try{window.speechSynthesis?.cancel?.()}catch{}
+ try{window.SPM_VOICE?.cancel?.()}catch{}
  m.voiceKey=null;
  m.host?.querySelectorAll?.('.spm-ed3-hit.playing').forEach(el=>el.classList.remove('playing'));
 }
@@ -62,18 +62,10 @@ function speak(m,key,text,preferOriginal=false){
   }
   const utterance=new SpeechSynthesisUtterance(text);
   utterance.lang='es-CO';utterance.rate=.94;utterance.pitch=1;utterance.volume=1;
-  const voices=window.speechSynthesis.getVoices?.()||[];
-  utterance.voice=voices.find(v=>/^es-co$/i.test(v.lang)&&/female|mujer|paulina|sofia|helena|maria|monica/i.test(v.name))||voices.find(v=>/^es-co$/i.test(v.lang))||voices.find(v=>/^es(?:-|$)/i.test(v.lang))||null;
+
   utterance.onend=done;utterance.onerror=done;
-  try{window.speechSynthesis.speak(utterance);mark()}catch{done();status(m,'No se pudo reproducir el audio. Puedes leer las instrucciones.')}
+  try{window.SPM_VOICE.speak(utterance);mark()}catch{done();status(m,'No se pudo reproducir el audio. Puedes leer las instrucciones.')}
  };
- if(preferOriginal&&typeof Audio==='function'){
-  try{
-   const audio=new Audio(ORIGINAL_AUDIO);m.player=audio;audio.preload='none';audio.onended=done;
-   audio.onerror=()=>{if(m.voiceKey===key){m.player=null;tts()}};
-   const result=audio.play();mark();result?.catch?.(()=>{if(m.voiceKey===key){m.player=null;tts()}});return;
-  }catch{}
- }
  tts();
 }
 function hotspot(box,act,label,options={}){
@@ -112,7 +104,7 @@ function render(m){
   hits+=hotspot([27,1402,831,1507],'save','Guardar y volver a Hoy',{disabled:m.busy});
  }
  const toolbar=`<nav class="spm-ed3-toolbar" aria-label="Navegación Erección y firmeza, día 3"><button type="button" data-ed3-action="back">${m.page===1?'← Volver a Hoy':'← Anterior'}</button><span>${m.page} de 3 · Día ${m.calendarDay}</span><button type="button" data-ed3-action="exit">Salir a Hoy</button></nav>`;
- m.host.innerHTML=`<section class="spm-ed3-session spm-er-fullscreen" data-ed3-session data-screen="${m.page}" aria-label="Erección y firmeza, día ${m.calendarDay}, pantalla ${m.page} de 3"><div class="spm-ed3-artwork" style="background-image:url(&quot;${IMAGES[m.page-1]}&quot;)" role="group" aria-label="Lámina médica aprobada ${m.page} de 3">${hits}${over}</div>${toolbar}<p class="spm-ed3-status" data-ed3-status role="status" aria-live="polite">${esc(m.message)}</p></section>`;
+ m.host.innerHTML=`<section class="spm-ed3-session spm-er-fullscreen" data-ed3-session data-screen="${m.page}" aria-label="Erección y firmeza, día ${m.calendarDay}, pantalla ${m.page} de 3"><div class="spm-ed3-artwork" style="background-image:url(&quot;${IMAGES[m.page-1]}&quot;)" role="group" aria-label="Lámina médica aprobada ${m.page} de 3">${hits}${over}</div>${toolbar}${window.SPM_VOICE?.transcript([GUIDE[m.page],...STEPS].join("\n\n"))||''}<p class="spm-ed3-status" data-ed3-status role="status" aria-live="polite">${esc(m.message)}</p></section>`;
  if(m.page===2)timerUI(m);
 }
 function move(m,target){if(!m||!m.valid()||m.busy)return;

@@ -54,7 +54,7 @@ const PHASES={
   ['Descubre tus zonas sensibles','Con la mano explora, a tu ritmo, brazos, cuello, hombros, pecho, abdomen o muslos. Identifica dónde sientes más comodidad, interés o placer. No existe una zona que deba excitarte.',60],
   ['Cambia la forma de tocar','En una zona agradable, compara una caricia lenta, un roce ligero, una presión suave y una pausa. Nota qué contacto favorece tu conexión o despierta curiosidad.',60],
   ['Reconoce tu excitación','Observa si aparece interés, deseo o excitación y qué contacto pudo acompañarlo. Si no aparece, también es válido: evita comprobar la erección o forzar el placer.',60],
-  ['Recuerda tu descubrimiento','Elige mentalmente una zona y una caricia que disfrutaste. Podrás retomarlas en otro momento íntimo; si aparece ansiedad, vuelve a esa sensación sin exigirte resultados.',60]
+  ['Recuerda tu descubrimiento','Recuerda una zona no genital y el tipo de contacto que disfrutaste. Podrás retomar esa referencia en otro momento íntimo y volver a ella si aparece preocupación por tu respuesta.',60]
  ],
  'sf-i-3':[
   ['Acuerden un encuentro libre','Elijan, cuando ambos quieran, un momento de cercanía sin prisa. Pregunten qué contactos son cómodos y acuerden que cualquiera puede cambiar de idea o detenerse; no hay obligación de tener relaciones sexuales.',60],
@@ -125,9 +125,9 @@ const FOCUSI_DAILY_IDS=['sf-i-1','sf-i-2','sf-i-3','sf-i-4','sf-i-5'];
 const FOCUSI_INTROS={
  'sf-i-1':'Bienvenido a Focalización Sensorial I. Esta práctica te ayuda a reconocer tus propias sensaciones, disminuir la tensión y entrenar tu atención. Hoy empezarás individualmente: busca un espacio tranquilo, observa el contacto de tu cuerpo con el entorno y explora suavemente una sensación, sin buscar excitación ni resultados. Escucharás cada paso y podrás avanzar a tu ritmo.',
  'sf-i-2':'Hoy aprenderás a reconocer qué zonas de tu cuerpo y qué formas de contacto te generan comodidad, interés, deseo o excitación. Conocerte te permite disfrutar más conscientemente y dejar de vigilar tu desempeño. Aquí aprenderás cinco pasos y luego podrás llevarlos a tu próximo momento a solas, sin cronómetro ni metas de erección.',
- 'sf-i-3':'Esta sesión enseña a llevar la atención desde el rendimiento hacia la conexión con tu pareja. Reconocer el calor de su piel, su respiración, sus besos y sus caricias puede ayudarte a regresar al presente cuando aparezca el miedo a fallar. Aprenderán cinco pasos para un encuentro voluntario, sin exigencias y sin necesidad de practicarlo ahora.',
- 'sf-i-4':'Hoy aprenderás a expresar lo agradable, pedir cambios con claridad y compartir tu experiencia sin exigencias. Escucharás cinco pasos para reconocer qué disfrutas, expresarlo con amabilidad y escuchar lo que disfruta tu pareja. No necesitas hacerlo perfecto ni buscar un resultado sexual determinado. Luego podrás llevarlo a un momento de cercanía que ambos elijan.',
- 'sf-i-5':'En esta sesión integrarás lo que te ha ayudado en Focalización I: atención al cuerpo, comunicación sencilla y contacto agradable sin exigencias. No se trata de hacerlo perfecto, sino de reconocer qué les hace sentir bien, compartirlo con amabilidad y sostener la conexión sin presión. Escucha los cinco pasos y llévalos a un momento que ambos elijan.',
+ 'sf-i-3':'Esta sesión enseña a llevar la atención desde el rendimiento hacia la conexión con tu pareja. Reconocer el calor de su piel, su respiración, sus besos y sus caricias puede ayudarte a recuperar la atención en el contacto cuando aparezca preocupación por la firmeza o la eyaculación. Aprenderán cinco pasos para un encuentro voluntario, sin exigencias y sin necesidad de practicarlo ahora.',
+ 'sf-i-4':'Hoy aprenderás a expresar lo agradable, pedir cambios con claridad y compartir tu experiencia sin exigencias. Escucharás cinco pasos para reconocer qué disfrutas, expresarlo con amabilidad y escuchar lo que disfruta tu pareja. Puedes practicar cómo decir qué contacto disfrutas y pedir un ajuste de ritmo o intensidad. Luego podrás llevarlo a un momento de cercanía que ambos elijan.',
+ 'sf-i-5':'En esta sesión integrarás lo que te ha ayudado en Focalización I: atención al cuerpo, comunicación sencilla y contacto agradable sin exigencias. Recuerden el contacto no genital que ambos disfrutan, expresen sus preferencias y mantengan la atención en la cercanía. Escucha los cinco pasos y llévalos a un momento que ambos elijan.',
 };
 const FOCUSI_PREP_S5='Para integrar lo aprendido, elijan un momento tranquilo y sin prisa. Retomen una caricia, un abrazo o un beso que ambos disfruten. Cuando algo se sienta bien, díganlo con calma. Pueden ajustar el contacto con palabras sencillas, quedarse en lo agradable o hacer una pausa cuando quieran. Lo importante es la comodidad, la conexión y el disfrute compartido, nunca cumplir una meta.';
 const FOCUSI_PREP_S4='Hoy aprenderás a hablar de lo que disfrutas con tu pareja. En un momento tranquilo que ambos elijan, puedes expresar lo agradable con una frase como: Me encantan tus caricias. También puedes pedir un ajuste: Acércate más, o Espera un momento, quiero disfrutar esta sensación. Escucha lo que tu pareja disfruta y respeta sus preferencias. Ambos pueden cambiar de idea, hacer una pausa o terminar cuando quieran. No hay presión por lograr una respuesta sexual.';
@@ -138,19 +138,19 @@ const FOCUSI_HOMEWORK={
   title:'Integra y disfruta',
   lead:'En un próximo encuentro, recuperen una preferencia, una caricia agradable y una pausa si la necesitan.',
   focus:'Regresa a la sensación, palabra o caricia que más bienestar les dio.',
-  audio:'Cuando estén a gusto, comiencen con una caricia o un beso que ambos disfruten. Usen una frase breve, como Así me gusta, quédate ahí o me encanta estar cerca de ti, si quieren orientar el contacto. Si aparece tensión, vuelvan a la respiración natural o a una caricia agradable. No necesitan demostrar nada ni avanzar más allá de lo que desean. Recuperen la sensación, palabra o gesto que les dio bienestar. Pueden seguir aplicando lo aprendido en sus próximos encuentros con calma, conexión y libertad.'
+  audio:'Cuando estén a gusto, comiencen con una caricia o un beso que ambos disfruten. Usen una frase breve, como Así me gusta, quédate ahí o me encanta estar cerca de ti, si quieren orientar el contacto. Si aparece tensión, vuelvan a la respiración natural o a una caricia agradable. Mantengan el contacto que ambos desean y acuerden cualquier cambio antes de hacerlo. Recuperen la sensación, palabra o gesto que les dio bienestar. Pueden seguir aplicando lo aprendido en sus próximos encuentros con calma, conexión y libertad.'
  },
  'sf-i-4':{
   title:'Comunica lo que disfrutas',
   lead:'En un próximo momento de cercanía, expresa una preferencia y escucha lo que siente tu pareja.',
   focus:'Habla desde lo que sientes y escucha sin juzgar.',
-  audio:'En un momento de cercanía que ambos elijan, prueba a expresar una preferencia sencilla. Puedes decir: Sigue así, me encanta, o Quiero que me beses. Observa si al comunicarte te sientes más cómodo, conectado o comprendido. Escucha también lo que tu pareja disfruta. Si algo no se siente bien, dilo con calma y claridad. No necesitas hacerlo perfecto ni garantizar una respuesta sexual. Lo importante es comunicar lo que sientes y disfrutar la experiencia con mayor conexión.'
+  audio:'En un momento de cercanía que ambos elijan, prueba a expresar una preferencia sencilla. Puedes decir: Sigue así, me encanta, o Quiero que me beses. Observa si al comunicarte te sientes más cómodo, conectado o comprendido. Escucha también lo que tu pareja disfruta. Si algo no se siente bien, dilo con calma y claridad. Practicar una petición concreta y escuchar la respuesta de tu pareja favorece una experiencia más conectada.'
  },
  'sf-i-3':{
   title:'Comparte un momento de cercanía',
   lead:'En su próximo encuentro, si ambos lo desean, comiencen con besos, abrazos o caricias no genitales. Presten atención al calor de la piel, la respiración y el contacto.',
   focus:'Si aparece “¿y si fallo?”, reconoce el pensamiento y vuelve a una sensación que estés disfrutando.',
-  audio:'Tu tarea en pareja no es demostrar nada. En un momento elegido por ambos, exploren contacto no genital, besos y respiración compartida. Si aparece el miedo a fallar, vuelve a una sensación agradable. Pueden hacer una pausa o terminar cuando quieran.'
+  audio:'Tu tarea en pareja consiste en practicar la atención al contacto y la comunicación. En un momento elegido por ambos, exploren contacto no genital, besos y respiración compartida. Si aparece preocupación por la erección o la eyaculación, vuelve al calor de la piel o al ritmo de una caricia. Pueden hacer una pausa o terminar cuando quieran.'
  },
  'sf-i-2':{
   title:'Conócete en un momento a solas',
@@ -160,18 +160,18 @@ const FOCUSI_HOMEWORK={
  },
 };
 const FOCUSI_PREP='Elige un momento privado y cómodo. Sigue las cinco acciones con audio y avanza cuando te resulte natural. No existe un tiempo obligatorio. En pareja, ambos participan voluntariamente y pueden detenerse o cambiar el contacto en cualquier momento.';
-const FOCUSI_CLOSE='Terminaste la práctica. Recuerda qué sensación te ayudó a estar presente y qué fue agradable. No necesitas medir una respuesta sexual. Registra cómo te sentiste y vuelve a tu día.';
+const FOCUSI_CLOSE='Llegaste al cierre de la guía. Si realizaste la práctica, registra cómo te sentiste y qué sensaciones reconociste, aunque no hayas notado cambios. No necesitas medir una respuesta sexual. Si solo consultaste las indicaciones, eso no significa que hayas realizado la práctica. Vuelve a tu día cuando termines.';
 const FOCUSI_TITLES={
  'sf-i-1':'Reconoce tu cuerpo','sf-i-2':'Descubre lo que te gusta','sf-i-3':'Conecta sin presión',
  'sf-i-4':'Comunica lo que disfrutas','sf-i-5':'Integra y disfruta'
 };
-const INTRO='Focalización sensorial no es una prueba de desempeño. El objetivo es volver a percibir temperatura, presión, textura y ritmo del contacto. No necesitas lograr erección, penetración, orgasmo ni una duración concreta. Puedes practicar a solas o, con consentimiento, en pareja.';
+const INTRO='Focalización sensorial entrena la atención a la temperatura de la piel, la presión y el ritmo de las caricias. Elige modalidad individual o en pareja y sigue los límites de la fase indicada. El propósito es reconocer las sensaciones y comunicar preferencias, sin convertir la erección, la penetración o el orgasmo en objetivos de esta práctica.';
 const PREP='Busca un lugar tranquilo, privado y sin interrupciones. Acomódate y elige la práctica individual o en pareja. En pareja, verifiquen que los dos quieran participar y recuerden que cualquiera puede pedir una pausa o terminar cuando lo necesite. Focus I es contacto no genital, sin pecho ni genitales. Puedes practicar sin meta de erección, penetración ni orgasmo.';
 const PREP_FOCUSII='Busca un lugar privado, donde puedas relajarte. Elige si practicarás individualmente o en pareja. Explora el contacto a tu propio ritmo: puedes variar la intensidad, detenerte o hacer una pausa. En pareja, ambos participan voluntariamente y respetan sus límites.';
 const FOCUSII_WELCOME='Bienvenido a Focalización Sensorial II. Esta práctica te invita a explorar nuevas sensaciones, reconocer diferentes ritmos de contacto y disfrutar de la conexión sin exigencias. Empieza en un lugar cómodo y sigue los cinco pasos a tu ritmo. Puedes realizarla individualmente o en pareja. La atención está en sentir, no en demostrar un resultado.';
-const FOCUSII_WELCOME_DESIRE='Bienvenido a Sensate Focus II. Hoy explorarás nuevas sensaciones, la cercanía y las respuestas de tu cuerpo sin exigir que el deseo aparezca de inmediato. Comenzaremos con el contacto que te resulte agradable, ampliaremos los estímulos a tu ritmo y observaremos lo que despierta interés y disfrute. Tu objetivo es explorar y conectar, no alcanzar un resultado determinado.';
-const CLOSING='Llegaste al cierre. Registra qué tan presente y cómodo te sentiste, si hubo presión o distracción, y si apareció molestia o dolor. No necesitas un resultado perfecto. El objetivo es observar tu experiencia y repetir a tu ritmo.';
-const CLOSING_FOCUSII='Has llegado al final de Focus II. Lo importante no fue lograr una respuesta sexual, sino explorar sensaciones sin presión. Elige cómo te sentiste y qué notaste. Si hubo dolor, detén el contacto y busca orientación si persiste. Guarda tu práctica cuando termines.';
+const FOCUSII_WELCOME_DESIRE='Bienvenido a Sensate Focus II. Hoy ampliarás el contacto a partir de lo aprendido en Focalización I, según las opciones habilitadas para tu situación clínica. A solas, reconoce la sensibilidad y el ritmo del contacto. En pareja, acuerden las zonas y cualquier cambio antes de tocar. Observa qué despierta comodidad, interés y disfrute.';
+const CLOSING='Llegaste al cierre. Registra qué tan presente y cómodo te sentiste, si hubo presión o distracción, y si apareció molestia o dolor. Identifica qué contacto te resultó agradable y qué ajustarías. Usa ese registro para orientar tu siguiente práctica.';
+const CLOSING_FOCUSII='Has llegado al final de Focus II. Recuerda qué zonas y ritmos exploraste, qué contacto resultó cómodo y si deseas mantenerlo o ajustarlo. Elige cómo te sentiste y registra tu experiencia. Si hubo dolor, detén el contacto y busca orientación si persiste. Guarda tu práctica cuando termines.';
 const API_NOTE='<details class="more"><summary>Aplicaciones clínicas del recurso original</summary><p><b>Firmeza:</b> un cambio en la erección no invalida la práctica. Puedes volver al contacto no genital.</p><p><b>Deseo responsivo:</b> el deseo puede aparecer después del contacto, o no aparecer; ambas respuestas son válidas.</p><p><b>Control eyaculatorio:</b> observar sensaciones puede ayudarte a reconocer cambios de excitación sin convertirlos en una prueba de tiempo.</p></details>';
 const META=api.getContext();
 const isDaily=META.mode==='daily';
@@ -198,9 +198,9 @@ if(existing){entryId=existing.id||null;notification='Hay un registro previo de f
 
 function clockText(n){const x=Math.max(0,Math.floor(n));return String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0')}
 function stopClock(){if(timer){clearInterval(timer);timer=0}running=false}
-function stopAudio(){clearTimeout(explainPauseTimer);explainPauseTimer=0;explainPlaybackToken++;window.speechSynthesis?.cancel?.();voiceActive=false;explainingAll=false;root.querySelectorAll('[data-audio]').forEach(el=>el.classList.remove('playing'))}
+function stopAudio(){clearTimeout(explainPauseTimer);explainPauseTimer=0;explainPlaybackToken++;window.SPM_VOICE?.cancel?.();voiceActive=false;explainingAll=false;root.querySelectorAll('[data-audio]').forEach(el=>el.classList.remove('playing'))}
 function speech(text,done,control){
- window.speechSynthesis?.cancel?.();voiceActive=false;
+ window.SPM_VOICE?.cancel?.();voiceActive=false;
  root.querySelectorAll('[data-audio]').forEach(el=>el.classList.remove('playing'));
  const activeControl=()=>control?root.querySelector(control):root.querySelector('[data-act=audio]');
  if(!window.speechSynthesis||typeof SpeechSynthesisUtterance==='undefined'){
@@ -208,13 +208,11 @@ function speech(text,done,control){
   return false;
  }
  const utter=new SpeechSynthesisUtterance(text);utter.lang='es-CO';utter.rate=.96;
- const voices=window.speechSynthesis.getVoices?.()||[];
- const match=voices.find(v=>v.lang?.toLowerCase()==='es-co')||voices.find(v=>v.lang?.toLowerCase().startsWith('es'));
- if(match)utter.voice=match;
+
  voiceActive=true;
  utter.onend=()=>{voiceActive=false;root.querySelectorAll('[data-audio]').forEach(el=>el.classList.remove('playing'));if(typeof done==='function')done()};
  utter.onerror=()=>{voiceActive=false;root.querySelectorAll('[data-audio]').forEach(el=>el.classList.remove('playing'))};
- try{window.speechSynthesis.speak(utter);activeControl()?.classList.add('playing');return true}
+ try{window.SPM_VOICE.speak(utter);activeControl()?.classList.add('playing');return true}
  catch{voiceActive=false;notification='No pude iniciar el audio; abre «Leer instrucciones».';return false}
 }
 function modeTitle(){return selectedMode==='partner'?'En pareja':'Individual'}
@@ -388,7 +386,7 @@ function spmArtworkScreen(){
  return '<div class="layout sf-matte sensate-approved-layout"><div class="spm-artwork-screen spm-artwork-'+step+'" role="group" aria-label="SPM Focalización sensorial, pantalla '+step+' de 5" style="background-image:url(&quot;'+PREFIX+'focus-screen-'+step+'-canvas.svg&quot;)">'+
   '<span class="spm-art-scrim" aria-hidden="true"></span>'+
   spmApprovedButton([26,46,405,133],'close','Volver a mi programa')+
-  '<div class="spm-art-header" aria-hidden="true"><span class="spm-art-back-visual">← Volver a mi programa</span><span class="spm-art-brand"><b>SPM</b><small>FOCALIZACIÓN<br>SENSORIAL</small></span></div>'+ 
+  '<div class="spm-art-header" aria-hidden="true"><span class="spm-art-back-visual">← Volver a mi programa</span><span class="spm-art-brand"><b>SPM</b><small>FOCALIZACIÓN<br>SENSORIAL</small></span></div>'+
   '<div class="spm-art-progress" aria-label="'+step+' de 5" role="progressbar" aria-valuemin="0" aria-valuemax="5" aria-valuenow="'+step+'"><i style="width:'+(step*20)+'%"></i></div>'+
   '<p class="spm-art-meta">'+(isDaily?'DÍA '+originalDay+' / 28':'BIBLIOTECA')+' · FOCALIZACIÓN I · '+step+'/5</p>'+
   '<section class="spm-art-panel">'+panels+'</section><nav class="spm-art-nav" aria-label="Navegar por focalización">'+footerBack+'<span>'+step+' / 5</span>'+footerAction+'</nav>'+
@@ -551,7 +549,7 @@ const SPM_S3_PREPARATION={
  libertad:'No hay obligación de continuar. Pueden pausar, cambiar la forma del contacto o terminar en cualquier momento.'
 };
 const SPM_S3_TASKS={
- besos:'Cuando ambos lo deseen, empiecen con besos, abrazos o caricias no genitales. Disfruten sin exigirse resultados.',
+ besos:'Cuando ambos lo deseen, empiecen con besos, abrazos o caricias no genitales. Presten atención al contacto no genital que ambos disfrutan.',
  sentir:'Presten atención al calor de la piel, la respiración y el contacto. Pueden alternar quién inicia y quién recibe las caricias.',
  volver:'Si aparece el pensamiento «¿y si fallo?», reconócelo y vuelve a una sensación agradable. Pueden hacer una pausa cuando quieran.'
 };
@@ -1048,7 +1046,7 @@ function practiceScreen(){
  '<p class="compact-footnote">El reloj es un apoyo, no una prueba. No tienes que continuar si algo resulta incómodo.</p></section>';
 }
 function chipField(name,title,options){return '<fieldset class="chips"><legend>'+title+'</legend>'+options.map(x=>'<label class="'+(data[name]===x[0]?'chosen':'')+'"><input type="radio" name="'+name+'" data-field="'+name+'" value="'+x[0]+'" '+(data[name]===x[0]?'checked':'')+'><span>'+x[1]+'</span></label>').join('')+'</fieldset>'}
-function closeScreen(){if(isModernFocus())return focusIICloseScreen();return '<section class="card"><h2>¿Cómo te fue?</h2><p>Registra tu experiencia sin exigirte resultados perfectos.</p>'+
+function closeScreen(){if(isModernFocus())return focusIICloseScreen();return '<section class="card"><h2>¿Cómo te fue?</h2><p>Registra qué contacto te resultó cómodo, qué reconociste y qué prefieres ajustar.</p>'+
   chipField('comfort','Me sentí',[['comodo','Cómodo'],['neutro','Neutro'],['tenso','Tenso']])+
   chipField('ease','La práctica fue',[['facil','Fácil'],['intermedia','Intermedia'],['dificil','Difícil']])+
   chipField('attention','Noté',[['conexion','Conexión'],['distraccion','Distracción'],['ansiedad','Ansiedad']])+

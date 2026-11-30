@@ -23,24 +23,24 @@ export const screens = [
 ] as const;
 
 export const trainerLines: string[] = [
-  'Cuando la respiración se vuelve lenta y baja, el cuerpo recibe una señal de calma. Aquí aprenderás a usarla a tu favor, sin forzar nada.',
-  'Respirar solo con el pecho suele acompañar la tensión. Llevar el aire hacia el abdomen permite que el diafragma trabaje y la exhalación se alargue.',
+  'Cuando respiras a un ritmo cómodo, puedes reducir el esfuerzo de los músculos respiratorios y dirigir tu atención al cuerpo. Aquí aprenderás a coordinar abdomen, costillas y diafragma.',
+  'El aire entra en los pulmones. Al inspirar, el diafragma desciende y el abdomen y las costillas inferiores pueden expandirse. Al espirar, el diafragma regresa hacia el reposo. Observa este movimiento sin forzar el aire.',
   'Pon una mano en el pecho y otra en el abdomen. Respira normal, sin corregir. Solo observa cuál se mueve más.',
-  'Observa el ritmo: el abdomen se expande al inhalar y vuelve suave al exhalar. Hombros y pecho casi quietos.',
+  'Observa el ritmo: el abdomen y las costillas inferiores se expanden al inspirar y regresan al espirar. Deja los hombros relajados.',
   'Vamos juntos: inhala cuatro, pausa dos, exhala seis. Si la pausa te incomoda, quítala. Nunca fuerces el aire.',
-  'Tu mano es el mejor sensor. Al inhalar debería subir suavemente; al exhalar, bajar sin empujar.',
-  'Separa ligeramente los dientes, deja caer los hombros y afloja el abdomen. La tensión se suelta en la exhalación.',
-  'Cuando notes nervios o intensidad alta, alarga la exhalación. Un minuto basta para empezar a notar el cambio.',
-  'Si la activación sube rápido, detén el estímulo, respira bajo y lento, y espera a que baje antes de continuar.',
-  'Al exhalar, imagina que el piso pélvico se ablanda y desciende. No empujes: solo suelta.',
-  'Tres respiraciones lentas, sin pausa. Úsala cuando necesites volver al centro en menos de un minuto.',
-  'Dos minutos bastan para practicar esta habilidad en los días elegidos. Siéntate cómodo y sigue el círculo.',
-  'Cinco minutos para una regulación más profunda. Si te distraes, vuelve al ritmo sin juzgarte.',
+  'Coloca una mano sobre el abdomen. Observa si se eleva suavemente al inspirar y vuelve al reposo al espirar. Permite el movimiento natural, sin empujar el abdomen.',
+  'Separa ligeramente los dientes, deja descansar los hombros y afloja el abdomen. Mientras sale el aire, reconoce qué zona puedes dejar en reposo.',
+  'Cuando notes nervios o tensión antes de una experiencia íntima, realiza una pausa y acompaña una espiración cómoda, sin forzarla. Usa un minuto como referencia y observa cómo se sienten tu respiración y tu musculatura.',
+  'Si la excitación aumenta rápidamente durante la autoestimulación o en pareja, haz una pausa del estímulo. Respira con naturalidad y observa si disminuye la intensidad antes de decidir si deseas retomar.',
+  'Al inspirar, el piso pélvico puede alargarse suavemente con el movimiento del diafragma. Al espirar, permite que regrese hacia el reposo sin contraer. Evita empujar hacia abajo.',
+  'Realiza tres respiraciones cómodas, sin retener el aire. Puedes utilizar esta secuencia durante una pausa de la actividad sexual o al prepararte para un encuentro.',
+  'Siéntate con apoyo y sigue el movimiento del círculo a un ritmo cómodo. Los dos minutos son una referencia de práctica.',
+  'Esta sesión propone cinco minutos como referencia. Si te distraes, vuelve al ritmo sin juzgarte; puedes terminar antes si lo necesitas.',
   'Elige la práctica que necesitas en este momento. Siempre puedes volver aquí.',
   'Estos 28 días son para aprender, sentir y ajustar la técnica; no para convertirla en un ritual diario. Tu ritmo depende de tu evolución.',
-  'Registra cómo te sientes después de cada sesión. Así verás tu evolución.',
+  'Registra cómo te sentiste y qué ritmo toleraste después de cada sesión. Tus observaciones te ayudarán a elegir cómo seguir practicando.',
   'Respirar lento debe sentirse cómodo. Si aparece mareo o malestar, detente y respira normal.',
-  'Cuando domines la técnica y la toleres bien, quedará disponible para integración según tu evolución y el plan asignado por SPM, no como obligación diaria.',
+  'Cuando reconozcas el ritmo y lo toleres con comodidad, utiliza la respiración en los momentos indicados por SPM y en las pausas que elijas durante tu vida íntima.',
 ];
 
 export type Practice = { id: string; step: number; name: string; desc: string; minutes: string };

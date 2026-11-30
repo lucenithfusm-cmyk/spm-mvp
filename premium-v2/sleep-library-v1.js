@@ -1,9 +1,9 @@
 (()=>{'use strict';
 if(window.SPM_SLEEP_LIBRARY_V1)return;
 const TIPS=[
- ['sl-horario-01','horario','Ancla tu despertar','Una hora de despertar relativamente estable, incluso el fin de semana, ayuda a ordenar el resto del día.','Elige tu hora de despertar para mañana y mantenla.'],
+ ['sl-horario-01','horario','Ancla tu despertar','Una hora de despertar relativamente estable, incluso el fin de semana, ayuda a regular el ritmo de sueño y vigilia. Un descanso suficiente favorece la energía y la disposición para la intimidad.','Elige tu hora de despertar para mañana y mantenla.'],
  ['sl-horario-02','horario','Ajusta poco a poco','Si quieres acostarte antes, haz cambios pequeños que puedas sostener. No hay una hora exacta que sirva para todos.','Si quieres acostarte antes, elige para esta noche una hora un poco más temprana que te resulte cómoda.'],
- ['sl-rutina-01','rutina','Desacelera antes de acostarte','Tu cuerpo necesita una transición. Actividades tranquilas indican que el día está terminando.','Busca un momento sin pendientes antes de acostarte y elige una actividad que te relaje.'],
+ ['sl-rutina-01','rutina','Desacelera antes de acostarte','Prepara una transición entre las actividades del día y el descanso. Una rutina tranquila puede ayudarte a disminuir la activación antes de acostarte.','Busca un momento sin pendientes antes de acostarte y elige una actividad que te relaje.'],
  ['sl-rutina-02','rutina','Un ritual sencillo','Ducha tibia, lectura en papel, música suave o estiramientos ligeros. Elige lo que te relaje a ti.','Escoge una actividad tranquila y repítela esta noche.'],
  ['sl-pantallas-01','pantallas','Baja la estimulación','Si es posible, reduce pantallas y luz intensa al prepararte para acostarte. Lo que más pesa es el contenido que te activa.','Deja el teléfono fuera de la cama esta noche.'],
  ['sl-pantallas-02','pantallas','El modo nocturno no basta','Cambiar el color de la pantalla ayuda poco si sigues con correos, noticias o redes estimulantes.','Cierra el último chat o correo antes de empezar tu rutina de descanso.'],
@@ -13,11 +13,11 @@ const TIPS=[
  ['sl-alcohol-01','alcohol','El alcohol no es un somnífero','Puede dar sueño al inicio, pero suele fragmentar el descanso en la segunda mitad de la noche. No lo uses como estrategia para dormir.','Elige una actividad tranquila para prepararte para dormir. No uses alcohol con ese fin.'],
  ['sl-cena-01','cena','Cena con margen','Acostarte justo después de una comida muy pesada puede incomodar. Deja un margen razonable.','Elige para esta noche una cena más ligera o adelántala respecto de tu horario habitual.'],
  ['sl-cena-02','cena','Líquidos con criterio','Si te despiertas a menudo para orinar, distribuye más líquidos durante el día y menos al final.','Si sueles despertarte para orinar, toma menos líquidos al acercarse la hora de acostarte.'],
- ['sl-movimiento-01','movimiento','Muévete de día','La actividad física regular se asocia con un descanso de mejor calidad.','Camina o realiza una actividad física que conozcas, durante el tiempo que te resulte cómodo.'],
+ ['sl-movimiento-01','movimiento','Muévete de día','La actividad física regular se asocia con un descanso de mejor calidad. Adapta la actividad a tu capacidad y a las indicaciones de salud que tengas.','Camina o realiza una actividad física que conozcas, durante el tiempo que te resulte cómodo.'],
  ['sl-movimiento-02','movimiento','Luz natural por la mañana','Exponerte a luz natural al comenzar el día, cuando sea posible, ayuda a tu reloj interno.','Sal a la luz natural al empezar el día, durante el tiempo que te resulte cómodo.'],
  ['sl-siestas-01','siestas','Siestas cortas y tempranas','Si una siesta te quita sueño por la noche, hazla más corta y más temprano.','Si tomas siesta, ajusta su duración y horario según cómo influya en tu sueño de la noche.'],
- ['sl-despertares-01','despertares','Deja de mirar el reloj','Calcular cuánto te queda aumenta la tensión y aleja el sueño.','Gira el reloj o deja el teléfono fuera de alcance.'],
- ['sl-despertares-02','despertares','Levántate si te frustras','Si llevas un rato largo despierto y frustrado, levántate a algo tranquilo con poca luz y vuelve cuando aparezca el sueño.','Prepara un rincón con luz tenue y una lectura tranquila. Si te levantas, vuelve a la cama cuando aparezca el sueño.'],
+ ['sl-despertares-01','despertares','Deja de mirar el reloj','Mirar el reloj repetidamente puede aumentar la preocupación por dormir. Orienta tu atención hacia una actividad tranquila.','Gira el reloj o deja el teléfono fuera de alcance.'],
+ ['sl-despertares-02','despertares','Levántate si te frustras','Si llevas un rato largo despierto y aumenta tu inquietud, levántate a realizar una actividad tranquila con poca luz, si puedes hacerlo de forma segura, y vuelve a la cama cuando aparezca sueño.','Prepara un rincón con luz tenue y una lectura tranquila. Si te levantas, vuelve a la cama cuando aparezca el sueño.'],
  ['sl-regulacion-01','regulacion','Respira si ya lo dominas','Si ya aprendiste la respiración diafragmática y te sienta bien, úsala para bajar el ritmo al acostarte.','Si ya aprendiste esta respiración y te sienta bien, practícala con el ritmo que conoces y mientras te resulte cómodo.']
 ].map(([id,category,title,body,action])=>({id,category,title,body,action}));
 const STEPS={

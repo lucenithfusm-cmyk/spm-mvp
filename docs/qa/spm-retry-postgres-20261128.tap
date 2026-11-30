@@ -1,0 +1,88 @@
+TAP version 13
+# Subtest: app-live → PostgreSQL: cierre voluntario confirmado y restauración desde otra sesión
+ok 1 - app-live → PostgreSQL: cierre voluntario confirmado y restauración desde otra sesión
+  ---
+  duration_ms: 2887.725638
+  type: 'test'
+  ...
+# Subtest: respuesta perdida tras guardar: reintentar recupera el mismo recibo y revisión
+ok 2 - respuesta perdida tras guardar: reintentar recupera el mismo recibo y revisión
+  ---
+  duration_ms: 116.924177
+  type: 'test'
+  ...
+# Subtest: reintento con fecha regenerada conserva el payload original y rechaza respuestas cambiadas
+ok 3 - reintento con fecha regenerada conserva el payload original y rechaza respuestas cambiadas
+  ---
+  duration_ms: 62.912019
+  type: 'test'
+  ...
+# Subtest: respuesta perdida tras cerrar: el reintento avanza exactamente una jornada
+ok 4 - respuesta perdida tras cerrar: el reintento avanza exactamente una jornada
+  ---
+  duration_ms: 79.562736
+  type: 'test'
+  ...
+# Subtest: dos sesiones: la edición desactualizada se rechaza y se recupera antes de guardar de nuevo
+ok 5 - dos sesiones: la edición desactualizada se rechaza y se recupera antes de guardar de nuevo
+  ---
+  duration_ms: 100.139779
+  type: 'test'
+  ...
+# Subtest: la respuesta tardía de guardado no cruza cuentas ni restaura datos ajenos
+ok 6 - la respuesta tardía de guardado no cruza cuentas ni restaura datos ajenos
+  ---
+  duration_ms: 85.689591
+  type: 'test'
+  ...
+# Subtest: salir y entrar en la misma cuenta invalida lecturas anteriores por sesión
+ok 7 - salir y entrar en la misma cuenta invalida lecturas anteriores por sesión
+  ---
+  duration_ms: 61.684045
+  type: 'test'
+  ...
+# Subtest: registros de Biblioteca persisten separados y nunca cierran el día
+ok 8 - registros de Biblioteca persisten separados y nunca cierran el día
+  ---
+  duration_ms: 76.718193
+  type: 'test'
+  ...
+# Subtest: Coach exige respuestas explícitas: abrir y guardar vacío no fabrica observaciones
+ok 9 - Coach exige respuestas explícitas: abrir y guardar vacío no fabrica observaciones
+  ---
+  duration_ms: 38.763848
+  type: 'test'
+  ...
+# Subtest: Coach conserva cero, no evaluable y no realizado sin cerrar la jornada ni promediar null
+ok 10 - Coach conserva cero, no evaluable y no realizado sin cerrar la jornada ni promediar null
+  ---
+  duration_ms: 42.577142
+  type: 'test'
+  ...
+# Subtest: Coach con respuesta perdida recupera el mismo UUID y un único registro persistido al reintentar
+ok 11 - Coach con respuesta perdida recupera el mismo UUID y un único registro persistido al reintentar
+  ---
+  duration_ms: 51.203931
+  type: 'test'
+  ...
+# Subtest: Coach no conserva respuestas ni aplica una confirmación tardía después de cambiar de cuenta
+ok 12 - Coach no conserva respuestas ni aplica una confirmación tardía después de cambiar de cuenta
+  ---
+  duration_ms: 60.973785
+  type: 'test'
+  ...
+# Subtest: reintentar un resumen semanal no duplica el Coach; cada jornada cuenta una vez y null sigue sin puntuación
+ok 13 - reintentar un resumen semanal no duplica el Coach; cada jornada cuenta una vez y null sigue sin puntuación
+  ---
+  duration_ms: 60.477685
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4163.709572

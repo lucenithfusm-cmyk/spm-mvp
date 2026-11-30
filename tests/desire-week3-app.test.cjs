@@ -41,6 +41,7 @@ function harness(options={}){
   setInterval:()=>++sequence,clearInterval(){},
   fetch:()=>new Promise(resolve=>{fetchResolve=resolve})};
  Object.defineProperty(sandbox,'localStorage',{get(){storageAccesses++;if(options.noStorage)throw Error('Storage unavailable');return {getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)}}});
+ require('./helpers/device-voice-fixture.cjs').installOn(window,sandbox.SpeechSynthesisUtterance);
  if(!options.withoutNarration)vm.runInNewContext(narrationSource,sandbox,{filename:'desire-week3-v1/narration.js'});
  vm.runInNewContext(source,sandbox,{filename:'desire-week3-v1/app.js'});
  function markup(id,attribute='data-control',where=app){const escaped=id.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');const match=where.innerHTML.match(new RegExp('<[^>]*'+attribute+'="'+escaped+'"[^>]*>'));assert(match,'Visible control '+id);return match[0];}
@@ -241,7 +242,7 @@ test('choice and phase buttons use their own brief guide; deselection and clinic
 
 test('missing optional narration data preserves a usable guide and control fallback',async()=>{
  const h=harness({withoutNarration:true});await h.ready();h.day(17);h.click('audio-guide');
- assert(h.spoken.at(-1).includes('contacto que te resulte agradable'));
+ assert.match(h.spoken.at(-1),/contacto agradable.*ritmo que prefieres/);
  h.click('primary');h.click('rhythm_cues-slower');assert(h.spoken.at(-1).trim().length>0);
  assert.equal(h.screen(),'d17_02');assert.equal(h.state().session[17].status,'draft');
 });

@@ -75,9 +75,10 @@ function mount(){
  // The primary Desire route already owns its 28-day curriculum inside the Lab.
  plan.querySelectorAll('.dayCard').forEach(card=>{
   const existing=card.querySelector('[data-desire-daily]'),d=Number(card.querySelector('.dayNum')?.textContent),body=card.querySelector('.dayBody');
-  if(c.primary!=='desire'||d!==Number(c.day)||!body){existing?.remove();return;}
+  const assigned=d===Number(c.day)&&window.SPM_DAILY_PRACTICE?.assignments?.(c)?.find(a=>a.kind==='desire');
+  if(!assigned||!body){existing?.remove();return;}
   const b=existing||document.createElement('button');b.type='button';b.className='btn sec';b.dataset.desireDaily='1';
-  const label='Práctica de deseo · Día '+d;if(b.textContent!==label)b.textContent=label;
+  const label='Práctica de deseo · Día '+Number(assigned.sourceDay||d);if(b.textContent!==label)b.textContent=label;
   b.onclick=event=>{
    event.preventDefault();event.stopPropagation();
    // Antes se llamaba el Lab cuando Hoy todavía no tenía un contenedor montado.

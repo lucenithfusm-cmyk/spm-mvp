@@ -1,0 +1,72 @@
+{
+  "base": "8041be094e1d2f07c83c8bb86acd153da3af8524",
+  "changes": [
+    {
+      "file": "premium-v2/spm-video-library.js",
+      "count": 1,
+      "before": "Prepara un momento de descanso",
+      "after": "Elige un hábito para tu salud metabólica"
+    },
+    {
+      "file": "premium-v2/spm-video-library.js",
+      "count": 1,
+      "before": "Lleva el cuidado de tus hábitos a una acción sencilla antes de tu próximo periodo de descanso.",
+      "after": "La salud metabólica forma parte del cuidado de la función sexual. Elige una acción que puedas incorporar a tu rutina."
+    },
+    {
+      "file": "premium-v2/spm-video-library.js",
+      "count": 1,
+      "before": "Deja preparado un espacio cómodo para descansar y reduce una interrupción que puedas controlar, como las notificaciones del teléfono.",
+      "after": "Revisa cuál de estos hábitos puedes cuidar: alimentación, movimiento adaptado a tu capacidad o regularidad del sueño."
+    },
+    {
+      "file": "premium-v2/spm-video-library.js",
+      "count": 1,
+      "before": "Aparta la pantalla durante unos minutos y baja la intensidad de la luz si puedes.",
+      "after": "Elige una acción concreta: sustituir una bebida azucarada por agua, realizar tu caminata habitual si está indicada o preparar una rutina de descanso."
+    },
+    {
+      "file": "premium-v2/spm-video-library.js",
+      "count": 1,
+      "before": "Usa ese rato para una actividad tranquila que te resulte agradable, como leer unas páginas o escuchar música suave.",
+      "after": "Decide en qué momento de tu día incorporarás esa acción. Si tienes controles de glucosa, lípidos o presión arterial indicados, conserva tu seguimiento clínico."
+    },
+    {
+      "file": "premium-v2/spm-video-library.js",
+      "count": 1,
+      "before": "Adapta esta preparación a tu horario y mantén las indicaciones de salud que ya tengas.",
+      "after": "Mantén las indicaciones nutricionales, de actividad y tratamiento que te haya dado tu profesional de salud."
+    },
+    {
+      "file": "premium-v2/spm-video-library.js",
+      "count": 1,
+      "before": "Reproduce la demostración y respira suavemente. Observa el movimiento del abdomen sin intentar llenarlo al máximo.",
+      "after": "Reproduce la demostración y respira suavemente. Observa cómo se expanden el abdomen y las costillas inferiores mientras entra el aire en los pulmones."
+    },
+    {
+      "file": "premium-v2/spm-video-library.js",
+      "count": 1,
+      "before": "Recuérdate esta frase: «Hoy puedo explorar sin tener que demostrar nada».",
+      "after": "Recuérdate esta frase: «Puedo dirigir mi atención a lo que siento y elegir cómo continuar»."
+    },
+    {
+      "file": "premium-v2/spm-video-library.js",
+      "count": 1,
+      "before": "Esta acción acompaña la práctica que tengas indicada; no añade una prueba de rendimiento.",
+      "after": "Utiliza esta herramienta durante la práctica que tengas indicada, cuando notes que tu atención se desplaza hacia el desempeño."
+    },
+    {
+      "file": "premium-v2/spm-video-library.js",
+      "count": 1,
+      "before": "Me gustaría ir más despacio y decirnos qué nos resulta cómodo",
+      "after": "Me gustaría dedicar más tiempo a los besos y las caricias, y que nos digamos qué contacto disfrutamos"
+    },
+    {
+      "file": "premium-v2/spm-video-library.js",
+      "count": 1,
+      "before": "La conversación puede ocurrir fuera de un encuentro íntimo; no obliga a iniciar ninguna actividad.",
+      "after": "Puedes conversar fuera del encuentro íntimo y acordar las preferencias de ambos para una próxima experiencia."
+    }
+  ],
+  "notes": "Acciones complementarias; se verifica que el catálogo de los videos, sus URL, títulos, duraciones y descripciones no se modifican. Las referencias de caché de los iframes se actualizan."
+}

@@ -1,0 +1,47 @@
+{
+  "base": "e7f431db9cd076850690cc0d7ddaf8f91cf6bf8a",
+  "changes": [
+    {
+      "file": "premium-v2/erection-day1-touch-v1.js",
+      "count": 1,
+      "before": "La práctica de atención ya está explicada en esta pantalla: elige un estímulo agradable, observa sus detalles y vuelve a él con calma si te distraes.",
+      "after": "Elige un estímulo agradable, como el calor de tu piel, un recuerdo íntimo o una imagen que despierte interés. Observa sus detalles y vuelve a él si aparece preocupación por la firmeza."
+    },
+    {
+      "file": "premium-v2/erection-day2-touch-v1.js",
+      "count": 1,
+      "before": "Después, selecciona qué recuerdas de las experiencias individuales y de las experiencias con pareja.",
+      "after": "Después, selecciona qué recuerdas de la masturbación o autoestimulación y, por separado, de las experiencias sexuales con pareja."
+    },
+    {
+      "file": "premium-v2/erection-day2-touch-v1.js",
+      "count": 1,
+      "before": "La variabilidad es posible: no hay una respuesta correcta.",
+      "after": "Estas diferencias te ayudan a reconocer cómo influye el contexto en tu respuesta eréctil."
+    },
+    {
+      "file": "premium-v2/erection-day3-touch-v1.js",
+      "count": 1,
+      "before": "Lo importante no es medir la firmeza, sino practicar el regreso a una sensación cómoda.",
+      "after": "Cada vez que vuelves a esa sensación entrenas la capacidad de dirigir tu atención durante una experiencia íntima."
+    },
+    {
+      "file": "premium-v2/erection-day4-touch-v1.js",
+      "count": 1,
+      "before": "Busca privacidad y elige una experiencia erótica cómoda o imagina un estímulo que te resulte agradable. No necesitas llegar a ninguna respuesta física.",
+      "after": "Busca privacidad. A solas, puedes elegir un recuerdo íntimo o el contacto con tu piel. Si estás en pareja y ambos desean participar, acuerden un contacto agradable. Dirige la atención a la sensación elegida."
+    },
+    {
+      "file": "premium-v2/erection-day5-touch-v1.js",
+      "count": 1,
+      "before": "No estamos haciendo una prueba ni buscando una respuesta correcta.",
+      "after": "Tu selección te permite reconocer qué condiciones conviene preparar para una próxima experiencia íntima."
+    },
+    {
+      "file": "premium-v2/erection-day5-touch-v1.js",
+      "count": 1,
+      "before": "Si aún no lo identificas, elige seguir observando, sin forzar. No es necesario provocar una erección para completar el día.",
+      "after": "Si todavía estás identificando tus facilitadores, elige seguir observando. Preparar las condiciones de la próxima experiencia es la acción de esta sesión."
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es" class="spm-desire-early-view">
-<head>
+<head><script src="/premium-v2/device-voice-v1.js?v=20261127-technical"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#728f79">
@@ -51,16 +51,16 @@ const brakes=['Cansancio','Estrés','Distracciones','Exigencia','Preocupación']
 const ranks=[['partner-visual','Ver a mi pareja (si aplica)'],['touch','Tocar / ser tocado'],['words','Palabras sugerentes'],['massage','Masajes'],['fantasy','Fantasías'],['foreplay','Juego previo prolongado'],['ambience','Ambientes específicos'],['other','Otras']];
 const regions=[['Cabeza y cuello','Nota el apoyo de tu cabeza, la mandíbula y el cuello. Si hay tensión, permite que aflojen con naturalidad.'],['Pecho y espalda','Observa dónde descansa el pecho y la espalda. Percibe su temperatura y si sientes comodidad o tensión.'],['Abdomen y pelvis','Lleva tu atención al abdomen y a la pelvis. Cuando el aire salga de forma natural, permite que la zona se afloje. No aprietes ni hagas contracciones.'],['Piernas','Recorre muslos, piernas y pies. Nota el apoyo, la temperatura y el contacto con la superficie, sin forzar.']];
 const texts={
-  '4-1':'Hoy vas a practicar atención sin examen. No tienes que demostrar nada. Busca un lugar cómodo y con privacidad, nota cómo se apoya tu cuerpo y registra, si quieres, la presión que sientes antes de empezar.',
+  '4-1':'Hoy entrenarás la capacidad de dirigir tu atención hacia las sensaciones durante una experiencia de intimidad. Busca un lugar cómodo y con privacidad, nota cómo se apoya tu cuerpo y registra, si quieres, la presión que sientes antes de empezar.',
   '4-2':'En esta práctica de cinco minutos vamos a recorrer cuatro momentos: presencia, curiosidad, contacto y sin meta. Observa tu respiración natural y el apoyo del cuerpo. Después presta atención a la temperatura, la textura o la presión suave del contacto de tu mano. Si te distraes, vuelve a la sensación sin juzgarte.',
-  '4-3':'Recuerda una sensación agradable, neutra o incómoda que hayas notado. Si quieres, compara la presión antes y después y escribe una breve reflexión. No necesitas conseguir un resultado particular.',
-  '5-1':'Hoy vas a reconocer qué situaciones favorecen tu deseo y cuáles pueden dificultarlo. Los aceleradores suman condiciones que te ayudan a conectar. Los frenos son factores que te hacen más difícil esa conexión. Explora el mapa sin exigirte que aparezca deseo.',
+  '4-3':'Recuerda una sensación agradable, neutra o incómoda que hayas notado. Si quieres, compara la presión antes y después y escribe una breve reflexión. Identifica qué contacto o condición quieres mantener o ajustar.',
+  '5-1':'Hoy vas a reconocer qué situaciones favorecen tu deseo y cuáles pueden dificultarlo. Los aceleradores suman condiciones que te ayudan a conectar. Los frenos son factores que te hacen más difícil esa conexión. Usa el mapa para reconocer qué condiciones favorecen tu disposición sexual y cuáles prefieres ajustar.',
   '5-2':'Marca lo que reconoces hoy. Puedes elegir varios aceleradores y varios frenos, o dejar alguno sin marcar. Luego escribe una idea concreta en tus notas. Ninguna casilla viene seleccionada por defecto.',
   '5-3':'Elige algo que quieras sumar y algo que prefieras reducir. Puede ser más privacidad o tiempo sin prisa, y menos distracciones o exigencia. Es una propuesta flexible para mañana, no una obligación.',
   '6-1':'Hoy vamos a recorrer tu cuerpo desde la cabeza hasta las piernas. Acomódate sentado o recostado. El objetivo es reconocer comodidad y tensión, no entrenar músculos ni comprobar una respuesta sexual. Si quieres, indica cómo está tu comodidad ahora.',
   '6-2':'Toca las regiones de la figura, de frente o de espalda, para escuchar la guía de cada etapa. El recorrido de referencia dura cinco minutos. Puedes pausar o terminar antes. Afloja sin apretar ni contraer el piso pélvico.',
   '6-3':'Observa qué zona te resultó cómoda y si hubo algún ajuste de postura que te ayudó. Puedes registrar tu comodidad al terminar. Hoy recuerda aflojar hombros y mandíbula en dos momentos del día.',
-  '7-1':'Hoy vas a revisar la primera semana. Recuerda una experiencia agradable y otra que te gustaría adaptar. No necesitas tener registros perfectos: tus observaciones personales ya son útiles.',
+  '7-1':'Hoy vas a revisar la primera semana. Describe lo que recuerdes, qué te resultó útil y qué prefieres adaptar. Si no recuerdas una experiencia o aún no puedes valorarla, puedes indicarlo en tu reflexión.',
   '7-2':'En tu lista de excitación, marca los estímulos que reconoces como agradables. Después añade hasta cinco prioridades y ordénalas con las flechas. Puedes modificar la lista cuando cambien tus preferencias.',
   '7-3':'Elige algo que quieras repetir o explorar durante la segunda semana. Tu experiencia puede cambiar de un día a otro y el plan puede adaptarse a eso.'
 };
@@ -68,7 +68,7 @@ const phases4=[
  'Presencia. Encuentra una postura cómoda. Nota dónde descansa tu cuerpo y permite que la respiración siga su ritmo natural.',
  'Curiosidad. Presta atención a tu respiración y a una sensación concreta, como el apoyo, la temperatura o un sonido agradable.',
  'Contacto. Apoya una mano sobre el brazo o sobre la otra mano. Nota suavemente la textura, la temperatura y la presión del contacto.',
- 'Sin meta. Si tu atención se va, vuelve a la sensación. No necesitas comprobar el deseo ni obtener ningún resultado.'
+ 'Sin meta. Si aparece preocupación por tu respuesta sexual, vuelve a la sensación elegida: el calor de la piel, el contacto de tus dedos o el apoyo del cuerpo.'
 ];
 const make=()=>({day:4,pages:{4:1,5:1,6:1,7:1},d4:{before:null,after:null,metricTouched:{before:false,after:false},feel:null,reflection:'',timer:{elapsed:0,started:false,running:false,anchor:0},completed:false},d5:{accel:[],brakes:[],note:'',aIndex:0,bIndex:0,completed:false},d6:{before:null,after:null,metricTouched:{before:false,after:false},region:null,view:'front',reflection:'',timer:{elapsed:0,started:false,running:false,anchor:0},completed:false},d7:{good:'',adjust:'',liked:[],ranking:[],next:'',completed:false}});
 let data=make();let changed=false;if(!CENTRAL)try{let prior=JSON.parse(localStorage.getItem(STORE)||'null');if(prior&&typeof prior==='object'&&[4,5,6,7].includes(Number(prior.day))){data={...data,...prior,pages:{...data.pages,...prior.pages},d4:{...data.d4,...prior.d4},d5:{...data.d5,...prior.d5},d6:{...data.d6,...prior.d6},d7:{...data.d7,...prior.d7}};}}catch{}
@@ -196,8 +196,8 @@ function setDay(day){
  pauseBoth();stopVoice();data.day=day;render(false);
 }
 let spoken=null;
-function stopVoice(){try{window.speechSynthesis?.cancel();}catch{} spoken=null;}
-function speak(text){if(!text)return;try{if(!('speechSynthesis'in window)){inform('La voz del dispositivo no está disponible. Puedes leer las instrucciones de la pantalla.');return;}window.speechSynthesis.cancel();const msg=new SpeechSynthesisUtterance(text);msg.lang='es-CO';msg.rate=.91;msg.pitch=1.0;const voices=window.speechSynthesis.getVoices();msg.voice=voices.find(v=>v.lang==='es-CO')||voices.find(v=>v.lang.startsWith('es'))||null;spoken=msg;msg.onerror=e=>{if(spoken===msg&&e.error!=='canceled'&&e.error!=='interrupted')inform('No se pudo reproducir la voz. La guía está disponible en pantalla.');};window.speechSynthesis.speak(msg);}catch{inform('La narración no está disponible en este dispositivo.');}}
+function stopVoice(){try{window.SPM_VOICE?.cancel();}catch{} spoken=null;}
+function speak(text){if(!text)return;try{if(!('speechSynthesis'in window)){inform('La voz del dispositivo no está disponible. Puedes leer las instrucciones de la pantalla.');return;}window.SPM_VOICE.cancel();const msg=new SpeechSynthesisUtterance(text);msg.lang='es-CO';msg.rate=.91;msg.pitch=1.0;spoken=msg;msg.onerror=e=>{if(spoken===msg&&e.error!=='canceled'&&e.error!=='interrupted')inform('No se pudo reproducir la voz. La guía está disponible en pantalla.');};window.SPM_VOICE.speak(msg);}catch{inform('La narración no está disponible en este dispositivo.');}}
 function pauseTimer(k){const t=data[k].timer;if(!t.running)return;t.running=false;t.anchor=0;save();syncTimer();}
 function pauseBoth(){pauseTimer('d4');pauseTimer('d6');}
 function startTimer(){const k=timerKey(),t=data[k].timer;if(t.running)return;if(t.elapsed>=300){inform('Este cronómetro terminó. Pulsa reiniciar si quieres repetirlo.');return;}t.started=true;t.running=true;t.anchor=Date.now();save();if(k==='d4')speak(phases4[Math.min(3,Math.floor(t.elapsed/75))]);else if(data.d6.region===null){data.d6.region=0;speak(regions[0][1]);}else speak(regions[data.d6.region][1]);syncTimer();}

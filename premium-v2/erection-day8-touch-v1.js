@@ -6,9 +6,9 @@
 if(window.SPM_ED_DAY8_TOUCH)return;
 const IMAGES=[1,2,3].map(n=>'/premium-v2/assets/erection-day8/spm-de-day8-screen-0'+n+'.webp');
 const GUIDES=[
- 'Hoy vamos a practicar cómo sostener una experiencia sexual agradable sin exigir que la firmeza sea idéntica todo el tiempo. Cuando estés en un contexto íntimo que hayas elegido libremente, conserva el estímulo y el ritmo que te resulten cómodos. Si notas que tu erección cambia, evita apresurarte o convertirlo en una prueba. Puedes mantener el contacto, ajustar una sola cosa —como el ritmo o el estímulo— o hacer una pausa. Continúa únicamente mientras exista interés y comodidad. No necesitas tener relaciones sexuales ni provocar una erección ahora. Esta es una habilidad que podrás utilizar cuando surja una oportunidad natural.',
+ 'Hoy vas a aprender estrategias para mantener una experiencia sexual agradable cuando la firmeza de la erección varíe. Cuando estés en un contexto íntimo que hayas elegido libremente, conserva el estímulo y el ritmo que te resulten cómodos. Si notas que tu erección cambia, evita apresurarte o convertirlo en una prueba. Puedes mantener el contacto, ajustar una sola cosa —como el ritmo o el estímulo— o hacer una pausa. Continúa únicamente mientras exista interés y comodidad. No necesitas tener relaciones sexuales ni provocar una erección ahora. Esta es una habilidad que podrás utilizar cuando surja una oportunidad natural.',
  'No todas las posiciones ofrecen la misma comodidad o la misma experiencia de firmeza para una persona. Algunos hombres reconocen que mantienen mejor la erección en ciertas posturas y que en otras puede disminuir. Eso no significa que una posición aumente el flujo sanguíneo de manera universal. Piensa únicamente en experiencias que ya hayas tenido. Puedes marcar una o varias posiciones donde recuerdes mejor mantenimiento. Si recuerdas una postura que te resulte menos favorable, puedes señalarla también. Si todavía no tienes una referencia clara, elige No evaluable. No necesitas comprobar nada hoy. El propósito es reconocer lo que funciona para ti y evitar posiciones incómodas o dolorosas.',
- 'Elige una sola estrategia para tu próxima experiencia íntima. Puedes mantener el estímulo que te resulta agradable, comenzar en una posición que suela favorecer tu respuesta o cambiar suavemente de postura cuando notes que una no te ayuda. También puedes hacer una pausa sin interpretarla como un fracaso. No hay una postura perfecta para todos y no es necesario conseguir una erección ahora. Si todavía no has identificado qué te funciona, esa también es una respuesta válida. Guarda tu elección y continúa con las actividades de hoy.'
+ 'Elige una sola estrategia para tu próxima experiencia íntima. Puedes mantener el estímulo que te resulta agradable, comenzar en una posición que suela favorecer tu respuesta o cambiar suavemente de postura cuando notes que una no te ayuda. También puedes hacer una pausa, recuperar la comodidad y decidir si quieres retomar el contacto. No hay una postura perfecta para todos y no es necesario conseguir una erección ahora. Si todavía no has identificado qué te funciona, esa también es una respuesta válida. Guarda tu elección y continúa con las actividades de hoy.'
 ];
 const FAVORABLE=[
  ['tu_encima','Tú encima de tu pareja',[55,642,365,905],[79,847]],
@@ -38,7 +38,7 @@ const pos=(x1,y1,x2,y2)=>`left:${(x1/1080*100).toFixed(3)}%;top:${(y1/1920*100).
 let active=null;
 function stopVoice(m){
  if(!m)return;
- try{window.speechSynthesis?.cancel?.()}catch{}
+ try{window.SPM_VOICE?.cancel?.()}catch{}
  m.voice=null;
  m.host?.querySelector('[data-ed8-action="audio"]')?.classList.remove('playing');
  m.host?.querySelector('[data-ed8-action="audio"]')?.setAttribute('aria-pressed','false');
@@ -63,7 +63,7 @@ function speak(m){
   button?.classList.add('playing');button?.setAttribute('aria-pressed','true');
   u.onend=()=>{if(m.voice===u)stopVoice(m)};
   u.onerror=()=>{if(m.voice===u){stopVoice(m);message(m,'No se pudo reproducir la guía. Puedes intentar nuevamente.')}};
-  window.speechSynthesis.speak(u);
+  window.SPM_VOICE.speak(u);
  }catch{stopVoice(m);message(m,'No se pudo reproducir la voz del dispositivo.')}
 }
 function hit(rect,action,label,{value=null,selected=false,audio=false,disabled=false}={}){
@@ -107,7 +107,7 @@ function render(m){
  }
  const timer=m.page===1&&m.timerVisible?`<div class="spm-ed8-timer-panel" role="group" aria-label="Cronómetro opcional"><span data-ed8-timer>${formatTimer(m.seconds)}</span><button data-ed8-action="timer-toggle" type="button">${m.timer?'Pausar':'Iniciar'}</button><button data-ed8-action="timer-reset" type="button">Reiniciar</button><button data-ed8-action="timer-close" type="button">Cerrar</button></div>`:'';
  const nav=`<nav class="spm-ed8-toolbar" aria-label="Navegación Día 21"><button type="button" data-ed8-action="back">${m.page===1?'← Volver a Hoy':'← Anterior'}</button><span>${m.page} de 3 · Día ${m.calendarDay}</span><button type="button" data-ed8-action="exit">Salir a Hoy</button></nav>`;
- m.host.innerHTML=`<section class="spm-ed8-session spm-er-fullscreen" data-ed8-session data-screen="${m.page}" aria-label="Día ${m.calendarDay}: Sostener la erección, pantalla ${m.page} de 3"><div class="spm-ed8-artwork" style="background-image:url(&quot;${IMAGES[m.page-1]}&quot;)" role="group" aria-label="Imagen premium aprobada de la pantalla ${m.page}">${hits}${checks}${extra}</div>${timer}${nav}<p class="spm-ed8-status" data-ed8-status role="status" aria-live="polite">${esc(m.status)}</p></section>`;
+ m.host.innerHTML=`<section class="spm-ed8-session spm-er-fullscreen" data-ed8-session data-screen="${m.page}" aria-label="Día ${m.calendarDay}: Sostener la erección, pantalla ${m.page} de 3"><div class="spm-ed8-artwork" style="background-image:url(&quot;${IMAGES[m.page-1]}&quot;)" role="group" aria-label="Imagen premium aprobada de la pantalla ${m.page}">${hits}${checks}${extra}</div>${timer}${nav}${window.SPM_VOICE?.transcript(GUIDES[m.page-1])||''}<p class="spm-ed8-status" data-ed8-status role="status" aria-live="polite">${esc(m.status)}</p></section>`;
  if(m.voice){const btn=m.host.querySelector('[data-ed8-action="audio"]');btn?.classList.add('playing');btn?.setAttribute('aria-pressed','true')}
 }
 function formatTimer(sec){const n=Math.max(0,Math.floor(sec||0));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}

@@ -1,0 +1,210 @@
+{
+  "base": "bc7c9680616ff7ca0eae3133eff4836d2eee79de",
+  "changes": [
+    {
+      "file": "labs/breathing/src/lib/breath-data.ts",
+      "count": 1,
+      "before": "Cuando la respiración se vuelve lenta y baja, el cuerpo recibe una señal de calma. Aquí aprenderás a usarla a tu favor, sin forzar nada.",
+      "after": "Cuando respiras a un ritmo cómodo, puedes reducir el esfuerzo de los músculos respiratorios y dirigir tu atención al cuerpo. Aquí aprenderás a coordinar abdomen, costillas y diafragma."
+    },
+    {
+      "file": "premium-v2/breathing-lab/assets/index-jG_XMQk8.js",
+      "count": 1,
+      "before": "Cuando la respiración se vuelve lenta y baja, el cuerpo recibe una señal de calma. Aquí aprenderás a usarla a tu favor, sin forzar nada.",
+      "after": "Cuando respiras a un ritmo cómodo, puedes reducir el esfuerzo de los músculos respiratorios y dirigir tu atención al cuerpo. Aquí aprenderás a coordinar abdomen, costillas y diafragma.",
+      "scope": "active trainer array only"
+    },
+    {
+      "file": "labs/breathing/src/lib/breath-data.ts",
+      "count": 1,
+      "before": "Respirar solo con el pecho suele acompañar la tensión. Llevar el aire hacia el abdomen permite que el diafragma trabaje y la exhalación se alargue.",
+      "after": "El aire entra en los pulmones. Al inspirar, el diafragma desciende y el abdomen y las costillas inferiores pueden expandirse. Al espirar, el diafragma regresa hacia el reposo. Observa este movimiento sin forzar el aire."
+    },
+    {
+      "file": "premium-v2/breathing-lab/assets/index-jG_XMQk8.js",
+      "count": 1,
+      "before": "Respirar solo con el pecho suele acompañar la tensión. Llevar el aire hacia el abdomen permite que el diafragma trabaje y la exhalación se alargue.",
+      "after": "El aire entra en los pulmones. Al inspirar, el diafragma desciende y el abdomen y las costillas inferiores pueden expandirse. Al espirar, el diafragma regresa hacia el reposo. Observa este movimiento sin forzar el aire.",
+      "scope": "active trainer array only"
+    },
+    {
+      "file": "labs/breathing/src/lib/breath-data.ts",
+      "count": 1,
+      "before": "Observa el ritmo: el abdomen se expande al inhalar y vuelve suave al exhalar. Hombros y pecho casi quietos.",
+      "after": "Observa el ritmo: el abdomen y las costillas inferiores se expanden al inspirar y regresan al espirar. Deja los hombros relajados."
+    },
+    {
+      "file": "premium-v2/breathing-lab/assets/index-jG_XMQk8.js",
+      "count": 1,
+      "before": "Observa el ritmo: el abdomen se expande al inhalar y vuelve suave al exhalar. Hombros y pecho casi quietos.",
+      "after": "Observa el ritmo: el abdomen y las costillas inferiores se expanden al inspirar y regresan al espirar. Deja los hombros relajados.",
+      "scope": "active trainer array only"
+    },
+    {
+      "file": "labs/breathing/src/lib/breath-data.ts",
+      "count": 1,
+      "before": "Tu mano es el mejor sensor. Al inhalar debería subir suavemente; al exhalar, bajar sin empujar.",
+      "after": "Coloca una mano sobre el abdomen. Observa si se eleva suavemente al inspirar y vuelve al reposo al espirar. Permite el movimiento natural, sin empujar el abdomen."
+    },
+    {
+      "file": "premium-v2/breathing-lab/assets/index-jG_XMQk8.js",
+      "count": 1,
+      "before": "Tu mano es el mejor sensor. Al inhalar debería subir suavemente; al exhalar, bajar sin empujar.",
+      "after": "Coloca una mano sobre el abdomen. Observa si se eleva suavemente al inspirar y vuelve al reposo al espirar. Permite el movimiento natural, sin empujar el abdomen.",
+      "scope": "active trainer array only"
+    },
+    {
+      "file": "labs/breathing/src/lib/breath-data.ts",
+      "count": 1,
+      "before": "Separa ligeramente los dientes, deja caer los hombros y afloja el abdomen. La tensión se suelta en la exhalación.",
+      "after": "Separa ligeramente los dientes, deja descansar los hombros y afloja el abdomen. Mientras sale el aire, reconoce qué zona puedes dejar en reposo."
+    },
+    {
+      "file": "premium-v2/breathing-lab/assets/index-jG_XMQk8.js",
+      "count": 1,
+      "before": "Separa ligeramente los dientes, deja caer los hombros y afloja el abdomen. La tensión se suelta en la exhalación.",
+      "after": "Separa ligeramente los dientes, deja descansar los hombros y afloja el abdomen. Mientras sale el aire, reconoce qué zona puedes dejar en reposo.",
+      "scope": "active trainer array only"
+    },
+    {
+      "file": "labs/breathing/src/lib/breath-data.ts",
+      "count": 1,
+      "before": "Cuando notes nervios o intensidad alta, puedes practicar la exhalación más larga sin forzarla. Un minuto es la referencia de esta práctica; observa cómo te sientes, sin esperar un cambio determinado.",
+      "after": "Cuando notes nervios o tensión antes de una experiencia íntima, realiza una pausa y acompaña una espiración cómoda, sin forzarla. Usa un minuto como referencia y observa cómo se sienten tu respiración y tu musculatura."
+    },
+    {
+      "file": "premium-v2/breathing-lab/assets/index-jG_XMQk8.js",
+      "count": 1,
+      "before": "Cuando notes nervios o intensidad alta, puedes practicar la exhalación más larga sin forzarla. Un minuto es la referencia de esta práctica; observa cómo te sientes, sin esperar un cambio determinado.",
+      "after": "Cuando notes nervios o tensión antes de una experiencia íntima, realiza una pausa y acompaña una espiración cómoda, sin forzarla. Usa un minuto como referencia y observa cómo se sienten tu respiración y tu musculatura.",
+      "scope": "active trainer array only"
+    },
+    {
+      "file": "labs/breathing/src/lib/breath-data.ts",
+      "count": 1,
+      "before": "Si la activación sube rápido, detén el estímulo, respira bajo y lento, y espera a que baje antes de continuar.",
+      "after": "Si la excitación aumenta rápidamente durante la autoestimulación o en pareja, haz una pausa del estímulo. Respira con naturalidad y observa si disminuye la intensidad antes de decidir si deseas retomar."
+    },
+    {
+      "file": "premium-v2/breathing-lab/assets/index-jG_XMQk8.js",
+      "count": 1,
+      "before": "Si la activación sube rápido, detén el estímulo, respira bajo y lento, y espera a que baje antes de continuar.",
+      "after": "Si la excitación aumenta rápidamente durante la autoestimulación o en pareja, haz una pausa del estímulo. Respira con naturalidad y observa si disminuye la intensidad antes de decidir si deseas retomar.",
+      "scope": "active trainer array only"
+    },
+    {
+      "file": "labs/breathing/src/lib/breath-data.ts",
+      "count": 1,
+      "before": "Al exhalar, imagina que el piso pélvico se ablanda y desciende. No empujes: solo suelta.",
+      "after": "Al inspirar, el piso pélvico puede alargarse suavemente con el movimiento del diafragma. Al espirar, permite que regrese hacia el reposo sin contraer. Evita empujar hacia abajo."
+    },
+    {
+      "file": "premium-v2/breathing-lab/assets/index-jG_XMQk8.js",
+      "count": 1,
+      "before": "Al exhalar, imagina que el piso pélvico se ablanda y desciende. No empujes: solo suelta.",
+      "after": "Al inspirar, el piso pélvico puede alargarse suavemente con el movimiento del diafragma. Al espirar, permite que regrese hacia el reposo sin contraer. Evita empujar hacia abajo.",
+      "scope": "active trainer array only"
+    },
+    {
+      "file": "labs/breathing/src/lib/breath-data.ts",
+      "count": 1,
+      "before": "Tres respiraciones lentas, sin pausa. Úsala cuando necesites volver al centro en menos de un minuto.",
+      "after": "Realiza tres respiraciones cómodas, sin retener el aire. Puedes utilizar esta secuencia durante una pausa de la actividad sexual o al prepararte para un encuentro."
+    },
+    {
+      "file": "premium-v2/breathing-lab/assets/index-jG_XMQk8.js",
+      "count": 1,
+      "before": "Tres respiraciones lentas, sin pausa. Úsala cuando necesites volver al centro en menos de un minuto.",
+      "after": "Realiza tres respiraciones cómodas, sin retener el aire. Puedes utilizar esta secuencia durante una pausa de la actividad sexual o al prepararte para un encuentro.",
+      "scope": "active trainer array only"
+    },
+    {
+      "file": "labs/breathing/src/lib/breath-data.ts",
+      "count": 1,
+      "before": "Dos minutos bastan para practicar esta habilidad en los días elegidos. Siéntate cómodo y sigue el círculo.",
+      "after": "Siéntate con apoyo y sigue el movimiento del círculo a un ritmo cómodo. Los dos minutos son una referencia de práctica."
+    },
+    {
+      "file": "premium-v2/breathing-lab/assets/index-jG_XMQk8.js",
+      "count": 1,
+      "before": "Dos minutos bastan para practicar esta habilidad en los días elegidos. Siéntate cómodo y sigue el círculo.",
+      "after": "Siéntate con apoyo y sigue el movimiento del círculo a un ritmo cómodo. Los dos minutos son una referencia de práctica.",
+      "scope": "active trainer array only"
+    },
+    {
+      "file": "labs/breathing/src/lib/breath-data.ts",
+      "count": 1,
+      "before": "Registra cómo te sientes después de cada sesión. Así verás tu evolución.",
+      "after": "Registra cómo te sentiste y qué ritmo toleraste después de cada sesión. Tus observaciones te ayudarán a elegir cómo seguir practicando."
+    },
+    {
+      "file": "premium-v2/breathing-lab/assets/index-jG_XMQk8.js",
+      "count": 1,
+      "before": "Registra cómo te sientes después de cada sesión. Así verás tu evolución.",
+      "after": "Registra cómo te sentiste y qué ritmo toleraste después de cada sesión. Tus observaciones te ayudarán a elegir cómo seguir practicando.",
+      "scope": "active trainer array only"
+    },
+    {
+      "file": "labs/breathing/src/lib/breath-data.ts",
+      "count": 1,
+      "before": "Cuando domines la técnica y la toleres bien, quedará disponible para integración según tu evolución y el plan asignado por SPM, no como obligación diaria.",
+      "after": "Cuando reconozcas el ritmo y lo toleres con comodidad, utiliza la respiración en los momentos indicados por SPM y en las pausas que elijas durante tu vida íntima."
+    },
+    {
+      "file": "premium-v2/breathing-lab/assets/index-jG_XMQk8.js",
+      "count": 1,
+      "before": "Cuando domines la técnica y la toleres bien, quedará disponible para integración según tu evolución y el plan asignado por SPM, no como obligación diaria.",
+      "after": "Cuando reconozcas el ritmo y lo toleres con comodidad, utiliza la respiración en los momentos indicados por SPM y en las pausas que elijas durante tu vida íntima.",
+      "scope": "active trainer array only"
+    },
+    {
+      "file": "premium-v2/breathing-lab/assets/index-jG_XMQk8.js",
+      "count": 2,
+      "before": "Respira bajo y lento",
+      "after": "Respira con comodidad"
+    },
+    {
+      "file": "labs/breathing/src/components/BreathingLab.tsx",
+      "count": 1,
+      "before": "Respira bajo y lento",
+      "after": "Respira con comodidad"
+    },
+    {
+      "file": "premium-v2/breathing-lab/assets/index-jG_XMQk8.js",
+      "count": 2,
+      "before": "Abdomen, no pecho. Exhalación larga.",
+      "after": "Permite el movimiento del abdomen y las costillas. Al espirar, evita forzar el aire."
+    },
+    {
+      "file": "labs/breathing/src/components/BreathingLab.tsx",
+      "count": 1,
+      "before": "Abdomen, no pecho. Exhalación larga.",
+      "after": "Permite el movimiento del abdomen y las costillas. Al espirar, evita forzar el aire."
+    },
+    {
+      "file": "premium-v2/breathing-lab/assets/index-jG_XMQk8.js",
+      "count": 1,
+      "before": "Es lo más habitual con tensión. En las siguientes pantallas llevarás el movimiento hacia el abdomen.",
+      "after": "Observa el movimiento del pecho. En las siguientes pantallas reconocerás cómo participan el diafragma, el abdomen y las costillas inferiores."
+    },
+    {
+      "file": "labs/breathing/src/components/BreathingLab.tsx",
+      "count": 1,
+      "before": "Es lo más habitual con tensión. En las siguientes pantallas llevarás el movimiento hacia el abdomen.",
+      "after": "Observa el movimiento del pecho. En las siguientes pantallas reconocerás cómo participan el diafragma, el abdomen y las costillas inferiores."
+    },
+    {
+      "file": "premium-v2/breathing-lab/assets/index-jG_XMQk8.js",
+      "count": 1,
+      "before": "Buen punto de partida. El objetivo es que el abdomen guíe y el pecho acompañe casi quieto.",
+      "after": "Buen punto de partida. Observa cómo se coordinan el abdomen y las costillas mientras mantienes los hombros relajados."
+    },
+    {
+      "file": "labs/breathing/src/components/BreathingLab.tsx",
+      "count": 1,
+      "before": "Buen punto de partida. El objetivo es que el abdomen guíe y el pecho acompañe casi quieto.",
+      "after": "Buen punto de partida. Observa cómo se coordinan el abdomen y las costillas mientras mantienes los hombros relajados."
+    }
+  ],
+  "notes": "Se actualiza el array activo de 18 guiones en la fuente y en el artefacto distribuido, sin modificar el manifiesto histórico de grabaciones, pistas originales, video, tiempos o reglas de práctica. La regeneración completa de Vite y la revisión auditiva en dispositivos requieren comprobación separada. No se acredita compilación reproducible por esta sustitución textual."
+}

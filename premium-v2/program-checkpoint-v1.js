@@ -20,7 +20,7 @@ function closingMarkup(full=false){
  return '<section class="spm-program-closing" data-program-closing><span class="spm-program-closing-label">SPM · APRENDIZAJE PARA TU VIDA DIARIA</span><h4>'+closingTitle+'</h4><p>'+esc(closingParagraphs[0])+'</p>'+player+(full?closingParagraphs.slice(1).map(p=>'<p>'+esc(p)+'</p>').join(''):'<div class="spm-program-closing-action"><h5>Tu siguiente paso</h5><p>'+esc(closingParagraphs[2])+'</p></div><p class="spm-program-closing-support">Si las dificultades persisten o te generan malestar, busca una valoración profesional. Necesitar apoyo no significa que hayas fallado.</p>'+(!player?'<details><summary>Leer mensaje completo</summary>'+closingParagraphs.filter((_,i)=>![0,2].includes(i)).map(p=>'<p>'+esc(p)+'</p>').join('')+'</details>':''))+'</section>';
 }
 
-const narrations={"1": "Vamos a conocer tu punto de partida. Este registro te permitirá observar tu bienestar sexual a lo largo del programa. Piensa en cómo te has sentido durante los últimos siete días y responde cada aspecto con esta escala: cero, ausencia; uno, bajo; dos, aceptable; tres, satisfactorio; cuatro, sin dificultades. Si no has podido observar algo o no aplica a tu experiencia, elige «No evaluable o no aplica». Esa opción es distinta de cero. Responde a partir de lo que ya has vivido. Si quieres, añade una nota sobre lo que te gustaría trabajar. Al terminar, pulsa «Guardar mi punto de partida».", "14": "Este seguimiento te ayuda a revisar cómo te sientes ahora e identificar qué prácticas te resultan útiles. Piensa en los últimos siete días y elige una respuesta en cada aspecto: cero, ausencia; uno, bajo; dos, aceptable; tres, satisfactorio; cuatro, sin dificultades. Si no has podido observar algo o no aplica a tu experiencia, elige «No evaluable o no aplica». Esa opción es distinta de cero. Responde a partir de lo que ya has vivido. Puedes añadir una nota sobre lo que te ha servido o te gustaría seguir trabajando. Al terminar, pulsa «Guardar mi seguimiento».", "28": "Llegaste a la jornada veintiocho. Es momento de revisar cómo te sientes y elegir qué prácticas quieres conservar en tu vida diaria. Piensa en los últimos siete días y responde cada aspecto: cero, ausencia; uno, bajo; dos, aceptable; tres, satisfactorio; cuatro, sin dificultades. Si no has podido observar algo o no aplica a tu experiencia, elige «No evaluable o no aplica». Esa opción es distinta de cero. Responde con lo que ya has vivido. Si quieres, anota una práctica que te haya resultado útil y un momento para continuarla. Al terminar, pulsa «Guardar mi evaluación». Tu informe reunirá las respuestas disponibles para revisar tu bienestar sexual y decidir qué deseas seguir trabajando."};
+const narrations={"1": "Esta valoración inicial es voluntaria. Puedes responder ahora o volver a Hoy sin completarla. Este registro te permitirá observar tu bienestar sexual a lo largo del programa. Piensa en cómo te has sentido durante los últimos siete días y responde cada aspecto con esta escala: cero, ausencia; uno, bajo; dos, aceptable; tres, satisfactorio; cuatro, sin dificultades. Si no has podido observar algo o no aplica a tu experiencia, elige «No evaluable o no aplica». Esa opción es distinta de cero. Responde a partir de lo que ya has vivido. Si quieres, añade una nota sobre lo que te gustaría trabajar. Al terminar, pulsa «Guardar mi punto de partida».", "14": "El seguimiento del día catorce es voluntario. Puedes responder ahora o volver a Hoy sin completarlo. Revisa cómo te sientes y qué fue útil, qué no o qué todavía no puedes valorar. Piensa en los últimos siete días y elige una respuesta en cada aspecto: cero, ausencia; uno, bajo; dos, aceptable; tres, satisfactorio; cuatro, sin dificultades. Si no has podido observar algo o no aplica a tu experiencia, elige «No evaluable o no aplica». Esa opción es distinta de cero. Responde a partir de lo que ya has vivido. Puedes añadir una nota sobre lo que te ha servido o te gustaría seguir trabajando. Al terminar, pulsa «Guardar mi seguimiento».", "28": "La evaluación de la jornada veintiocho es voluntaria. Tu informe está disponible con los registros existentes. Si decides añadir esta valoración, revisa cómo te sientes y qué prácticas quieres conservar en tu vida diaria. Piensa en los últimos siete días y responde cada aspecto: cero, ausencia; uno, bajo; dos, aceptable; tres, satisfactorio; cuatro, sin dificultades. Si no has podido observar algo o no aplica a tu experiencia, elige «No evaluable o no aplica». Esa opción es distinta de cero. Responde con lo que ya has vivido. Si quieres, anota una práctica que te haya resultado útil y un momento para continuarla. Al terminar, pulsa «Guardar mi evaluación». Tu informe reunirá las respuestas disponibles para revisar tu bienestar sexual y decidir qué deseas seguir trabajando."};
 function scaleMax(data){return data?.checkpointVersion===2?4:data?.checkpointVersion===1?10:null;}
 function valid(data){
  const max=scaleMax(data);
@@ -83,6 +83,36 @@ async function open(activity,edit=false){
  try{rows=await readRows(captured,day);if(!current()||!host.contains(loading))return;}
  catch{if(current()&&host.contains(loading))host.innerHTML='<p role="status">No pudimos cargar tus seguimientos. Vuelve a abrir esta actividad para reintentar; no se han cambiado tus datos.</p>';return;}
  const prior=valid(rows[milestone])?rows[milestone]:null;
+ if(milestone===1){
+  if(prior?.answers?.scores&&!edit){showReport(rows,day,captured);return;}
+  const baseline=window.SPM_CONFIDENCE_BASELINE;
+  if(!baseline){host.textContent='No se pudo cargar la pantalla de inicio. Vuelve a abrir la actividad para reintentar.';return;}
+  host.replaceChildren();
+  baseline.open({
+   host,prior:prior||{},
+   exit:()=>{if(current())window.SPM_DAILY_PRACTICE.open();},
+   save:async ({answers})=>{
+    if(!current()||!host.querySelector('dialog.conf-baseline[open]'))throw Error('checkpoint-stale');
+    const scores=answers.scores;
+    const record={checkpointVersion:2,scaleMax:4,milestone,submittedDay:day,answers,
+     metrics:Object.fromEntries(metrics.map(([key])=>[key,scores[key]??null])),
+     reflection:prior?.reflection||'',continuity:prior?.continuity||'',at:new Date().toISOString()};
+    // Keep the original seven-item check-in separate from the four touch responses.
+    if(prior?.previousBaseline)record.previousBaseline=prior.previousBaseline;
+    else if(prior?.checkpointVersion===2&&!prior.answers?.scores){
+     const {checkpointVersion,scaleMax,metrics,reflection,continuity,at}=prior;
+     record.previousBaseline={checkpointVersion,scaleMax,metrics,reflection,continuity,at};
+    }
+    const legacy=legacySnapshot(prior);if(legacy)record.legacyCheckpoint=legacy;
+    if(!valid(record))throw Error('checkpoint-invalid');
+    await window.SPM_DAILY_PRACTICE.saveActivity(activity.id,record,captured,day);
+    if(token!==requestId||scope(ctx())!==captured||Number(ctx()?.day)!==day||activeAtOpen&&window.SPM_DAILY_PRACTICE?.active?.()!==activeAtOpen)return;
+    rows[1]=record;cachedScope=captured;cachedRows=rows;
+    window.SPM_DAILY_PRACTICE.open({focus:false});showReport(rows,day,captured);
+   }
+  });
+  return;
+ }
  if((prior||day===28)&&!edit){showReport(rows,day,captured);return;}
  const oldScale=prior?.checkpointVersion===1;
  const options=(k)=>'<option value="">Selecciona</option><option value="na" '+(prior?.metrics[k]===null?'selected':'')+'>No evaluable / no aplica</option>'+scaleLabels.map((label,i)=>'<option value="'+i+'" '+(!oldScale&&prior?.metrics[k]===i?'selected':'')+'>'+i+' · '+esc(label)+'</option>').join('');
@@ -102,7 +132,7 @@ async function open(activity,edit=false){
   saving=true;const button=form.querySelector('button[type=submit]'),cancel=form.querySelector('[data-checkpoint-cancel]');button.disabled=true;cancel.disabled=true;stopAudio();
   try{
    await window.SPM_DAILY_PRACTICE.saveActivity(activity.id,record,captured,day);
-   if(scope(ctx())!==captured||Number(ctx()?.day)!==day||activeAtOpen&&window.SPM_DAILY_PRACTICE?.active?.()!==activeAtOpen)return;
+   if(token!==requestId||scope(ctx())!==captured||Number(ctx()?.day)!==day||activeAtOpen&&window.SPM_DAILY_PRACTICE?.active?.()!==activeAtOpen)return;
    rows[milestone]=record;cachedScope=captured;cachedRows=rows;
    window.SPM_DAILY_PRACTICE.open({focus:false});showReport(rows,day,captured);
   }catch{

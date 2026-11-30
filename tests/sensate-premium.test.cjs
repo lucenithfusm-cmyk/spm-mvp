@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const {JSDOM}=require('../labs/sensate/node_modules/jsdom');
+const {JSDOM}=require('../scripts/qa/node_modules/jsdom');
 const root=path.resolve(__dirname,'..');
 const ui=fs.readFileSync(path.join(root,'premium-v2/sensate-premium-v1.js'),'utf8');
 const pause=()=>new Promise(resolve=>setTimeout(resolve,35));
@@ -27,6 +27,7 @@ function harness({day=8,practiceId='sf-focus-1',profile='erection',restriction='
  w.clearInterval=id=>{clock.delete(id)};
  w.speechSynthesis={cancel(){},getVoices(){return []},speak(utter){spoken.push(utter.text);active=utter}};
  w.SpeechSynthesisUtterance=function(text){this.text=text};
+ w.eval(require('./helpers/device-voice-fixture.cjs').read('premium-v2/device-voice-v1.js'));
  w.eval(ui);
  const page=w.document.querySelector('#sensatePremium');
  const byAct=(act)=>page.querySelector('[data-act="'+act+'"]');
@@ -35,7 +36,7 @@ function harness({day=8,practiceId='sf-focus-1',profile='erection',restriction='
  function tick(n){for(let i=0;i<n;i++)for(const [id,obj] of [...clock]){if(clock.has(id))obj.cb()}}
  function branch(value){const b=page.querySelector('[data-act="branch"][data-value="'+value+'"]');assert.ok(b,'missing mode '+value);b.click();}
  function advanceToPractice(value='individual'){click('next');branch(value);click('next');}
- return {w,page,cfg,host,records,writes,calls,closeArgs,spoken,click,choose,tick,branch,advanceToPractice,utter(){return active},finishAudio(){const a=active;a?.onend?.()},close(){w.close()}};
+ return {w,page,cfg,host,records,writes,calls,closeArgs,spoken,click,choose,tick,branch,advanceToPractice,utter(){return active},finishAudio(){for(let n=0;n<30&&w.SPM_VOICE.speaking;n++)active?.onend?.()},close(){w.close()}};
 }
 
 test('original Focus curriculum, transversal days and approved medical scene assets remain intact',()=>{
@@ -77,7 +78,7 @@ test('intro has one playable voice control, the five-screen layout starts at 1/5
   assert.match(h.page.textContent,/1 \/ 5/);
   assert.equal(h.page.querySelectorAll('[data-act=audio]').length,1);
   assert.equal(h.page.querySelectorAll('.voice-hotspot').length,0);
-  h.click('audio');assert.match(h.spoken[0],/Focalización sensorial no es una prueba de desempeño/);
+  h.click('audio');assert.match(h.spoken[0],/temperatura de la piel, la presión y el ritmo de las caricias/);
   h.click('next');assert.match(h.page.textContent,/2 \/ 5/);
   assert.equal(h.page.querySelectorAll('.mode-photo').length,2);
   assert.equal(h.page.querySelectorAll('[data-field=consent]').length,0);
