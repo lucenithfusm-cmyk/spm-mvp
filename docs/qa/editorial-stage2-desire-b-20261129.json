@@ -1,0 +1,61 @@
+{
+  "base": "a79cec3288555bab0d54b30433b6548450957df9",
+  "changes": [
+    {
+      "file": "premium-v2/desire-week3-v1/narration.js",
+      "count": 1,
+      "before": "Elige un contacto que te resulte agradable, como una caricia en manos, brazos o espalda. Si lo compartes, acuerden primero qué contacto quieren.",
+      "after": "A solas, elige un contacto agradable y reconoce el ritmo que prefieres. En pareja, acuerden si desean comenzar con besos, caricias en la espalda o contacto piel a piel."
+    },
+    {
+      "file": "premium-v2/desire-week3-v1/narration.js",
+      "count": 1,
+      "before": "Por ejemplo: me gusta que me beses y prefiero que me preguntes antes de cambiar el contacto.",
+      "after": "Por ejemplo: me gustan los besos pausados y prefiero que me preguntes antes de cambiar el tipo de contacto."
+    },
+    {
+      "file": "premium-v2/desire-week3-v1/narration.js",
+      "count": 1,
+      "before": "Elige un paso para escuchar la guía. Puedes pausar, volver al contacto conocido o terminar. La práctica se centra en sensaciones, sin buscar una erección ni un orgasmo.",
+      "after": "Toca cada paso para escuchar su indicación. Comienza con el contacto que ya conoces y, según la modalidad permitida, decide si deseas ampliarlo. Presta atención a la sensibilidad, al ritmo y a tu comodidad; puedes regresar al contacto anterior o terminar."
+    },
+    {
+      "file": "premium-v2/desire-week3-v1/screens.json",
+      "count": 2,
+      "before": "Elige un contacto que te resulte agradable, como una caricia en manos, brazos o espalda. Si lo compartes, acuerden primero qué contacto quieren.",
+      "after": "A solas, elige un contacto agradable y reconoce el ritmo que prefieres. En pareja, acuerden si desean comenzar con besos, caricias en la espalda o contacto piel a piel."
+    },
+    {
+      "file": "premium-v2/desire-week3-v1/screens.js",
+      "count": 2,
+      "before": "Elige un contacto que te resulte agradable, como una caricia en manos, brazos o espalda. Si lo compartes, acuerden primero qué contacto quieren.",
+      "after": "A solas, elige un contacto agradable y reconoce el ritmo que prefieres. En pareja, acuerden si desean comenzar con besos, caricias en la espalda o contacto piel a piel."
+    },
+    {
+      "file": "premium-v2/desire-week4-v1/screens.json",
+      "count": 4,
+      "before": "Imagina una situación concreta en la que usarías la nueva frase. Piensa qué harías distinto, como ir más despacio o expresar una preferencia.",
+      "after": "Imagina una situación íntima concreta. A solas, podrías darte tiempo para reconocer qué estímulo te apetece. En pareja, podrías expresar que prefieres comenzar con besos o caricias y decidir juntos si desean continuar."
+    },
+    {
+      "file": "premium-v2/desire-week4-v1/screens.json",
+      "count": 6,
+      "before": "Observa cómo te sientes, sin exigirte una respuesta determinada.",
+      "after": "Observa qué condiciones, estímulos o formas de contacto favorecen tu comodidad y tu interés. Conserva aquello que quieras volver a practicar."
+    },
+    {
+      "file": "premium-v2/desire-week4-v1/screens.js",
+      "count": 4,
+      "before": "Imagina una situación concreta en la que usarías la nueva frase. Piensa qué harías distinto, como ir más despacio o expresar una preferencia.",
+      "after": "Imagina una situación íntima concreta. A solas, podrías darte tiempo para reconocer qué estímulo te apetece. En pareja, podrías expresar que prefieres comenzar con besos o caricias y decidir juntos si desean continuar."
+    },
+    {
+      "file": "premium-v2/desire-week4-v1/screens.js",
+      "count": 6,
+      "before": "Observa cómo te sientes, sin exigirte una respuesta determinada.",
+      "after": "Observa qué condiciones, estímulos o formas de contacto favorecen tu comodidad y tu interés. Conserva aquello que quieras volver a practicar."
+    }
+  ],
+  "unmatched": [],
+  "notes": "Textos de Deseo semanas 3–4, con equivalencia comprobada entre metadatos JS y JSON. No se alteran las fases clínicas, los datos ni los recursos multimedia."
+}

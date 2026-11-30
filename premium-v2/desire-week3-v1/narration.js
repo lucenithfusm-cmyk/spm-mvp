@@ -60,7 +60,7 @@
    'audio-guide':'Puedes valorar tu comodidad con un número. Por separado, responde Sí, No o N/A a La fase I me resultó cómoda. Confirma la actividad sólo si la realizaste.'
   },
   d17_01:{
-   'audio-guide':'Elige un contacto que te resulte agradable, como una caricia en manos, brazos o espalda. Si lo compartes, acuerden primero qué contacto quieren.'
+   'audio-guide':'A solas, elige un contacto agradable y reconoce el ritmo que prefieres. En pareja, acuerden si desean comenzar con besos, caricias en la espalda o contacto piel a piel.'
   },
   d17_02:{
    'audio-guide':'Prueba una variación pequeña y observa qué cambia en la sensación. Los botones te permiten escuchar una propuesta; tú decides cómo explorarla.',
@@ -83,7 +83,7 @@
    'communication_route-partner':'Comparte tus preferencias y escucha las de tu pareja; sólo acuerden algo que ambos quieran.'
   },
   d18_02:{
-   'audio-guide':'Completa dos frases: a mí me gusta y hoy prefiero evitar. Por ejemplo: me gusta que me beses y prefiero que me preguntes antes de cambiar el contacto. Escribe tus propias preferencias.'
+   'audio-guide':'Completa dos frases: a mí me gusta y hoy prefiero evitar. Por ejemplo: me gustan los besos pausados y prefiero que me preguntes antes de cambiar el tipo de contacto. Escribe tus propias preferencias.'
   },
   d18_03:{
    'audio-guide':'Pregunta qué prefiere la otra persona y escucha su respuesta. Anota lo que quieran recordar. Pueden acordar algo que ambos deseen o quedarse sólo en la conversación; cualquiera puede pedir parar.'
@@ -103,7 +103,7 @@
    'variant-partner':'Acuerden qué zona quieren explorar antes de ampliar. Cualquiera puede pedir volver al contacto anterior o parar.'
   },
   d19_03:{
-   'audio-guide':'Elige un paso para escuchar la guía. Puedes pausar, volver al contacto conocido o terminar. La práctica se centra en sensaciones, sin buscar una erección ni un orgasmo.',
+   'audio-guide':'Toca cada paso para escuchar su indicación. Comienza con el contacto que ya conoces y, según la modalidad permitida, decide si deseas ampliarlo. Presta atención a la sensibilidad, al ritmo y a tu comodidad; puedes regresar al contacto anterior o terminar.',
    'sensate2_phases-sensate2_phases_1':'Empieza con el contacto no genital que ya conoces y observa cómo se siente hoy.',
    'sensate2_phases-sensate2_phases_2':'Si te apetece, elige otra zona de las permitidas en tu mapa de esta fase. Empieza con contacto piel con piel y nota si la presión te resulta cómoda. Si estás con tu pareja, acuerden el cambio antes de hacerlo.',
    'sensate2_phases-sensate2_phases_3':'Haz una pausa y nota cómo estás. Puedes regresar a la zona anterior o mantener una opción más sencilla.',
