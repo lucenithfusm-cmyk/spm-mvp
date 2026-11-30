@@ -6,9 +6,9 @@
 if(window.SPM_ED_DAY7_TOUCH)return;
 const IMAGES=[1,2,3].map(n=>'/premium-v2/assets/erection-day7/spm-de-day7-screen-0'+n+'.jpg');
 const GUIDES=[
- 'Revisa tu experiencia de esta semana sin exigirte una erección determinada. Selecciona solo los cambios que reconozcas: comprender tus contextos, soltar tensión, identificar lo que te ayuda o usar estímulos que te resulten agradables. Si todavía no identificas cambios, puedes elegir Aún estoy empezando. No necesitas confirmar una mejora ni compararte con otra persona.',
+ 'Revisa qué habilidades has practicado esta semana: reconocer los contextos de tu erección, reducir tensión y dirigir tu atención hacia los estímulos que disfrutas. Selecciona solo los cambios que reconozcas: comprender tus contextos, soltar tensión, identificar lo que te ayuda o usar estímulos que te resulten agradables. Si todavía no identificas cambios, puedes elegir Aún estoy empezando. Registra lo que reconoces de tu propia experiencia y utiliza esa información para elegir tu siguiente paso.',
  'Ahora fortalece tu confianza. Elige una sola idea que te gustaría tener presente en tus próximas experiencias. No necesitas perfección para responder. Puedes volver al estímulo con calma, reconocer que tu respuesta puede entrenarse, preparar mejores condiciones o recordar que la presión no ayuda. Selecciona lo que más te sirva hoy.',
- 'Para finalizar, define tu siguiente paso. Elige una acción concreta: repetir un contexto favorable, dedicar más tiempo a la estimulación, buscar un momento con menos estrés, mantener un estímulo útil o seguir observando tu patrón. No necesitas medir la firmeza hoy. Guarda tu elección y continúa con las otras actividades que tengas en tu ruta.'
+ 'Para finalizar, define tu siguiente paso. Elige una acción concreta: repetir un contexto favorable, dedicar más tiempo a la estimulación, buscar un momento con menos estrés, mantener un estímulo útil o seguir observando tu patrón. La tarea de hoy es elegir una acción que puedas aplicar en un próximo encuentro o una práctica individual. Guarda tu elección y continúa con las otras actividades que tengas en tu ruta.'
 ];
 const ADVANCES=[
  ['contextos','Reconozco mejor mis contextos'],
