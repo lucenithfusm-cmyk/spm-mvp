@@ -26,7 +26,7 @@ const STEPS=[
 const GUIDE={
  1:'Hoy vas a reconocer dónde sientes tensión cuando te preocupa tu respuesta eréctil. Puedes notar tensión en la mandíbula, los hombros o el abdomen. Selecciona la zona que más reconoces. Si no identificas tensión, también está bien: elige esa opción. No intentes provocar ni comprobar una erección.',
  2:'Ahora suelta sin hacer fuerza. Acomódate con apoyo. Afloja la zona que elegiste; deja que el peso descanse. Al exhalar, suelta sin empujar. No hace falta sostener la respiración. Puedes usar el cronómetro de un minuto si te ayuda, pero es opcional. Si aparece dolor, mareo o malestar, detente.',
- 3:'Vuelve a una sensación sencilla. Puedes sentir el contacto de tus manos, notar el apoyo de tu cuerpo o escuchar un sonido del ambiente. Si no logras identificar un ancla, también puedes registrarlo. Lo importante no es medir la firmeza, sino practicar el regreso a una sensación cómoda.'
+ 3:'Vuelve a una sensación sencilla. Puedes sentir el contacto de tus manos, notar el apoyo de tu cuerpo o escuchar un sonido del ambiente. Si no logras identificar un ancla, también puedes registrarlo. Cada vez que vuelves a esa sensación entrenas la capacidad de dirigir tu atención durante una experiencia íntima.'
 };
 const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const rect=(x1,y1,x2,y2)=>`left:${(x1/864*100).toFixed(3)}%;top:${(y1/1536*100).toFixed(3)}%;width:${((x2-x1)/864*100).toFixed(3)}%;height:${((y2-y1)/1536*100).toFixed(3)}%`;
