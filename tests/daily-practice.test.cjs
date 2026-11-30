@@ -16,6 +16,8 @@ function harness(primary='erection',day=12,initialRecords={}){
  w.SPM_ERECTION_PRACTICE={stop(){},pause(){},supports:()=>false,valid:(record,day)=>record?.day===day&&record?.erectionPracticeVersion===1&&record?.ehsEvaluable===true};
  w.SPM_EJACULATORY_CONTROL={schedule:w.eval('('+read('ejaculatory-control.js').match(/const SCHEDULE=(\{[^;]+\});/)[1]+')'),open:(...args)=>opens.push(['ejaculation',...args])};
  for(const lab of ['DESIRE','SENSATE','BREATHING'])w['SPM_'+lab+'_LAB']={open:async o=>{opens.push([lab,o]);return true;}};
+ // Mock the approved renderers, not the legacy Desire Lab, in this daily orchestration fixture.
+ for(const name of ['DAY1','DAY2','DAY3','WEEK1','WEEK2','WEEK3','WEEK4'])w['SPM_DESIRE_'+name+'_BRIDGE']={eligible:(context,o)=>o?.origin==='dailyPlan'&&o?.activity?.kind==='desire',open:async o=>{opens.push(['DESIRE',o]);return true}};
  w.SPM_PELVIC_LAB={openScheduled:async o=>opens.push(['PELVIC',o]),close:async()=>true,validState:s=>!!s&&typeof s==='object'&&!Array.isArray(s)};
   w.SPM_PELVIC_RECORDS={read:async()=>({})};
  w.SPM_PELVIC_GUIDANCE={definition:intent=>({script:intent==='scheduled'?'Comprueba tu preparación para las contracciones.':'Reconoce, respira y suelta a tu ritmo.',audioSrc:`/test-pelvic-${intent}.mp3`}),firstPractice:()=>({script:'Respira a tu ritmo.',audioSrc:'/test-first-practice.mp3'})};
