@@ -16,3 +16,15 @@ Se transfirieron los bytes originales de los 12 archivos animados mediante la AP
 | spm-pf-day26-breathe.gif | 370468 | 19a0757ee4dda8ffd904d84a6379b14553bb8d27 |
 | spm-pf-day26-tension.gif | 357168 | d00db9da3a5410ff4cf06f2a520c7e3123035c67 |
 | spm-pf-day26-explore.gif | 245283 | 33a9361d86bab94cf02828534f7c4acfa59732ca |
+
+## Reemplazo visual aprobado del día 26 (versión realista)
+
+Se sustituyen exclusivamente los cinco GIF del día 26 por los nuevos originales del usuario. Cada archivo tiene seis fotogramas y conserva sus bytes; se mantienen las rutas lógicas, las siete imágenes restantes, narraciones, respuestas, controles y restricciones clínicas. Se actualiza el texto alternativo y la versión de caché. Los hashes anteriores de esos cinco archivos son históricos; los vigentes son los siguientes.
+
+| Archivo | Bytes | SHA Git vigente |
+|---|---:|---|
+| spm-pf-day26-main.gif | 653793 | 8a9234fba199a851685667cbec3f7b98455dde09 |
+| spm-pf-day26-support.gif | 656004 | 893e1b0aef16c1baffc83c54e4129708d3ddd74d |
+| spm-pf-day26-breathe.gif | 684847 | f64385338a8bb5ffc3afe733c98e214079d232e1 |
+| spm-pf-day26-tension.gif | 789296 | 76abf90ef9fbcb43bc48ae2f69221458813ea2c7 |
+| spm-pf-day26-explore.gif | 684317 | b367b939f21961c72ea156222a9fc83faeb178dd |
