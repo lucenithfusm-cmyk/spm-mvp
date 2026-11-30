@@ -1,0 +1,182 @@
+{
+  "baseCommit": "7a437a085a2dc3275e1637e269cad77c1d5e5bee",
+  "changes": [
+    {
+      "file": "premium-v2/ejaculatory-combined-v1.js",
+      "count": 1,
+      "before": "Cuando una técnica incorpora más dificultad, puedes sentir que sigues en el mismo punto. La repetición ayuda a consolidar habilidades, pero el avance no es lineal ni está garantizado.",
+      "after": "Cada práctica te permite reconocer mejor tu nivel de excitación y desarrollar las habilidades necesarias para regular tu respuesta sexual. La constancia favorece la consolidación de este aprendizaje."
+    },
+    {
+      "file": "premium-v2/ejaculatory-combined-v1.js",
+      "count": 1,
+      "before": "Al aumentar la dificultad es normal que el ejercicio se sienta menos fácil. Esto no significa necesariamente que hayas perdido lo aprendido. Lo importante es consolidar la percepción, la coordinación y tu capacidad de regularte sin forzar resultados.",
+      "after": "Cada práctica te permite reconocer mejor tu nivel de excitación y desarrollar las habilidades necesarias para regular tu respuesta sexual. La constancia favorece la consolidación de este aprendizaje."
+    },
+    {
+      "file": "premium-v2/ejaculatory-combined-v1.js",
+      "count": 1,
+      "before": "Una técnica más exigente puede sentirse igual o más difícil aunque se estén entrenando habilidades nuevas. En la cuarta semana volverás a practicar Stop–Start, Stop–Squeeze y la técnica combinada para comparar experiencias sin asumir una mejoría automática.",
+      "after": "Al revisar esta experiencia, identifica qué señal de excitación reconociste y cómo te resultó coordinar la pausa y la relajación del piso pélvico. En la cuarta semana compararás tus experiencias con Stop–Start, Stop–Squeeze y la técnica combinada."
+    },
+    {
+      "file": "premium-v2/ejaculatory-squeeze-v1.js",
+      "count": 1,
+      "before": "Repetir la secuencia permite entrenar ese reconocimiento y recuperar el control gradualmente, sin exigirte resultados inmediatos.",
+      "after": "Con cada práctica entrenas el reconocimiento de las señales previas a la eyaculación, la pausa de la estimulación y la recuperación de una sensación de control. La constancia favorece el aprendizaje de esta secuencia."
+    },
+    {
+      "file": "premium-v2/ejaculatory-startstop-v2.js",
+      "count": 1,
+      "before": "Primero, comienza la autoestimulación de forma gradual y reconoce las señales que aparecen.",
+      "after": "Primero, inicia la autoestimulación o masturbación de forma gradual y observa cómo aumenta tu excitación y cómo cambia la sensación en el pene y la región pélvica."
+    },
+    {
+      "file": "premium-v2/ejaculatory-startstop-v2.js",
+      "count": 1,
+      "before": "Busca percepción y control, no perfección.",
+      "after": "Tu registro te ayuda a reconocer cuándo hiciste la pausa y qué estrategia te permitió regular la excitación."
+    },
+    {
+      "file": "premium-v2/pelvic-guidance-v1.js",
+      "count": 1,
+      "before": "El Pelvic Floor Lab semanal te acompaña por separado con conciencia, relajación y coordinación.",
+      "after": "Pelvic Floor Lab te acompaña por separado con sesiones de conciencia, relajación y coordinación."
+    },
+    {
+      "file": "premium-v2/pelvic-guidance-v1.js",
+      "count": 1,
+      "before": "No necesitas comprobar una erección ni sentir un cambio inmediato.",
+      "after": "Durante esta práctica, dirige tu atención al paso del aire y al apoyo de tu cuerpo. Reconoce qué zona puedes dejar en reposo."
+    },
+    {
+      "file": "premium-v2/pelvic-floor-lab/session-content-20261129.js",
+      "count": 1,
+      "before": {
+        "id": "welcome",
+        "title": "Empieza por sentir y soltar",
+        "trainer": "Siéntate con apoyo y deja descansar los muslos y los glúteos. Observa la base de la pelvis en la imagen. Vamos a aprender a percibir esa región sin contraer.",
+        "visual": "anatomy",
+        "action": "intro",
+        "sourceId": "welcome"
+      },
+      "after": {
+        "id": "welcome",
+        "title": "Empieza por sentir y soltar",
+        "trainer": "Siéntate como muestra la imagen, con la espalda apoyada en el respaldo y los pies en el suelo. Deja descansar los muslos y los glúteos sobre el asiento, relaja los hombros y deja el abdomen suelto. Respira con naturalidad. Observa la zona pélvica señalada y permite que permanezca en reposo, sin contraer ni empujar. Esta primera práctica te ayuda a reconocer el piso pélvico desde una postura cómoda. Pulsa Siguiente para explorar el mapa anatómico.",
+        "visual": "approved-welcome",
+        "action": "intro",
+        "sourceId": "welcome",
+        "visualAlt": "Secuencia de postura sentada con apoyo del respaldo, muslos y glúteos en reposo, hombros relajados, abdomen suelto y piso pélvico sin contraer."
+      }
+    },
+    {
+      "file": "premium-v2/pelvic-floor-lab/session-content-20261129.js",
+      "count": 1,
+      "before": {
+        "id": "technique",
+        "title": "Prepara una posición cómoda",
+        "trainer": "Selecciona la postura que prefieras. Sentado, apoya la espalda y los pies; recostado, apoya la cabeza, la espalda y las piernas. Deja sueltos la mandíbula, los muslos y los glúteos.",
+        "visual": "approved-prepare",
+        "action": "posture",
+        "sourceId": "technique",
+        "visualAlt": "Prepárate: mandíbula relajada, hombros sin tensión y abdomen suelto."
+      },
+      "after": {
+        "id": "technique",
+        "title": "Prepara una posición cómoda",
+        "trainer": "Observa las tres zonas de la imagen: deja la mandíbula relajada, los hombros sin tensión y el abdomen suelto. Selecciona Sentado si apoyas la espalda y ambos pies, o Recostado si prefieres apoyar la cabeza, la espalda y las piernas. Deja descansar los muslos y los glúteos. Pulsa Siguiente para percibir, respirar y soltar.",
+        "visual": "approved-prepare",
+        "action": "posture",
+        "sourceId": "technique",
+        "visualAlt": "Prepárate: mandíbula relajada, hombros sin tensión y abdomen suelto."
+      }
+    },
+    {
+      "file": "premium-v2/pelvic-floor-lab/session-content-20261129.js",
+      "count": 1,
+      "before": {
+        "id": "guided",
+        "title": "Sigue la guía a tu ritmo",
+        "trainer": "Usa los tres botones en orden: percibe el apoyo, respira normalmente y suelta el esfuerzo que notes. Puedes detener o repetir la guía cuando lo necesites.",
+        "visual": "anatomy",
+        "action": "guide",
+        "sourceId": "guided"
+      },
+      "after": {
+        "id": "guided",
+        "title": "Sigue la guía a tu ritmo",
+        "trainer": "Pulsa Iniciar o reanudar cuando estés cómodo. Usa los botones Percibe, Respira y Suelta: primero nota el apoyo del cuerpo, luego acompaña el aire y finalmente permite el reposo de la región perineal. Elige Terminé la práctica cuando hayas explorado la secuencia. Si aparece malestar, pulsa Detener por malestar.",
+        "visual": "anatomy",
+        "action": "guide",
+        "sourceId": "guided"
+      }
+    },
+    {
+      "file": "premium-v2/pelvic-floor-lab/session-content-20261129.js",
+      "count": 1,
+      "before": {
+        "id": "coordination",
+        "title": "Acompaña tu respiración",
+        "trainer": "Al inspirar, permite que las costillas inferiores y el abdomen se expandan suavemente; el piso pélvico puede alargarse. Al espirar, deja que vuelvan hacia el reposo sin apretar. Utiliza los botones para seguir cada indicación.",
+        "visual": "animation",
+        "action": "coordination",
+        "sourceId": "coordination"
+      },
+      "after": {
+        "id": "coordination",
+        "title": "Acompaña tu respiración",
+        "trainer": "Pulsa Inhala suave: deja que las costillas inferiores y el abdomen se expandan, mientras el piso pélvico acompaña el movimiento. Después pulsa Exhala sin apretar: permite que el aire salga y que la musculatura vuelva hacia el reposo. Sigue tu ritmo natural, sin retener el aire ni empujar. Pulsa Siguiente cuando estés listo.",
+        "visual": "animation",
+        "action": "coordination",
+        "sourceId": "coordination"
+      }
+    },
+    {
+      "file": "premium-v2/pelvic-floor-lab/session-v3.js",
+      "count": 1,
+      "before": "'approved-prepare':'assets/spm-pf-prepare.gif'",
+      "after": "'approved-welcome':'assets/spm-pf-welcome.gif?v=20261129-editorial2','approved-prepare':'assets/spm-pf-prepare.gif'"
+    },
+    {
+      "file": "premium-v2/pelvic-floor-lab/session-v3.html",
+      "count": 3,
+      "before": "20261129-day26-realistic2",
+      "after": "20261129-editorial2"
+    },
+    {
+      "file": "premium-v2/pelvic-lab-bridge-v1.js",
+      "count": 1,
+      "before": "session-v3.html?v=20261129-day26-realistic2",
+      "after": "session-v3.html?v=20261129-editorial2"
+    },
+    {
+      "file": "premium-v2/revision-programas-28-dias.html",
+      "count": 1,
+      "before": "program-review-v1.js?v=20261129-day26-realistic2",
+      "after": "program-review-v1.js?v=20261129-editorial2"
+    },
+    {
+      "file": "tests/pelvic8-approved-gif-assets.test.cjs",
+      "count": 1,
+      "before": "const assets=[[",
+      "after": "const assets=[[\"welcome\",\"65e62f3f8611cd34cd6daf6af46236115af12e50\",553613],["
+    },
+    {
+      "file": "tests/pelvic8-approved-gif-assets.test.cjs",
+      "count": 1,
+      "before": "all 12 approved Pelvic Floor Lab GIFs",
+      "after": "all 13 approved Pelvic Floor Lab GIFs"
+    }
+  ],
+  "asset": {
+    "sha": "65e62f3f8611cd34cd6daf6af46236115af12e50",
+    "size": 553613,
+    "frames": 6,
+    "dimensions": [
+      508,
+      508
+    ]
+  },
+  "limits": "No cambio de dosificación, seguridad, agenda, datos de usuarios o medios originales; validación de navegador y CI pendiente."
+}
