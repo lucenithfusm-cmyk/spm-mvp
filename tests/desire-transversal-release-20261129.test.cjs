@@ -25,7 +25,7 @@ test('same approved renderer for 28 content days and every scheduled domain/vers
 });
 test('live and reviewer load the same seven versioned controllers and never silently route missing daily UI to old Lab',()=>{
  const live=read('premium-v2/live.html'),review=read('premium-v2/program-review-v1.js'),daily=read('premium-v2/daily-practice-v1.js');
- for(const p of paths){const src='desire-'+p+'-bridge-v1.js?v=20261129-desire-shared1';assert.ok(live.includes(src));assert.ok(review.includes(src));}
+ for(const p of paths){const src='desire-'+p+'-bridge-v1.js?v=20261129-editorial-stage2b';assert.ok(live.includes(src));assert.ok(review.includes(src));}
  assert.match(daily,/const opened=await bridge\.open\(opts\)/);
  assert.match(daily,/!bridge\?\.eligible\?\.\(c,opts\)/);
 });
