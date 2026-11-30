@@ -6,7 +6,7 @@ window.SPM_CONNECTION_GUIDES = {
   },
   "4": {
     "title": "Mi identidad sexual actual",
-    "guide": "Tu sexualidad puede cambiar con el tiempo, con tu salud y con tus experiencias. Recuerda qué valorabas antes y qué valoras hoy. No necesitas recuperar exactamente la sexualidad de otra etapa de tu vida. En «¿Qué disfrutas hoy?», escribe una preferencia actual. En «¿Qué cambio reconoces?», describe un cambio que hayas observado; si no reconoces cambios, puedes escribirlo. En «¿Qué te gustaría explorar o cuidar?», anota una necesidad que quieras atender. Pulsa «Guardar y finalizar» para conservar tus respuestas.",
+    "guide": "Tu sexualidad puede cambiar con el tiempo, con tu salud y con tus experiencias. Recuerda qué valorabas antes y qué valoras hoy. Reconoce las preferencias y necesidades que forman parte de tu sexualidad actual. En «¿Qué disfrutas hoy?», escribe una preferencia actual: por ejemplo, más tiempo para la estimulación, contacto piel a piel o disponer de privacidad. En «¿Qué cambio reconoces?», describe un cambio que hayas observado; si no reconoces cambios, puedes escribirlo. En «¿Qué te gustaría explorar o cuidar?», anota una necesidad que quieras atender. Pulsa «Guardar y finalizar» para conservar tus respuestas.",
     "practice": "Describe una preferencia actual, un cambio observado o la ausencia de cambios y una necesidad que quieras atender."
   },
   "7": {
@@ -21,7 +21,7 @@ window.SPM_CONNECTION_GUIDES = {
   },
   "13": {
     "title": "Mi ritmo sexual y el de mi pareja",
-    "guide": "Primero elige «Individual» o «En pareja». En «Mi ritmo», describe qué ritmo sexual disfrutas o prefieres. Si eliges «En pareja», recoge en «Su ritmo» solo lo que la otra persona te haya expresado; puedes dejarlo en blanco. En «Nuestro punto de encuentro», anota una decisión propia o un acuerdo que te resulte cómodo. «Guardar y volver» conserva cada respuesta en el mapa mientras continúas. Al terminar, pulsa «Finalizar», revisa tus respuestas y pulsa «Finalizar actividad» para guardar el registro completo.",
+    "guide": "Primero elige «Individual» o «En pareja». En «Mi ritmo», describe qué ritmo sexual disfrutas: por ejemplo, iniciar despacio, dedicar más tiempo a las caricias o hacer pausas cuando cambie tu excitación. Si eliges «En pareja», recoge en «Su ritmo» solo lo que la otra persona te haya expresado; puedes dejarlo en blanco. En «Nuestro punto de encuentro», anota una decisión propia o un acuerdo que te resulte cómodo. «Guardar y volver» conserva cada respuesta en el mapa mientras continúas. Al terminar, pulsa «Finalizar», revisa tus respuestas y pulsa «Finalizar actividad» para guardar el registro completo.",
     "practice": "Elige modalidad individual o en pareja y registra tu ritmo, lo que la otra persona haya expresado cuando corresponda y una decisión o acuerdo cómodo."
   },
   "16": {
@@ -41,12 +41,12 @@ window.SPM_CONNECTION_GUIDES = {
   },
   "24": {
     "title": "Mi proyecto de bienestar sexual",
-    "guide": "Elige dos prioridades que quieras cuidar en tu vida sexual, a solas o con otra persona. En «Mi primera prioridad» y «Mi segunda prioridad», escribe qué quieres atender. En cada campo «Mi acción semanal para esa prioridad», anota una acción realista que dependa de ti. Por ejemplo, expresar una preferencia sobre el contacto o reservar un momento para reconocer qué disfrutas. Si una acción incluye a otra persona, acuerden lo que ambos deseen. Pulsa «Guardar y finalizar».",
+    "guide": "Elige dos prioridades que quieras cuidar en tu vida sexual, a solas o con otra persona. En «Mi primera prioridad» y «Mi segunda prioridad», escribe qué quieres atender. En cada campo «Mi acción semanal para esa prioridad», anota una acción realista que dependa de ti. Por ejemplo, expresar qué ritmo de estimulación prefieres, reservar un momento privado para la autoexploración o conversar con tu pareja sobre el contacto que ambos desean. Si una acción incluye a otra persona, acuerden lo que ambos deseen. Pulsa «Guardar y finalizar».",
     "practice": "Elige dos prioridades realistas y una acción semanal para cada una."
   },
   "28": {
     "title": "Mi satisfacción sexual: antes y ahora",
-    "guide": "Vuelve a valorar por separado Placer, Intimidad y cercanía, Satisfacción personal y Conexión corporal, de 0 a 10 o con «No aplica» cuando corresponda. Compara las mismas cuatro dimensiones con el día 1 cuando haya un registro disponible. Describe qué ha cambiado y qué se mantiene igual, sin tener que registrar una mejoría. Si falta el registro inicial, verás «Sin registrar» y puedes valorar tu experiencia actual. La comodidad para expresar preferencias es una pregunta opcional de hoy; no se compara con el inicio. Elige qué dimensión quieres seguir cuidando y pulsa «Guardar y finalizar». La valoración es voluntaria y puedes volver al recorrido sin responderla.",
-    "practice": "Valora las mismas cuatro dimensiones y compáralas con el inicio si hay datos. Elige una prioridad de continuidad, sin exigir una mejoría. La valoración es voluntaria."
+    "guide": "Vuelve a valorar por separado Placer, Intimidad y cercanía, Satisfacción personal y Conexión corporal, de 0 a 10 o con «No aplica» cuando corresponda. Compara las mismas cuatro dimensiones con el día 1 cuando haya un registro disponible. Describe qué ha cambiado y qué se mantiene igual en cada dimensión. Usa tus observaciones para elegir qué habilidad o preferencia quieres seguir cuidando. Si falta el registro inicial, verás «Sin registrar» y puedes valorar tu experiencia actual. La comodidad para expresar preferencias es una pregunta opcional de hoy; no se compara con el inicio. Elige qué dimensión quieres seguir cuidando y pulsa «Guardar y finalizar». La valoración es voluntaria y puedes volver al recorrido sin responderla.",
+    "practice": "Valora las mismas cuatro dimensiones y compáralas con el inicio si hay datos. Elige una prioridad de continuidad a partir de tus propias observaciones. La valoración es voluntaria."
   }
 };
