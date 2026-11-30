@@ -7,7 +7,7 @@ const rows=d=>Object.entries(d).flatMap(([day,v])=>[v.primary,v.support,...v.res
 for(const [r,days] of Object.entries({...manifest.routes,...manifest.variants})){
  test(r+' · 28 days; eight distinct voluntary Lab encounters; no lost activities',()=>{
  const flat=rows(days),before=rows(({...base.routes,...base.variants})[r]),lab=flat.filter(x=>x.a.family==='pelvic_lab');
- assert.equal(Object.keys(days).length,28);assert.equal(lab.length,8);assert.equal(lab[2].day,10);assert.equal(lab[5].day,21);assert.equal(lab[6].day,24);
+ assert.equal(Object.keys(days).length,28);assert.equal(lab.length,8);assert.equal(lab[2].day,10);assert.equal(lab[5].day,21);assert.equal(lab[6].day,24);assert.equal(lab[7].day,26);
  assert.deepEqual(lab.map(x=>x.a.pelvicSession),[1,2,3,4,5,6,7,8]);
  assert.equal(new Set(lab.flatMap(x=>x.a.pelvicActivityIds)).size,18);
  assert.equal(lab.flatMap(x=>x.a.pelvicActivityIds).length,18);
@@ -54,4 +54,32 @@ test('day 24: opens three independent optional visual guides and cancels audio o
  click('open-library-guide:release');click('continue-library');
  assert.match(root.innerHTML,/Adapta la práctica a tu ritmo/);
  assert.equal(writes,0);
+});
+
+test('day 26: distinct feedback guides; navigation does not complete practice',()=>{
+ const window={},events={},root={innerHTML:'',addEventListener:(name,fn)=>{events[name]=fn},querySelector:()=>null};
+ const context={day:26,pelvicSession:8,origin:'dailyPlan',intent:'daily-relax',activityId:'pelvic-daily-lab',restriction:'none'};
+ let writes=0,canceled=0,spoken='';
+ window.parent={SPM_PELVIC_LAB_HOST:{getContext:()=>context,write:()=>{writes++;return true;},onResult:()=>{writes++;return true;},close:()=>{}}};
+ window.addEventListener=()=>{};
+ window.SPM_VOICE={listen:(s)=>{spoken=s},cancel:()=>{canceled++}};
+ const box=vm.createContext({window,document:{getElementById:()=>root,addEventListener:()=>{}},clearInterval:()=>{}});
+ const file=p=>fs.readFileSync(path.join(__dirname,'../premium-v2/pelvic-floor-lab',p),'utf8');
+ vm.runInContext(file('session-content-20261129.js'),box);
+ vm.runInContext(file('session-v3.js'),box);
+ const click=act=>events.click({target:{closest:()=>({dataset:{action:act}})}});
+ assert.match(root.innerHTML,/spm-pf-day26-main\.gif/);
+ for(const [key,asset] of [['support','support'],['breath','breathe'],['tension','tension'],['unclear','explore']]){
+  click('open-perception-guide:'+key);
+  assert.ok(root.innerHTML.includes('spm-pf-day26-'+asset+'.gif'));
+  assert.doesNotMatch(root.innerHTML,/spm-pf-day26-main\.gif/);
+  click('listen');
+  assert.equal(spoken,window.SPM_PELVIC8_CONTENT.day26Guides[key].trainer);
+  click('return-perception');
+  assert.match(root.innerHTML,/spm-pf-day26-main\.gif/);
+  assert.ok(root.innerHTML.includes('data-action="open-perception-guide:'+key+'" aria-pressed="true"'));
+ }
+ assert.equal(writes,0);assert.equal(canceled,4);
+ click('open-perception-guide:unclear');click('continue-perception');
+ assert.match(root.innerHTML,/Registra tu experiencia/);assert.equal(writes,0);
 });

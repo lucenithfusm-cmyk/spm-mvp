@@ -56,3 +56,7 @@ Se fijan sesión 3 en día 10 y sesión 6 en día 21. La imagen de preparación 
 ## Día 24 · opciones visuales aprobadas
 
 La sesión 7 comienza el día 24 en las seis rutas y cinco variantes. La portada se asocia a `spm-pf-day24-main.gif`; las opciones abren guías distintas de ubicación (`spm-pf-day24-locate.gif`), respiración (`spm-pf-day24-breathe.gif`) y liberación (`spm-pf-day24-release.gif`). Las opciones permiten regresar sin registrar cumplimiento, usan voz del dispositivo y cancelan el audio al navegar. No incrementan las 18 unidades del calendario. Los binarios originales siguen pendientes de transferencia al repositorio; los paths y pruebas de navegación están preparados, no constituyen evidencia de reproducción alojada.
+
+## Día 26 · reconocimiento del aprendizaje
+
+Cinco GIF revisados por fotogramas. Orden de envío corregido: 5 portada (`spm-pf-day26-main.gif`), 2 apoyo (`spm-pf-day26-support.gif`), 1 respiración (`spm-pf-day26-breathe.gif`), 3 tensión (`spm-pf-day26-tension.gif`), 4 sigo explorando (`spm-pf-day26-explore.gif`). Se fija la sesión 8 el día 26 en todos los dominios y variantes; cada opción conserva una respuesta de percepción en memoria y abre su guía específica, sin marcar la práctica como completada. Se usa la voz estándar y se cancela al salir. La persistencia definitiva de borradores no se amplía en este cambio. La subida de los 12 binarios originales sigue pendiente. No activar en producción hasta validar imágenes y pruebas.
