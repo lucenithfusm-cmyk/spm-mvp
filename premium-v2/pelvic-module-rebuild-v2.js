@@ -92,7 +92,7 @@ const premiumStyle=`
  #spmPelvicV2 .pv2-progress{gap:9px;padding:10px}
  #spmPelvicV2 .pv2-step{flex-basis:136px;min-height:90px;font-size:12px;padding:10px 8px}
  #spmPelvicV2 .pv2-step i{flex-basis:35px;width:35px;height:35px;font-size:16px}
- #spmPelvicV2 .pv2-nav{position:sticky;bottom:0;z-index:4;background:#fcfbf8;border-top:1px solid #e1d7c4;box-shadow:0 -6px 16px #0f2e4f16;padding:12px 14px max(14px,env(safe-area-inset-bottom))}
+ #spmPelvicV2 .pv2-nav{position:static;background:#fcfbf8;border-top:1px solid #e1d7c4;box-shadow:0 -6px 16px #0f2e4f16;padding:12px 14px max(14px,env(safe-area-inset-bottom))}
  #spmPelvicV2 #pv2Next{max-width:76%;white-space:normal;text-align:center;line-height:1.25}
 }
 @media(prefers-reduced-motion:reduce){#spmPelvicV2 .pv2-step{transition:none}}
@@ -178,9 +178,10 @@ const premiumStyle=`
  45%{opacity:1;transform:scale(1.19)}
  70%{opacity:.6;transform:scale(1.03)}
 }
-/* Conservar la barra inferior real y responsiva. */
+/* La navegación sigue todo el contenido, sin superponer la lectura. */
+#spmPelvicV2 .pv2-demo{display:block;width:min(100%,508px);height:auto;margin:16px auto 0}
 #spmPelvicV2 .pv2-nav{
- position:sticky;bottom:0;z-index:8;box-sizing:border-box;width:100%;
+ position:static;box-sizing:border-box;width:100%;
  display:grid;grid-template-columns:minmax(0,35%) minmax(0,1fr);
  align-items:stretch;gap:10px;margin:0;
  padding:12px 16px max(16px,env(safe-area-inset-bottom));
@@ -229,6 +230,9 @@ function techniqueCards(){
  return '<section class="pv2-card"><h3>Prueba la guía visual</h3><div class="pv2-movement-steps">'+labels.map((x,i)=>'<div><b>'+(i+1)+'</b><strong>'+x[0]+'</strong><small>'+x[1]+'</small></div>').join('')+'</div><div class="pv2-technique-actions"><button type="button" data-pv2-technique="contract" class="'+(techniquePhase==='contract'?'on':'')+'" aria-pressed="'+(techniquePhase==='contract')+'">Visualizar contracción</button><button type="button" data-pv2-technique="relax" class="'+(techniquePhase==='relax'?'on':'')+'" aria-pressed="'+(techniquePhase==='relax')+'">Visualizar relajación</button></div><p class="pv2-technique-status" role="status">'+description+'</p><p class="pv2-callout warn">La animación es una referencia educativa, no mide la contracción muscular. Si aparece dolor, no entrenes.</p></section>';
 }
 
+const seatedDemo={file:'fuerza-sentado.gif',height:507,alt:'Demostración del piso pélvico en posición sentada'};
+const reclinedDemo={file:'fuerza-recostado.gif',height:508,alt:'Demostración del piso pélvico con el paciente recostado y las rodillas flexionadas'};
+const demosByStep={2:seatedDemo,4:reclinedDemo,5:seatedDemo,6:reclinedDemo};
 function coverBody(){
  // Reuse the original approved art from the same repository: crop its white center.
  const heights=[1050,1050,1040,1050,1050,1035,1040],height=heights[step];
@@ -243,8 +247,10 @@ function coverBody(){
   5:'Las contracciones se realizan sin levantar la cadera: la postura de puente es solo ilustrativa.',
   6:'La pauta de fuerza de SPM es de dos sesiones semanales cuando corresponda; no de cuatro a cinco sesiones por semana.'
  };
+ const demo=demosByStep[step+1];
+ const animation=demo?`<img class="pv2-demo" src="${ASSET+demo.file}" alt="${demo.alt}" width="508" height="${demo.height}">`:'';
  const warning=notes[step]?'<aside class="pv2-protocol" role="note"><b>Indicacion actual SPM:</b> '+esc(notes[step])+'</aside>':'';
- return '<section class="pv2-cover" data-pelvic-poster-step="'+(step+1)+'">'+image+warning+(exercise?'<div class="pv2-cover-extras">'+exercise+'</div>':'')+'<details class="pv2-transcript"><summary>Leer explicación y recomendaciones (opcional)</summary><p>'+esc(spoken)+'</p></details></section>';
+ return '<section class="pv2-cover" data-pelvic-poster-step="'+(step+1)+'">'+image+warning+(exercise?'<div class="pv2-cover-extras">'+exercise+'</div>':'')+'<details class="pv2-transcript"><summary>Leer explicación y recomendaciones (opcional)</summary><p>'+esc(spoken)+'</p></details>'+animation+'</section>';
 }
 function standardBody(){
  const rows={

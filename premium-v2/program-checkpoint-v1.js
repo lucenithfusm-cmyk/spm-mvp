@@ -83,6 +83,35 @@ async function open(activity,edit=false){
  try{rows=await readRows(captured,day);if(!current()||!host.contains(loading))return;}
  catch{if(current()&&host.contains(loading))host.innerHTML='<p role="status">No pudimos cargar tus seguimientos. Vuelve a abrir esta actividad para reintentar; no se han cambiado tus datos.</p>';return;}
  const prior=valid(rows[milestone])?rows[milestone]:null;
+ if(milestone===1){
+  const baseline=window.SPM_CONFIDENCE_BASELINE;
+  if(!baseline){host.textContent='No se pudo cargar la pantalla de inicio. Vuelve a abrir la actividad para reintentar.';return;}
+  host.replaceChildren();
+  baseline.open({
+   host,prior:prior||{},
+   exit:()=>window.SPM_DAILY_PRACTICE.open(),
+   save:async ({answers})=>{
+    if(!current()||!host.querySelector('dialog.conf-baseline[open]'))throw Error('checkpoint-stale');
+    const scores=answers.scores;
+    const record={checkpointVersion:2,scaleMax:4,milestone,submittedDay:day,answers,
+     metrics:Object.fromEntries(metrics.map(([key])=>[key,scores[key]??null])),
+     reflection:prior?.reflection||'',continuity:prior?.continuity||'',at:new Date().toISOString()};
+    // Keep the original seven-item check-in separate from the four touch responses.
+    if(prior?.previousBaseline)record.previousBaseline=prior.previousBaseline;
+    else if(prior?.checkpointVersion===2&&!prior.answers?.scores){
+     const {checkpointVersion,scaleMax,metrics,reflection,continuity,at}=prior;
+     record.previousBaseline={checkpointVersion,scaleMax,metrics,reflection,continuity,at};
+    }
+    const legacy=legacySnapshot(prior);if(legacy)record.legacyCheckpoint=legacy;
+    if(!valid(record))throw Error('checkpoint-invalid');
+    await window.SPM_DAILY_PRACTICE.saveActivity(activity.id,record,captured,day);
+    if(token!==requestId||scope(ctx())!==captured||Number(ctx()?.day)!==day||activeAtOpen&&window.SPM_DAILY_PRACTICE?.active?.()!==activeAtOpen)return;
+    rows[1]=record;cachedScope=captured;cachedRows=rows;
+    window.SPM_DAILY_PRACTICE.open({focus:false});showReport(rows,day,captured);
+   }
+  });
+  return;
+ }
  if((prior||day===28)&&!edit){showReport(rows,day,captured);return;}
  const oldScale=prior?.checkpointVersion===1;
  const options=(k)=>'<option value="">Selecciona</option><option value="na" '+(prior?.metrics[k]===null?'selected':'')+'>No evaluable / no aplica</option>'+scaleLabels.map((label,i)=>'<option value="'+i+'" '+(!oldScale&&prior?.metrics[k]===i?'selected':'')+'>'+i+' · '+esc(label)+'</option>').join('');
