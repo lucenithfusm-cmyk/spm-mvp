@@ -10,7 +10,7 @@
  const IMAGES=[1,2,3].map(n=>`/premium-v2/assets/desire-day3/screen-0${n}.jpg`);
  const CONNECTIONS=[
   {id:'embrace',label:'Abrazo o contacto tranquilo',speech:'Un abrazo o un contacto tranquilo que ambos deseen puede despertar confianza. Percibe la calidez y la tranquilidad, sin convertirlo en una exigencia.'},
-  {id:'conversation',label:'Conversación sin distracciones',speech:'Una conversación sin distracciones permite mirar, escuchar y sentir cercanía. No hace falta demostrar deseo ni buscar un resultado inmediato.'},
+  {id:'conversation',label:'Conversación sin distracciones',speech:'Si estás en pareja, conversa sobre algo que ambos disfruten de su intimidad, como una forma de contacto o una preferencia. Escucha la respuesta y elijan cómo desean compartir ese momento.'},
   {id:'caresses',label:'Caricias suaves sin exigencia',speech:'Una caricia suave y acordada puede ser agradable por sí misma. Presta atención al roce de la piel y al bienestar compartido, sin acelerar el momento.'},
   {id:'trust',label:'Sentirme acompañado y en confianza',speech:'Sentirte acompañado y en confianza significa poder expresar lo que te gusta y también tus límites. La intimidad puede empezar por esa seguridad.'}
  ];

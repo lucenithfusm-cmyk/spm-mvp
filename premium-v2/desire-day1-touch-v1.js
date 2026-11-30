@@ -27,8 +27,8 @@
   };
   const NARRATION={
     formIntro:'Antes de practicar, vamos a conocer dos formas del deseo. A veces las ganas aparecen antes de empezar. Otras veces el interés surge poco a poco, durante una experiencia agradable que tú eliges. Ambas pueden alternarse. Hoy vamos a reconocer cómo aparece en ti. Escucha ambas opciones. Si esto se parece a ti hoy, toca «Me dan ganas» para el deseo espontáneo, o «Me voy conectando» para el deseo responsivo. Pulsa directamente sobre la opción elegida. Después harás una práctica relacionada con tu elección, a tu propio ritmo.',
-    spontIntro:'Vas a reconocer un estímulo que despierta tu interés y explorar una sensación agradable sin presión.',
-    respIntro:'Vas a crear un momento agradable para explorar comodidad y conexión, sin exigir que aparezca deseo.',
+    spontIntro:'Reconoce qué despierta tu deseo espontáneo: una fantasía, un recuerdo íntimo o una caricia que hayas disfrutado. Elige un estímulo de la pantalla para explorar.',
+    respIntro:'Explora el deseo responsivo. A solas, elige un recuerdo íntimo o el contacto con tu propia piel. En pareja, si ambos quieren, pueden comenzar con un beso o una caricia. Observa si surge interés durante la experiencia.',
     preparation:'Busca un lugar cómodo y privado. Silencia las notificaciones y ten a mano lo que quieras explorar.',
     presenceExit:'Cuando termines, puedes anotar qué te resultó útil y qué quieres repetir o adaptar.',
     stimulusIntro:'Ampliar tus posibilidades de disfrute explorando un estímulo diferente. Elige una canción, una imagen que te atraiga o un momento de contacto agradable. No necesitas buscar una respuesta específica.',

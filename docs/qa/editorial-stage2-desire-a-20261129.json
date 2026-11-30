@@ -1,0 +1,126 @@
+{
+  "base": "b2e5bd57d04b990b48296900821abe608f560a0d",
+  "changes": [
+    {
+      "file": "premium-v2/desire-day1-touch-v1.js",
+      "count": 1,
+      "before": "Vas a reconocer un estímulo que despierta tu interés y explorar una sensación agradable sin presión.",
+      "after": "Reconoce qué despierta tu deseo espontáneo: una fantasía, un recuerdo íntimo o una caricia que hayas disfrutado. Elige un estímulo de la pantalla para explorar."
+    },
+    {
+      "file": "premium-v2/desire-day1-touch-v1.js",
+      "count": 1,
+      "before": "Vas a crear un momento agradable para explorar comodidad y conexión, sin exigir que aparezca deseo.",
+      "after": "Explora el deseo responsivo. A solas, elige un recuerdo íntimo o el contacto con tu propia piel. En pareja, si ambos quieren, pueden comenzar con un beso o una caricia. Observa si surge interés durante la experiencia."
+    },
+    {
+      "file": "premium-v2/desire-day2-touch-v1.js",
+      "count": 1,
+      "before": "Un beso o una caricia que desees puede despertar sensaciones agradables, sin tener que conseguir una respuesta inmediata.",
+      "after": "Recuerda qué contacto despierta tu interés: una caricia durante la masturbación, el calor de la piel de tu pareja o un beso deseado. Identifica cuál de esas experiencias favorece tu deseo."
+    },
+    {
+      "file": "premium-v2/desire-day2-touch-v1.js",
+      "count": 1,
+      "before": "Busca un momento privado, sin interrupciones, y descubre qué sensaciones te resultan agradables sin exigirte nada.",
+      "after": "Reserva un momento privado y elige un estímulo que te resulte atractivo. Presta atención a la comodidad, la curiosidad y el interés que reconozcas."
+    },
+    {
+      "file": "premium-v2/desire-day3-touch-v1.js",
+      "count": 1,
+      "before": "Una conversación sin distracciones permite mirar, escuchar y sentir cercanía. No hace falta demostrar deseo ni buscar un resultado inmediato.",
+      "after": "Si estás en pareja, conversa sobre algo que ambos disfruten de su intimidad, como una forma de contacto o una preferencia. Escucha la respuesta y elijan cómo desean compartir ese momento."
+    },
+    {
+      "file": "premium-v2/desire-week1-v1/index.html",
+      "count": 1,
+      "before": "Hoy vas a practicar atención sin examen. No tienes que demostrar nada.",
+      "after": "Hoy entrenarás la capacidad de dirigir tu atención hacia las sensaciones durante una experiencia de intimidad."
+    },
+    {
+      "file": "premium-v2/desire-week1-v1/index.html",
+      "count": 1,
+      "before": "No necesitas conseguir un resultado particular.",
+      "after": "Identifica qué contacto o condición quieres mantener o ajustar."
+    },
+    {
+      "file": "premium-v2/desire-week1-v1/index.html",
+      "count": 1,
+      "before": "Explora el mapa sin exigirte que aparezca deseo.",
+      "after": "Usa el mapa para reconocer qué condiciones favorecen tu disposición sexual y cuáles prefieres ajustar."
+    },
+    {
+      "file": "premium-v2/desire-week1-v1/index.html",
+      "count": 1,
+      "before": "Sin meta. Si tu atención se va, vuelve a la sensación. No necesitas comprobar el deseo ni obtener ningún resultado.",
+      "after": "Sin meta. Si aparece preocupación por tu respuesta sexual, vuelve a la sensación elegida: el calor de la piel, el contacto de tus dedos o el apoyo del cuerpo."
+    },
+    {
+      "file": "premium-v2/desire-week2-v1/app.js",
+      "count": 1,
+      "before": "Hoy explorarás cómo puede aparecer el interés durante una experiencia agradable elegida por ti. A veces llega después de empezar, poco a poco. Elige una condición que te ayude y luego un estímulo que quieras explorar. No necesitas provocar una respuesta.",
+      "after": "Hoy explorarás cómo aparece el deseo responsivo. Elige privacidad o tiempo sin prisa. A solas, puedes elegir un recuerdo íntimo o el contacto con tu piel. En pareja, si ambos quieren, pueden comenzar con un beso o una caricia. Observa cómo surge el interés durante la experiencia."
+    },
+    {
+      "file": "premium-v2/desire-week2-v1/app.js",
+      "count": 1,
+      "before": "Recuerda o imagina una escena elegida por ti, sin exigirte sentir algo.",
+      "after": "Recuerda una experiencia íntima agradable o imagina una situación consensuada que te atraiga. Identifica qué despierta tu interés: la cercanía, la anticipación o el tipo de contacto."
+    },
+    {
+      "file": "premium-v2/desire-week2-v1/app.js",
+      "count": 1,
+      "before": "Si tienes interés y comodidad, observa cómo te resulta un ritmo más lento o una pausa; con otra persona siempre debe haber acuerdo.",
+      "after": "A solas, reconoce si te agrada disponer de más tiempo antes de continuar. En pareja, acuerden el ritmo de los besos o las caricias y cuándo prefieren hacer una pausa."
+    },
+    {
+      "file": "premium-v2/desire-week2-v1/app.js",
+      "count": 1,
+      "before": "Prepara luz, privacidad, silencio o un ambiente que te resulte acogedor. Observa tu experiencia sin meta.",
+      "after": "Ajusta la iluminación, la privacidad y las interrupciones. Observa qué condiciones te permiten prestar atención al contacto y al interés sexual."
+    },
+    {
+      "file": "premium-v2/desire-week2-v1/app.js",
+      "count": 1,
+      "before": "Si hoy no aparece deseo sexual, puedes elegir algo agradable que sí te apetezca. No tienes que buscar excitación ni obligarte a continuar una experiencia.",
+      "after": "Si hoy tu disposición sexual es baja, identifica qué necesitas: descansar, disfrutar de un momento privado o compartir cercanía sin tener relaciones sexuales. Elige lo que encaje con tu estado actual."
+    },
+    {
+      "file": "premium-v2/desire-week2-v1/app.js",
+      "count": 1,
+      "before": "Elige una sola señal que te gustaría recuperar. Valora tu confianza de cero a diez, si deseas hacerlo. No es una prueba de desempeño.",
+      "after": "Elige una señal de interés que quieras volver a reconocer, como curiosidad por una fantasía, ganas de acariciar o disposición a compartir intimidad. Valora tu confianza de cero a diez si deseas registrarla."
+    },
+    {
+      "file": "premium-v2/erection-daily-plan-v1.js",
+      "count": 1,
+      "before": "Completa el mapa de influencia 0–10.",
+      "after": "Reconoce y valora de 0 a 10 las condiciones que influyen en tu deseo sexual."
+    },
+    {
+      "file": "premium-v2/erection-daily-plan-v1.js",
+      "count": 1,
+      "before": "Rutina: soltar presión → respirar cómodo → elegir conexión.",
+      "after": "Relaja mandíbula, hombros y abdomen; acompaña tu respiración y elige una forma de conexión adecuada para ti."
+    },
+    {
+      "file": "premium-v2/erection-daily-plan-v1.js",
+      "count": 1,
+      "before": "Ventana de activación breve, sin meta.",
+      "after": "Elige privacidad, tiempo y un estímulo que te atraiga para reconocer cómo surge tu deseo responsivo."
+    },
+    {
+      "file": "premium-v2/erection-daily-plan-v1.js",
+      "count": 1,
+      "before": "Práctica del canal prioritario de tu ranking.",
+      "after": "Explora tu canal preferido: contacto, estímulo visual, voz, imaginación, juego previo o ambiente."
+    },
+    {
+      "file": "premium-v2/erection-daily-plan-v1.js",
+      "count": 1,
+      "before": "Elige el peldaño cómodo de hoy.",
+      "after": "Elige el grado de cercanía y contacto que deseas explorar; si es en pareja, acuerden la elección."
+    }
+  ],
+  "unmatched": []
+}

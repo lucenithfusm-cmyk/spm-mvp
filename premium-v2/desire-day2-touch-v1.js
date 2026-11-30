@@ -16,12 +16,12 @@
     {id:'no_pressure',label:'Tranquilidad, sin presión',speech:'Tranquilidad, sin presión. Cuando no hay exigencias ni necesidad de demostrar algo, puede resultar más fácil descubrir qué te despierta interés.'},
     {id:'closeness',label:'Contacto afectivo y cercanía',speech:'Contacto afectivo y cercanía. La confianza, un abrazo o una mirada compartida, siempre desde el acuerdo mutuo, pueden favorecer tu disposición.'},
     {id:'fantasy',label:'Fantasías o pensamientos eróticos',speech:'Fantasías o pensamientos eróticos. Un recuerdo sensual o una idea que te atraiga puede despertar curiosidad, sin obligación de actuar.'},
-    {id:'caresses',label:'Caricias o estimulación',speech:'Caricias o estimulación. Un beso o una caricia que desees puede despertar sensaciones agradables, sin tener que conseguir una respuesta inmediata.'},
+    {id:'caresses',label:'Caricias o estimulación',speech:'Caricias o estimulación. Recuerda qué contacto despierta tu interés: una caricia durante la masturbación, el calor de la piel de tu pareja o un beso deseado. Identifica cuál de esas experiencias favorece tu deseo.'},
     {id:'privacy',label:'Tiempo a solas conmigo',speech:'Tiempo a solas conmigo. Un espacio privado y sin interrupciones puede ayudarte a reconocer tus propias preferencias.'},
     {id:'unclear',label:'Todavía no lo tengo claro',speech:'Todavía no lo tengo claro. También es válido. Este recorrido te ayudará a observar las influencias sin tener que inventar respuestas.'}
   ];
   const PLANS=[
-    {id:'myself',label:'Dedicar unos minutos a conectar conmigo',speech:'Dedicar unos minutos a conectar conmigo. Busca un momento privado, sin interrupciones, y descubre qué sensaciones te resultan agradables sin exigirte nada.'},
+    {id:'myself',label:'Dedicar unos minutos a conectar conmigo',speech:'Dedicar unos minutos a conectar conmigo. Reserva un momento privado y elige un estímulo que te resulte atractivo. Presta atención a la comodidad, la curiosidad y el interés que reconozcas.'},
     {id:'partner',label:'Buscar un momento sin prisa con mi pareja',speech:'Buscar un momento sin prisa con mi pareja. Propón un espacio de cercanía que ambos quieran, con libertad para parar o cambiar de idea.'},
     {id:'stimulus',label:'Explorar un estímulo que me resulte agradable',speech:'Explorar un estímulo que me resulte agradable. Puede ser una fantasía que te atraiga, una mirada cómplice o el contacto que elijas sin presión.'},
     {id:'observe',label:'Solo observar sin exigirme respuesta',speech:'Solo observar sin exigirme respuesta. Nota tu estado de ánimo y tu disposición, sin evaluar tu desempeño sexual ni tu respuesta corporal.'}
