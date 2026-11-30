@@ -34,3 +34,21 @@ El fuente React tiene 16 pantallas; se añade la segmentación de dos acciones e
 ## Validación inicial
 
 Se ejecutaron comprobaciones de datos sobre 168 jornadas base y 140 jornadas de variantes: ocho citas voluntarias, dos semanales, 18 identificadores distintos, ninguna coincidencia con las sesiones de fuerza, ninguna pérdida de actividades ajenas al Lab y ninguna duplicación por jornada. La prueba Node se entrega junto al cambio. No acredita reproducción real, dimensiones de dispositivos, persistencia alojada, acceso de compradores ni los demás módulos. La recuperación de borradores y registros clínicos requiere la etapa de persistencia. No se ha cambiado el esquema ni activado la versión en producción.
+
+## Ajustes visuales aprobados · 29/11
+
+Se fijan sesión 3 en día 10 y sesión 6 en día 21. La imagen de preparación corresponde a la primera pantalla de sesión 2, cuyo día de calendario puede variar; no se superpone con fuerza. Se añaden rutas de assets para los tres GIF aportados, **pendientes de transferencia de los archivos binarios originales**. Mientras falten, la pantalla mantiene las instrucciones y no muestra un recurso roto. No se declara validación de imagen en Vercel hasta completar la transferencia.
+
+| Ruta | Días S1–S8 actualizados |
+|---|---|
+| erection | 3, 7, 10, 12, 18, 21, 24, 26 |
+| ejaculation | 3, 7, 10, 12, 18, 21, 24, 26 |
+| desire | 3, 7, 10, 12, 17, 21, 24, 26 |
+| confidence | 4, 7, 10, 12, 17, 21, 24, 26 |
+| wellbeing | 4, 7, 10, 12, 18, 21, 24, 26 |
+| lifestyle | 4, 7, 10, 12, 18, 21, 24, 26 |
+| erection-desire | 3, 5, 10, 12, 17, 21, 24, 26 |
+| ejaculation-desire | 3, 7, 10, 12, 18, 21, 24, 26 |
+| confidence-desire | 3, 7, 10, 12, 17, 21, 24, 26 |
+| wellbeing-desire | 4, 7, 10, 12, 18, 21, 24, 26 |
+| lifestyle-desire | 4, 7, 10, 12, 18, 21, 24, 26 |
