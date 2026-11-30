@@ -115,7 +115,7 @@ export function BreathingLab({ practiceAllowed = false }: { practiceAllowed?: bo
         {step === 5 && <HandFeedback>{practice('hand-feedback', { showBelly: true, cycles: 5 })}</HandFeedback>}
         {step === 6 && <Relax />}
         {step === 7 && (<><p className="bl-p">Con una exhalación más larga que la inhalación, el sistema nervioso tiende a pasar a un modo de calma. No hace falta respirar profundo: basta con respirar lento.</p><DemoVideo kind="regulation" />{practice('downregulate', { durationSec: 60 })}</>)}
-        {step === 8 && (<><div className="bl-steps"><Num n={1} t="Detén o baja el estímulo" d="Antes de que la activación sea demasiado alta." /><Num n={2} t="Respira bajo y lento" d="Abdomen, no pecho. Exhalación larga." /><Num n={3} t="Suelta la pelvis" d="Deja que glúteos y piso pélvico se aflojen." /><Num n={4} t="Espera el descenso" d="Continúa solo cuando notes calma y control." /></div>{practice('arousal', { durationSec: 60 })}</>)}
+        {step === 8 && (<><div className="bl-steps"><Num n={1} t="Detén o baja el estímulo" d="Antes de que la activación sea demasiado alta." /><Num n={2} t="Respira con comodidad" d="Permite el movimiento del abdomen y las costillas. Al espirar, evita forzar el aire." /><Num n={3} t="Suelta la pelvis" d="Deja que glúteos y piso pélvico se aflojen." /><Num n={4} t="Espera el descenso" d="Continúa solo cuando notes calma y control." /></div>{practice('arousal', { durationSec: 60 })}</>)}
         {step === 9 && (<><div className="bl-note teal"><b>Clave:</b> al inhalar el piso pélvico desciende ligeramente de forma natural; al exhalar, en lugar de apretar, deja que se ablande. No empujes ni contengas.</div>{practice('pelvic-release', { showBelly: true, durationSec: 60 })}</>)}
         {step === 10 && (<><p className="bl-p">Tres respiraciones lentas sin retención. Úsala en cualquier momento: antes de una conversación difícil, en un pico de ansiedad o de activación.</p>{practice('rescue', { cycles: 3, lockNoHold: true })}</>)}
         {step === 11 && practice('session-2', { durationSec: 120 })}
@@ -202,7 +202,7 @@ function Compare() {
 
 function Locate({ onPractice }: { onPractice: () => void }) {
   const [ans, setAns] = useState<'chest' | 'abd' | 'both' | null>(null);
-  const fb = { chest: 'Es lo más habitual con tensión. En las siguientes pantallas llevarás el movimiento hacia el abdomen.', abd: 'Observa cómo se mueve el abdomen. Sigue el ritmo con comodidad, sin forzar la respiración.', both: 'Buen punto de partida. El objetivo es que el abdomen guíe y el pecho acompañe casi quieto.' };
+  const fb = { chest: 'Observa el movimiento del pecho. En las siguientes pantallas reconocerás cómo participan el diafragma, el abdomen y las costillas inferiores.', abd: 'Observa cómo se mueve el abdomen. Sigue el ritmo con comodidad, sin forzar la respiración.', both: 'Buen punto de partida. Observa cómo se coordinan el abdomen y las costillas mientras mantienes los hombros relajados.' };
   return (
     <section className="bl-card">
       <ol className="bl-ol"><li>Siéntate o recuéstate cómodo.</li><li>Una mano en el pecho, otra sobre el ombligo.</li><li>Respira como siempre durante 3–4 respiraciones.</li></ol>
