@@ -83,3 +83,49 @@ test('day 26: distinct feedback guides; navigation does not complete practice',(
  click('open-perception-guide:unclear');click('continue-perception');
  assert.match(root.innerHTML,/Registra tu experiencia/);assert.equal(writes,0);
 });
+
+test('each encounter shows its week and position, and the opening retains its anatomy and the companion GIF',()=>{
+ const file=name=>fs.readFileSync(path.join(root,'premium-v2/pelvic-floor-lab',name),'utf8');
+ for(let session=1;session<=8;session++){
+  const rootNode={innerHTML:'',addEventListener(){}};
+  const window={addEventListener(){},parent:{SPM_PELVIC_LAB_HOST:{getContext:()=>({
+   day:3,pelvicSession:session,origin:'dailyPlan',intent:'daily-relax',activityId:'pelvic-daily-lab',restriction:'none'
+  })}}};
+  const sandbox={window,document:{getElementById:()=>rootNode,addEventListener(){}}};
+  vm.runInNewContext(file('session-content-20261129.js'),sandbox);
+  vm.runInNewContext(file('session-v3.js'),sandbox);
+  assert.ok(rootNode.innerHTML.includes('Semana '+Math.ceil(session/2)+' de 4'));
+  assert.ok(rootNode.innerHTML.includes('Sesión '+((session-1)%2+1)+' de 2'));
+  if(session===1){
+   assert.match(rootNode.innerHTML,/Tu objetivo de esta sesión/);
+   for(const asset of ['spm-pf-welcome.gif','pelvic-anatomy-Be2oguaa.jpg','spm-pelvic-relaxation-animation.webp']){
+    assert.ok(rootNode.innerHTML.includes(asset),asset);
+   }
+  }
+ }
+});
+
+test('the guided practice advances automatically and leaves completion explicit',()=>{
+ const file=name=>fs.readFileSync(path.join(root,'premium-v2/pelvic-floor-lab',name),'utf8');
+ const handlers={},rootNode={innerHTML:'',addEventListener:(key,fn)=>{handlers[key]=fn},querySelector:()=>null};
+ let now=0,tick,writes=0;
+ const window={addEventListener(){},SPM_VOICE:{listen(){},cancel(){}},parent:{SPM_PELVIC_LAB_HOST:{
+  getContext:()=>({day:7,pelvicSession:2,origin:'dailyPlan',intent:'daily-relax',activityId:'pelvic-daily-lab',restriction:'none'}),
+  write:()=>{writes++;return true;}
+ }}};
+ const sandbox={window,document:{getElementById:()=>rootNode,addEventListener(){}},performance:{now:()=>now},
+  setInterval:fn=>{tick=fn;return 1},clearInterval:()=>{tick=null}};
+ vm.runInNewContext(file('session-content-20261129.js'),sandbox);
+ vm.runInNewContext(file('session-v3.js'),sandbox);
+ const click=action=>handlers.click({target:{closest:()=>({dataset:{action}})}});
+ click('next');
+ click('guide-toggle');assert.match(rootNode.innerHTML,/<h2>Percibe<\/h2>/);
+ now=12000;tick();assert.match(rootNode.innerHTML,/<h2>Respira<\/h2>/);
+ now=36000;tick();assert.match(rootNode.innerHTML,/<h2>Suelta<\/h2>/);
+ assert.match(rootNode.innerHTML,/Quédate con una sensación cómoda\./);
+ now=54000;tick();assert.match(rootNode.innerHTML,/Repetir guía/);assert.equal(tick,null);
+ assert.equal(writes,0);
+ click('guide-end');click('next');
+ assert.match(rootNode.innerHTML,/Realicé la práctica<\/button>/);
+ assert.equal(writes,0);
+});

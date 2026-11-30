@@ -60,7 +60,7 @@ const NARRATIONS={
       "audio": "https://resource2.heygen.ai/text_to_speech/f27f0d2de72d470e919ed331523331ef/050c403a43e047c796f8a6257ed2533e/id=3f3dddf3209340bea0fe1f1bf2c6d473.mp3"
     },
     {
-      "text": "Suelta. Afloja suavemente la mandíbula, el abdomen y los glúteos. Permite que el piso pélvico descanse sin empujar hacia abajo. Quédate con una sensación cómoda, aunque no notes cambios.",
+      "text": "Suelta. Afloja suavemente la mandíbula, el abdomen y los glúteos. Permite que el piso pélvico descanse sin empujar hacia abajo. Quédate con una sensación cómoda.",
       "audio": "https://resource2.heygen.ai/text_to_speech/f27f0d2de72d470e919ed331523331ef/050c403a43e047c796f8a6257ed2533e/id=857ca74c564b4d9c817c8e251868c46a.mp3"
     }
   ],
