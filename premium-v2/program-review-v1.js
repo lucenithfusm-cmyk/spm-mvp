@@ -50,7 +50,16 @@ function controls(){
   for(const id of ['reviewProgram','reviewDay','reviewReset'])$(id).disabled=busy||!ready;
   $('reviewPrevious').disabled=busy||!ready||day===1;$('reviewNext').disabled=busy||!ready||day===28;
 }
-function updateUrl(){const url=new URL(location.href);url.searchParams.set('programa',program);url.searchParams.set('dia',String(day));history.replaceState(null,'',url);}
+function updateUrl(){
+ const url=new URL(location.href);
+ url.searchParams.set('programa',program);url.searchParams.set('dia',String(day));
+ history.replaceState(null,'',url);
+ const pelvicLink=$('reviewPelvic8');
+ if(!pelvicLink)return;
+ pelvicLink.hidden=reviewScheduleVersion==='spm-20261129-v3';
+ url.searchParams.set('agenda','pelvic8');url.searchParams.delete('abrir');
+ pelvicLink.href=url.href;
+}
 function focusIIControls(){
  const box=$('reviewFocusII'),btn=$('reviewOpenFocusII');
  if(!box||!btn)return;
@@ -111,7 +120,7 @@ function render(){
   window.SPM_CURRENT_DAY=day;document.documentElement.dataset.spmCurrentDay=String(day);
   document.title=selected.label+' · Día '+day+' · Revisión SPM';
   controls();updateUrl();window.dispatchEvent(new Event('spm:resourcecontext'));
-  window.SPM_DAILY_PRACTICE?.open({focus:false});status(selected.label+' · Día '+day+' de 28 · Perfil de ejemplo · '+(balancedReview?(reviewScheduleVersion==='spm-20261129-v3'?'Agenda candidata · 8 sesiones Pelvic Floor Lab':'Agenda equilibrada candidata'):reviewScheduleVersion==='legacy'?'Agenda anterior':'Agenda 27/11')+(context().secondary?' · Deseo secundario':'')+' · Registros temporales, se borran al recargar');
+  window.SPM_DAILY_PRACTICE?.open({focus:false});status(selected.label+' · Día '+day+' de 28 · Perfil de ejemplo · '+(balancedReview?(reviewScheduleVersion==='spm-20261129-v3'?'Pelvic Floor Lab · 2 sesiones por semana':'Agenda equilibrada candidata'):reviewScheduleVersion==='legacy'?'Agenda anterior':'Agenda 27/11')+(context().secondary?' · Deseo secundario':'')+' · Registros temporales, se borran al recargar');
   focusIIControls();
 }
 async function closeActivities(){
@@ -178,7 +187,7 @@ const scripts=[
   'recovery-story-premium-v4.js?v=20261129-original-voices','recovery-story-extra-v1.js?v=20261113-instructions1','recovery-media-local-staging-v4.js?v=20261127-technical','recovery-story-audio-v1.js?v=20261113-recovery-audio2','recovery-audio-controller-staging-v10.js?v=20261129-original-voices',
   'technique-microclips.js','ejaculatory-startstop-v2.js?v=20261129-editorial2','ejaculatory-squeeze-v1.js?v=20261129-editorial2','ejaculatory-combined-v1.js?v=20261129-editorial2','ejaculatory-control.js?v=20261114-ep-combined-premium1','ejaculatory-control-router.js','erectile-function-route.js?v=20261127-technical','erectile-function-premium.js?v=20261113-closing1',
   'erectile-platform-v2.js','erectile-library-v3.js?v=20261114-pelvic-entry2','erectile-guided-v3.js','erectile-central-v3.js?v=20261114-pelvic-entry2',
-  'pelvic-module-rebuild-v2.js?v=20261130-stage2-final','pelvic-guided-v3-hotfix.js?v=20261130-stage2-final','pelvic-lab-bridge-v1.js?v=20261129-editorial2','pelvic-strength-readiness-v1.js?v=20261114-pelvic-adaptive6','desire-lab-bridge-v1.js?v=20261129-desire-shared1','sensate-lab-bridge-v1.js?v=20261129-editorial-stage2b','breathing-lab-bridge-v1.js?v=20261129-editorial-stage2b',
+  'pelvic-module-rebuild-v2.js?v=20261130-stage2-final','pelvic-guided-v3-hotfix.js?v=20261130-stage2-final','pelvic-lab-bridge-v1.js?v=20261130-pelvic-review2','pelvic-strength-readiness-v1.js?v=20261114-pelvic-adaptive6','desire-lab-bridge-v1.js?v=20261129-desire-shared1','sensate-lab-bridge-v1.js?v=20261129-editorial-stage2b','breathing-lab-bridge-v1.js?v=20261129-editorial-stage2b',
   'erection-daily-plan-v1.js?v=20261129-editorial-stage2b','daily-resource-plan-v1.js?v=20261117-erection10x28-v1','checkpoint-audio-v1.js?v=20261127-technical','spm-checkpoint-touch-v1.js?v=20261127-technical','program-checkpoint-v1.js?v=20261130-stage2-qa','erection-ten-schedule-v1.js?v=20261118-dia27-prevencion-v1','erection-practice-v1.js?v=20261129-editorial-stage2b',
   'erection-fullscreen-v1.js?v=20261117-er-fullscreen-cierre1',
   'erection-day1-touch-v1.js?v=20261129-editorial-stage2b','erection-day1-bridge-v1.js?v=20261116-approved6-v2',
