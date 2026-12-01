@@ -14,7 +14,7 @@ const button=(a,t,cls='',pressed)=>'<button type="button" class="'+cls+'" data-a
 const choices=(field,opts)=>'<div class="choices">'+opts.map(([key,label])=>button('choose:'+field+':'+key,label,'',observations[field]===key)).join('')+'</div>';
 const picture=(key,alt)=>assets[key]?'<img class="visual"'+(key.startsWith('approved-')?' data-approved-visual="true"':'')+' src="'+assets[key]+'" alt="'+escape(alt)+'">':'';
 function cancelVoice(){if(voiceKey){voiceKey='';voiceState='idle';window.SPM_VOICE?.cancel();}}
-function audio(text,key){if(!valid())return;if(voiceKey===key&&voiceState==='paused'){window.SPM_VOICE?.resume();return}if(voiceKey===key&&['preparing','playing'].includes(voiceState)){window.SPM_VOICE?.pause();return}if(voiceKey===key&&voiceState==='error'){window.SPM_VOICE?.retry();return}cancelVoice();voiceKey=key;window.SPM_VOICE?.listen(text,{owner:root,lang:'es-CO',onstate:({state,message})=>{if(voiceKey!==key)return;voiceState=state;const el=root.querySelector('[data-audio-status]');if(el)el.textContent=message||'';const b=root.querySelector('[data-action="listen"]');if(b)b.textContent=state==='playing'?'Pausar guía':state==='paused'?'Reanudar guía':state==='error'?'Reintentar audio':'Escuchar guía';if(['ended','stopped'].includes(state)){voiceKey='';voiceState='idle'}},oncancel:()=>{voiceKey='';voiceState='idle'}});}
+function audio(text,key){if(!valid())return;if(voiceKey===key&&voiceState==='paused'){window.SPM_VOICE?.resume();return}if(voiceKey===key&&['preparing','playing'].includes(voiceState)){window.SPM_VOICE?.pause();return}if(voiceKey===key&&voiceState==='error'){window.SPM_VOICE?.retry();return}cancelVoice();voiceKey=key;window.SPM_VOICE?.listen(text,{owner:root,lang:'es-CO',onstate:({state,message})=>{if(voiceKey!==key)return;voiceState=state;const el=root.querySelector('[data-audio-status]');if(el)el.textContent=message||'';const b=root.querySelector(key.startsWith('listen-choice:')?'[data-action="'+key+'"]':'[data-action="listen"]');if(b)b.textContent=state==='playing'?'Pausar guía':state==='paused'?'Reanudar guía':state==='error'?'Reintentar audio':'Escuchar guía';if(['ended','stopped'].includes(state)){voiceKey='';voiceState='idle'}},oncancel:()=>{voiceKey='';voiceState='idle'}});}
 function elapsedGuide(){return guideElapsed+(guideStart===null?0:Math.max(0,performance.now()-guideStart));}
 function pauseGuide(){guideElapsed=Math.min(phaseEnds.at(-1),elapsedGuide());guideStart=null;clearInterval(timer);timer=null;cancelVoice();}
 function resetGuide(){pauseGuide();sessionGuidedTime+=guideElapsed;guideIndex=0;guideElapsed=0;}
@@ -26,6 +26,7 @@ function updateClock(){
  if(elapsed)elapsed.textContent=clock();
  if(left)left.textContent=remaining();
 }
+const safetyGuidance='Consulta si aparece dolor pélvico, perineal, testicular o al eyacular, sangre en orina o semen, fiebre o síntomas urinarios nuevos. Busca atención inmediata si no puedes orinar, tienes dolor abdominal intenso o dolor testicular repentino e intenso.';
 function stop(){clinicalStop=true;pauseGuide();render();}
 function practice(){return '<section><h2>'+escape(phases[guideIndex][0])+'</h2><p>'+escape(phases[guideIndex][1])+'</p><div class="pair">'+phases.map(([label],i)=>button('phase:'+i,label,'',i===guideIndex)).join('')+'</div><div class="guide-clock"><span>Tiempo transcurrido <strong id="clock">'+clock()+'</strong></span><span>Tiempo restante del paso <strong id="remaining">'+remaining()+'</strong></span></div><p class="note">Puedes avanzar en cualquier momento.</p><div class="pair">'+button('guide-toggle',guideStart!==null?'Pausar':guideElapsed>=phaseEnds.at(-1)?'Repetir guía':'Iniciar o reanudar','gold')+button('guide-end','Terminé la práctica')+'</div>'+button('stop','Detener por malestar')+'</section>'}
 function speakPhase(){audio(phases[guideIndex][1],'phase-'+guideIndex);}
@@ -36,6 +37,16 @@ function tickGuide(){
  if(next!==guideIndex){guideIndex=next;render();speakPhase();}
  updateClock();
 }
+const guidance={
+ anchor:{hands:'Deja descansar las manos y nota su contacto mientras respiras.',body:'Nota el peso del cuerpo sobre el apoyo y afloja los glúteos al espirar.',sound:'Escucha un sonido del entorno y vuelve a él mientras dejas salir el aire.'},
+ transfer:{individual:'Ensaya una pausa al sentarte. Nota el apoyo y afloja los glúteos mientras espiras.',partner:'Ensaya cómo acordar una pausa. Retomen el contacto piel a piel cuando ambos lo deseen.'},
+ progression:{posture:'Ajusta el apoyo de la espalda o los pies y vuelve a probar la referencia que elegiste.',repeat:'Repite el paso que elegiste a un ritmo cómodo y observa qué te ayuda a recordarlo.',routine:'Elige un momento cotidiano para probar esa misma habilidad, como al sentarte después de trabajar.'},
+ next:{awareness:'Al sentarte, repasa cómo reconoces el apoyo y la zona perineal.',breath:'Durante una pausa, observa el movimiento del abdomen al inspirar y al espirar.',release:'En un momento cómodo, deja descansar mandíbula, hombros y base de la pelvis.'}
+};
+function selectedGuidance(field){
+ const cue=guidance[field][observations[field]];
+ return cue?'<div class="practice-cue"><p>'+escape(cue)+'</p>'+button('listen-choice:'+field,'Escuchar este paso','listen')+'</div>':'';
+}
 function controls(item){
  switch(item.action){
  case 'intro':return '<p class="note">Conciencia y relajación · práctica individual.</p>';
@@ -43,16 +54,18 @@ function controls(item){
  case 'awareness':return choices('awareness',[['yes','Identifico la zona'],['unsure','Tengo dudas'],['no','Todavía estoy ubicándola']]);
  case 'posture':return '<div class="posture">'+['seated','reclined'].map((id,i)=>'<button type="button" data-action="choose:posture:'+id+'" aria-pressed="'+(observations.posture===id)+'"><img src="'+assets[id]+'" alt="'+(i?'Recostado con apoyo':'Sentado con apoyo')+'">'+(i?'Recostado':'Sentado')+'</button>').join('')+'</div>';
  case 'guide':return practice();
- case 'screening':return choices(item.id,[['comfortable','Me encuentro cómodo'],['symptom','Tengo dolor, síntomas urinarios nuevos o tensión marcada']])+(observations[item.id]==='symptom'?'<p class="clinical">Suspende la práctica y solicita valoración clínica según los síntomas.</p>':'');
+ case 'guided-check':return choices('sensation',[['comfortable','Más comodidad'],['similar','Sensación similar']]);
+ case 'breath-cycle':return choices('cycle',[['inhale','Reconocí la inspiración'],['exhale','Reconocí la espiración'],['both','Reconocí las dos']]);
+ case 'screening':return choices(item.id,[['comfortable','Me encuentro cómodo'],['symptom','Necesito orientación']]);
  case 'coordination':return choices('breath',[['inhale','Inhala suave'],['exhale','Exhala sin apretar']])+'<p>'+escape(observations.breath==='inhale'?'Deja que el abdomen se expanda suavemente.':observations.breath==='exhale'?'Deja que el aire salga sin apretar.':'Observa cómo acompaña la región pélvica.')+'</p>';
- case 'anchor':return choices('anchor',[['hands','Contacto de las manos'],['body','Peso del cuerpo'],['sound','Sonido del entorno']]);
- case 'transfer':return choices('transfer',[['individual','Práctica individual'],['partner','Práctica en pareja']])+'<p>'+escape(observations.transfer==='partner'?'Acuerden una pausa durante las caricias y retomen el contacto de mutuo acuerdo.':observations.transfer==='individual'?'Antes de iniciar una práctica individual, percibe el apoyo y suelta los glúteos.':'Elige la situación que quieres practicar.')+'</p>';
- case 'safety':return '<p class="clinical">La imposibilidad de orinar, el dolor abdominal intenso o el dolor testicular repentino e intenso requieren atención inmediata.</p>';
+ case 'anchor':return choices('anchor',[['hands','Contacto de las manos'],['body','Peso del cuerpo'],['sound','Sonido del entorno']])+selectedGuidance('anchor');
+ case 'transfer':return choices('transfer',[['individual','Práctica individual'],['partner','Práctica en pareja']])+selectedGuidance('transfer');
+ case 'safety':return '<details><summary>Cuándo pedir orientación</summary><p>'+escape(safetyGuidance)+'</p></details>';
  case 'library':return '<div class="choices day24-options">'+[['awareness','Ubicar la zona'],['breath','Acompañar con respiración'],['release','Soltar tensión']].map(([key,label])=>button('open-library-guide:'+key,label)).join('')+'</div>';
- case 'progression':return choices('progression',[['posture','Ajustar mi postura'],['repeat','Repetir una guía breve'],['routine','Integrarla en mi rutina']]);
+ case 'progression':return choices('progression',[['posture','Ajustar mi postura'],['repeat','Repetir una guía breve'],['routine','Integrarla en mi rutina']])+selectedGuidance('progression');
  case 'perception':return '<div class="choices day24-options">'+[['support','Reconozco el apoyo'],['breath','Reconozco mi respiración'],['tension','Identifico tensión'],['unclear','Sigo explorando']].map(([key,label])=>button('open-perception-guide:'+key,label,'',observations.perception===key)).join('')+'</div>';
  case 'checkin':return '<label for="tension">Tensión percibida (opcional): <output id="value">'+escape(observations.tension??'Sin registrar')+'</output></label><input id="tension" type="range" min="0" max="10" step="1" value="'+(observations.tension??0)+'">'+choices('ease',[['easy','Fácil'],['regular','Regular'],['difficult','Difícil']])+button('omit-checkin','Omitir medición');
- case 'close':return choices('next',[['awareness','Reconocer la zona'],['breath','Respirar con calma'],['release','Reducir el esfuerzo']]);
+ case 'close':return choices('next',[['awareness','Reconocer la zona'],['breath','Respirar con calma'],['release','Reducir el esfuerzo']])+selectedGuidance('next');
  default:return '';
  }
 }
@@ -63,7 +76,7 @@ const relaxationVisual=()=>picture('animation','Animación del piso pélvico al 
 function render(){
  const header='<header class="session-header"><div class="session-brand"><span aria-hidden="true">SPM</span><div><b>Pelvic Floor Lab</b><small>Conciencia · Relajación</small></div></div><div class="session-week"><strong>Semana '+week+' de 4</strong><span>Sesión '+encounter+' de 2</span></div></header><progress max="'+items.length+'" value="'+Math.min(index+1,items.length)+'" aria-label="Avance de la sesión"></progress>';
  if(!valid()){pauseGuide();root.innerHTML=header+'<h1>Consulta la orientación de seguridad</h1><p>Tu información clínica indica que debes revisar la práctica antes de continuar.</p>'+button('leave','Volver a Hoy','gold');return}
- if(clinicalStop){root.innerHTML=header+'<h1>Cuida tu comodidad</h1><p>Descansa y respira con naturalidad. Si el malestar persiste, es nuevo o empeora, solicita valoración.</p>'+button('leave','Volver a Hoy','gold');return}
+ if(clinicalStop){root.innerHTML=header+'<h1>Cuida tu comodidad</h1><p>Descansa y respira con naturalidad. Si el malestar persiste, es nuevo o empeora, solicita valoración.</p>'+(session>=3?'<details open><summary>Cuándo pedir orientación</summary><p>'+escape(safetyGuidance)+'</p></details>':'')+button('leave','Volver a Hoy','gold');return}
  if(view==='library-guide'){
   const guide=catalog.day24Guides?.[libraryGuideKey];if(!guide){view='activity';render();return}
   root.innerHTML=header+'<p class="note">Día '+ctx.day+' · Guía orientativa</p><h1>'+escape(guide.title)+'</h1>'+picture(guide.visual,guide.visualAlt)+button('listen','Escuchar guía','gold listen')+'<div class="status" data-audio-status role="status"></div><p>'+escape(guide.cue)+'</p><details><summary>Leer instrucciones</summary><p>'+escape(guide.trainer)+'</p></details><div class="nav">'+button('return-library','Volver a las opciones')+button('continue-library','Continuar sesión','gold')+'</div>';return;
@@ -107,6 +120,11 @@ root.addEventListener('click',e=>{
  if(act==='leave'){pauseGuide();void host.close();return}
  if(!valid()){render();return}
  if(act==='listen'){const guide=view==='library-guide'?catalog.day24Guides?.[libraryGuideKey]:view==='perception-guide'?catalog.day26Guides?.[libraryGuideKey]:null;const item=items[index];if(guide)audio(guide.trainer,(view==='perception-guide'?'day26-':'day24-')+libraryGuideKey);else audio(item.trainer,item.id);return}
+ if(act.startsWith('listen-choice:')){
+  const field=act.split(':')[1],cue=guidance[field]?.[observations[field]];
+  if(cue)audio(cue,act);
+  return;
+ }
  if(act.startsWith('open-perception-guide:')){const key=act.split(':')[1];if(view!=='activity'||items[index]?.id!=='progress'||!Object.prototype.hasOwnProperty.call(catalog.day26Guides||{},key))return;pauseGuide();observations.perception=key;libraryGuideKey=key;view='perception-guide';render();return}
  if(act==='return-perception'||act==='continue-perception'){if(view!=='perception-guide')return;pauseGuide();libraryGuideKey=null;view='activity';if(act==='continue-perception'&&index<items.length-1)index++;render();return}
  if(act.startsWith('open-library-guide:')){const key=act.split(':')[1];if(view!=='activity'||items[index]?.id!=='library'||!Object.prototype.hasOwnProperty.call(catalog.day24Guides||{},key))return;pauseGuide();libraryGuideKey=key;view='library-guide';render();return}
