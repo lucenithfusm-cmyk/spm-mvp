@@ -105,12 +105,12 @@ test('each encounter shows its week and position, and the opening retains its an
  }
 });
 
-test('the guided practice advances automatically and leaves completion explicit',()=>{
+for(const session of [1,2])test('session '+session+' has narrated phases, a visible timer and optional duration',()=>{
  const file=name=>fs.readFileSync(path.join(root,'premium-v2/pelvic-floor-lab',name),'utf8');
  const handlers={},rootNode={innerHTML:'',addEventListener:(key,fn)=>{handlers[key]=fn},querySelector:()=>null};
- let now=0,tick,writes=0;
- const window={addEventListener(){},SPM_VOICE:{listen(){},cancel(){}},parent:{SPM_PELVIC_LAB_HOST:{
-  getContext:()=>({day:7,pelvicSession:2,origin:'dailyPlan',intent:'daily-relax',activityId:'pelvic-daily-lab',restriction:'none'}),
+ let now=0,tick,writes=0;const spoken=[];
+ const window={addEventListener(){},SPM_VOICE:{listen(text){spoken.push(text)},cancel(){}},parent:{SPM_PELVIC_LAB_HOST:{
+  getContext:()=>({day:session===1?3:7,pelvicSession:session,origin:'dailyPlan',intent:'daily-relax',activityId:'pelvic-daily-lab',restriction:'none'}),
   write:()=>{writes++;return true;}
  }}};
  const sandbox={window,document:{getElementById:()=>rootNode,addEventListener(){}},performance:{now:()=>now},
@@ -118,14 +118,26 @@ test('the guided practice advances automatically and leaves completion explicit'
  vm.runInNewContext(file('session-content-20261129.js'),sandbox);
  vm.runInNewContext(file('session-v3.js'),sandbox);
  const click=action=>handlers.click({target:{closest:()=>({dataset:{action}})}});
- click('next');
- click('guide-toggle');assert.match(rootNode.innerHTML,/<h2>Percibe<\/h2>/);
- now=12000;tick();assert.match(rootNode.innerHTML,/<h2>Respira<\/h2>/);
- now=36000;tick();assert.match(rootNode.innerHTML,/<h2>Suelta<\/h2>/);
+ if(session===1){
+  click('next');click('next');click('next');
+  assert.match(rootNode.innerHTML,/Semana 1 · Práctica guiada/);
+ }else{
+  assert.match(rootNode.innerHTML,/spm-pf-prepare\.gif/);
+  assert.match(rootNode.innerHTML,/spm-posture-seated-20261113\.webp/);
+  click('next');
+  assert.match(rootNode.innerHTML,/spm-pf-hand-on-abdomen\.gif/);
+  click('listen');assert.match(spoken.pop(),/Coloca una mano sobre el abdomen/);
+ }
+ assert.match(rootNode.innerHTML,/id="clock">00:00/);
+ assert.match(rootNode.innerHTML,/id="remaining">00:12/);
+ click('guide-toggle');assert.match(spoken.at(-1),/^Percibe\. Nota el apoyo/);
+ now=12000;tick();assert.match(spoken.at(-1),/^Respira\. Deja entrar/);
+ now=36000;tick();assert.match(spoken.at(-1),/^Suelta\. Afloja/);
  assert.match(rootNode.innerHTML,/Quédate con una sensación cómoda\./);
  now=54000;tick();assert.match(rootNode.innerHTML,/Repetir guía/);assert.equal(tick,null);
- assert.equal(writes,0);
- click('guide-end');click('next');
+ click('guide-toggle');now=55000;click('next');
+ assert.equal(tick,null);
  assert.match(rootNode.innerHTML,/Realicé la práctica<\/button>/);
+ assert.doesNotMatch(rootNode.innerHTML,/choose:performed:yes" aria-pressed="true"/);
  assert.equal(writes,0);
 });
