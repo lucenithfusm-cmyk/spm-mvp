@@ -141,3 +141,33 @@ for(const session of [1,2])test('session '+session+' has narrated phases, a visi
  assert.doesNotMatch(rootNode.innerHTML,/choose:performed:yes" aria-pressed="true"/);
  assert.equal(writes,0);
 });
+
+test('sessions 3–8 have distinct activities, visuals, and contextual narration',()=>{
+ const read=name=>fs.readFileSync(path.join(root,'premium-v2/pelvic-floor-lab',name),'utf8');
+ const fixtures=[
+  [3,'spm-pf-check.gif','next','Más comodidad','anatomy'],
+  [4,'spm-pf-day24-breathe.gif','next','Reconocí la inspiración','hand-on-abdomen'],
+  [5,'spm-posture-seated','choose:anchor:hands','Escuchar este paso','posture-seated'],
+  [6,'spm-pf-stop.gif','next','Cuándo pedir orientación','posture-reclined'],
+  [7,'spm-pf-day24-main.gif','next','Ajustar mi postura','posture-seated'],
+  [8,'spm-pf-day26-main.gif','next','Tensión percibida','spm-pf-day26-main.gif']
+ ];
+ for(const [session,visual,action,label,after] of fixtures){
+  const handlers={},spoken=[];
+  const box={innerHTML:'',querySelector:()=>null,addEventListener:(name,fn)=>{handlers[name]=fn}};
+  const ctx={day:session+7,pelvicSession:session,origin:'dailyPlan',intent:'daily-relax',activityId:'pelvic-daily-lab',restriction:'none'};
+  const window={addEventListener(){},SPM_VOICE:{listen:text=>spoken.push(text),cancel(){}},parent:{SPM_PELVIC_LAB_HOST:{getContext:()=>ctx,write:()=>assert.fail('Navigation must not save')}}};
+  const sandbox={window,document:{getElementById:()=>box,addEventListener(){}},clearInterval(){}};
+  vm.runInNewContext(read('session-content-20261129.js'),sandbox);
+  vm.runInNewContext(read('session-v3.js'),sandbox);
+  const click=action=>handlers.click({target:{closest:()=>({dataset:{action}})}});
+  assert.ok(box.innerHTML.includes(visual),String(session));
+  click(action);assert.ok(box.innerHTML.includes(label),String(session));assert.ok(box.innerHTML.includes(after),String(session));
+  if(session===5){click('listen-choice:anchor');assert.match(spoken.at(-1),/Deja descansar las manos/);}
+  if(session===6){
+   assert.match(box.innerHTML,/<details><summary>Cuándo pedir orientación/);
+   click('previous');click('choose:overload:symptom');assert.match(box.innerHTML,/<details open><summary>Cuándo pedir orientación/);
+   assert.doesNotMatch(box.innerHTML,/data-action="save"/);
+  }
+ }
+});
