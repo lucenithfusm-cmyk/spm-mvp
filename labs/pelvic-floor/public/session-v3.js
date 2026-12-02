@@ -38,8 +38,10 @@ function tickGuide(){
  updateClock();
 }
 const guidance={
+ recognitionStep:{support:'Nota el apoyo de la pelvis sobre el asiento y observa la zona resaltada, sin contraer.',breath:'Deja que el aire entre y salga con comodidad; observa el paso del aire.',release:'Afloja el esfuerzo de los glúteos y permite que la región perineal repose, sin empujar.'},
+ cycleStep:{inhale:'Deja que las costillas inferiores y el abdomen se expandan suavemente al inspirar.',exhale:'Deja salir el aire con naturalidad; afloja el esfuerzo y permite el reposo del piso pélvico.'},
  anchor:{hands:'Deja descansar las manos y nota su contacto mientras respiras.',body:'Nota el peso del cuerpo sobre el apoyo y afloja los glúteos al espirar.',sound:'Escucha un sonido del entorno y vuelve a él mientras dejas salir el aire.'},
- transfer:{individual:'Ensaya una pausa al sentarte. Nota el apoyo y afloja los glúteos mientras espiras.',partner:'Ensaya cómo acordar una pausa. Retomen el contacto piel a piel cuando ambos lo deseen.'},
+ transfer:{individual:'Al sentarte después de trabajar o antes de masturbarte, nota el apoyo del cuerpo, observa si sostienes tensión en los glúteos y afloja mientras respiras.',partner:'Durante el contacto piel a piel, acuerden una pausa, respiren con comodidad y retomen las caricias cuando ambos lo deseen.'},
  progression:{posture:'Ajusta el apoyo de la espalda o los pies y vuelve a probar la referencia que elegiste.',repeat:'Repite el paso que elegiste a un ritmo cómodo y observa qué te ayuda a recordarlo.',routine:'Elige un momento cotidiano para probar esa misma habilidad, como al sentarte después de trabajar.'},
  next:{awareness:'Al sentarte, repasa cómo reconoces el apoyo y la zona perineal.',breath:'Durante una pausa, observa el movimiento del abdomen al inspirar y al espirar.',release:'En un momento cómodo, deja descansar mandíbula, hombros y base de la pelvis.'}
 };
@@ -54,9 +56,9 @@ function controls(item){
  case 'awareness':return choices('awareness',[['yes','Identifico la zona'],['unsure','Tengo dudas'],['no','Todavía estoy ubicándola']]);
  case 'posture':return '<div class="posture">'+['seated','reclined'].map((id,i)=>'<button type="button" data-action="choose:posture:'+id+'" aria-pressed="'+(observations.posture===id)+'"><img src="'+assets[id]+'" alt="'+(i?'Recostado con apoyo':'Sentado con apoyo')+'">'+(i?'Recostado':'Sentado')+'</button>').join('')+'</div>';
  case 'guide':return practice();
- case 'guided-check':return choices('sensation',[['comfortable','Más comodidad'],['similar','Sensación similar']]);
- case 'breath-cycle':return choices('cycle',[['inhale','Reconocí la inspiración'],['exhale','Reconocí la espiración'],['both','Reconocí las dos']]);
- case 'screening':return choices(item.id,[['comfortable','Me encuentro cómodo'],['symptom','Necesito orientación']]);
+ case 'guided-check':return '<section><h2>Reconoce el apoyo, la respiración y el reposo</h2>'+choices('recognitionStep',[['support','Percibe el apoyo'],['breath','Acompaña la respiración'],['release','Suelta el esfuerzo']])+selectedGuidance('recognitionStep')+'<h2>¿Qué percibiste?</h2>'+choices('sensation',[['comfortable','Más comodidad'],['similar','Sensación similar'],['exploring','Sigo explorando']])+button('stop','Detener por malestar')+'</section>';
+ case 'breath-cycle':return '<section><h2>Practica un ciclo a tu ritmo</h2>'+choices('cycleStep',[['inhale','Inspirar suavemente'],['exhale','Espirar y soltar']])+selectedGuidance('cycleStep')+'<h2>¿Qué reconociste?</h2>'+choices('cycle',[['inhale','Reconocí la inspiración'],['exhale','Reconocí la espiración'],['both','Reconocí las dos'],['exploring','Sigo explorando']])+button('stop','Detener por malestar')+'</section>';
+ case 'screening':return '<section><h2>'+(item.id==='overload'?'¿Qué notaste durante o después de practicar?':'¿Cómo te encuentras hoy?')+'</h2>'+choices(item.id,[['comfortable','Me encuentro cómodo'],['uncertain','Todavía estoy reconociendo las sensaciones'],['symptom','Necesito orientación por dolor, ardor, pesadez o síntomas urinarios nuevos']])+'</section>';
  case 'coordination':return choices('breath',[['inhale','Inhala suave'],['exhale','Exhala sin apretar']])+'<p>'+escape(observations.breath==='inhale'?'Deja que el abdomen se expanda suavemente.':observations.breath==='exhale'?'Deja que el aire salga sin apretar.':'Observa cómo acompaña la región pélvica.')+'</p>';
  case 'anchor':return choices('anchor',[['hands','Contacto de las manos'],['body','Peso del cuerpo'],['sound','Sonido del entorno']])+selectedGuidance('anchor');
  case 'transfer':return choices('transfer',[['individual','Práctica individual'],['partner','Práctica en pareja']])+selectedGuidance('transfer');

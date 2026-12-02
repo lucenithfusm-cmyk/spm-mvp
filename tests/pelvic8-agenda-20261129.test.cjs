@@ -146,11 +146,11 @@ test('sessions 3–8 have distinct activities, visuals, and contextual narration
  const read=name=>fs.readFileSync(path.join(root,'premium-v2/pelvic-floor-lab',name),'utf8');
  const fixtures=[
   [3,'spm-pf-check.gif','next','Más comodidad','anatomy'],
-  [4,'spm-pf-day24-breathe.gif','next','Reconocí la inspiración','hand-on-abdomen'],
+  [4,'spm-pelvic-relaxation-animation.webp','next','Reconocí la inspiración','pelvic-anatomy'],
   [5,'spm-posture-seated','choose:anchor:hands','Escuchar este paso','posture-seated'],
   [6,'spm-pf-stop.gif','next','Cuándo pedir orientación','posture-reclined'],
-  [7,'spm-pf-day24-main.gif','next','Ajustar mi postura','posture-seated'],
-  [8,'spm-pf-day26-main.gif','next','Tensión percibida','spm-pf-day26-main.gif']
+  [7,'spm-pf-day24-main.gif','next','Ajustar mi postura','Integrarla en mi rutina'],
+  [8,'spm-pf-day26-main.gif','next','Tensión percibida','Omitir medición']
  ];
  for(const [session,visual,action,label,after] of fixtures){
   const handlers={},spoken=[];
@@ -163,6 +163,9 @@ test('sessions 3–8 have distinct activities, visuals, and contextual narration
   const click=action=>handlers.click({target:{closest:()=>({dataset:{action}})}});
   assert.ok(box.innerHTML.includes(visual),String(session));
   click(action);assert.ok(box.innerHTML.includes(label),String(session));assert.ok(box.innerHTML.includes(after),String(session));
+  if(session===3){click('choose:recognitionStep:support');click('listen-choice:recognitionStep');assert.match(spoken.at(-1),/apoyo de la pelvis/);click('choose:recognitionStep:release');assert.match(box.innerHTML,/permite que la región perineal repose/);}
+  if(session===4){click('choose:cycleStep:inhale');click('listen-choice:cycleStep');assert.match(spoken.at(-1),/costillas inferiores/);click('choose:cycleStep:exhale');assert.match(box.innerHTML,/reposo del piso pélvico/);}
+  if(session===8)assert.doesNotMatch(box.innerHTML,/spm-pf-day26-main\.gif/);
   if(session===5){click('listen-choice:anchor');assert.match(spoken.at(-1),/Deja descansar las manos/);}
   if(session===6){
    assert.match(box.innerHTML,/<details><summary>Cuándo pedir orientación/);
@@ -171,3 +174,5 @@ test('sessions 3–8 have distinct activities, visuals, and contextual narration
   }
  }
 });
+
+test('synthetic review defaults to eight Lab encounters',()=>{const code=fs.readFileSync(path.join(root,'premium-v2/program-review-v1.js'),'utf8');assert.ok(code.includes("params.get('agenda')==='v1'?'spm-20261127-v1':'spm-20261129-v3'"));});
