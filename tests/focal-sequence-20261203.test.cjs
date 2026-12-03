@@ -24,7 +24,7 @@ test('readiness is explicit, five learning records are needed, later sessions ar
 // Regression contracts: these new restrictions only apply to the progressive version.
 test('the shared bridge resolves the current assignment, not legacy calendar dates; readiness is rechecked before persistence',()=>{
  const s=fs.readFileSync(require.resolve('../premium-v2/sensate-lab-bridge-v1.js'),'utf8');
- assert.match(s,/function dailyFocus/);assert.match(s,/sameAssignment\(activity,actualAssignment\(\)\)/);assert.match(s,/phaseReady\(ctx\(\),readiness\?\.modality\)/);
+ assert.match(s,/const dailyFocus=/);assert.match(s,/sameAssignment\(activity,actualAssignment\(\)\)/);assert.match(s,/phaseReady\(ctx\(\),readiness\?\.modality\)/);
  assert.match(s,/phaseIIReferenceOnly:newSequence\(ctx\(\)\)&&origin==='library'/);
 });
 test('Desire retains its original comfort and pressure checks and adds the five-lesson check in version four',()=>{
