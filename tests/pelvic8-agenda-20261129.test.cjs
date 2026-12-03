@@ -27,7 +27,7 @@ test('client shared version and source inventory',()=>{
  for(const s of [live,review])assert.ok(s.includes('agenda-pelvic8-20261129.js'));
 });
 
-test('premium visual mappings are clinically relevant and attached to content rather than date',()=>{const ctx={window:{}};vm.runInNewContext(fs.readFileSync(path.join(root,'premium-v2/pelvic-floor-lab/session-content-20261129.js'),'utf8'),ctx);const a=ctx.window.SPM_PELVIC8_CONTENT.activities;assert.equal(a.find(x=>x.id==='technique').visual,'');assert.equal(a.find(x=>x.id==='relax-first').visual,'seated');assert.equal(a.find(x=>x.id==='overload').visual,'reclined');assert.ok(a.every(x=>x.lead));});
+test('premium visual mappings are clinically relevant and attached to content rather than date',()=>{const ctx={window:{}};vm.runInNewContext(fs.readFileSync(path.join(root,'premium-v2/pelvic-floor-lab/session-content-20261129.js'),'utf8'),ctx);const a=ctx.window.SPM_PELVIC8_CONTENT.activities;assert.equal(a.find(x=>x.id==='technique').visual,'');assert.equal(a.find(x=>x.id==='relax-first').visual,'');assert.equal(a.find(x=>x.id==='overload').visual,'');assert.ok(a.every(x=>x.lead));});
 
 test('day 24: opens three independent optional visual guides and cancels audio on navigation',()=>{
  const window={},events={},root={innerHTML:'',addEventListener:(name,fn)=>{events[name]=fn},querySelector:()=>null};
@@ -41,7 +41,7 @@ test('day 24: opens three independent optional visual guides and cancels audio o
  vm.runInContext(file('session-content-20261129.js'),box);
  vm.runInContext(file('session-v3.js'),box);
  const click=act=>events.click({target:{closest:()=>({dataset:{action:act}})}});
- assert.match(root.innerHTML,/pelvic-anatomy-Be2oguaa\.jpg/);
+ assert.match(root.innerHTML,/Ubicar la zona/);
  for(const [key,asset] of [['awareness','pelvic-anatomy-Be2oguaa.jpg'],['breath','spm-pf-day24-breathe.gif'],['release','spm-pelvic-relaxation-animation.webp']]){
   click('open-library-guide:'+key);
   assert.ok(root.innerHTML.includes(asset));
@@ -49,7 +49,7 @@ test('day 24: opens three independent optional visual guides and cancels audio o
   click('listen');
   assert.equal(spoken,window.SPM_PELVIC8_CONTENT.day24Guides[key].trainer);
   click('return-library');
-  assert.match(root.innerHTML,/pelvic-anatomy-Be2oguaa\.jpg/);
+  assert.match(root.innerHTML,/Ubicar la zona/);
  }
  assert.equal(writes,0);assert.equal(canceled,3);
  click('open-library-guide:release');click('continue-library');
@@ -69,7 +69,7 @@ test('day 26: distinct feedback guides; navigation does not complete practice',(
  vm.runInContext(file('session-content-20261129.js'),box);
  vm.runInContext(file('session-v3.js'),box);
  const click=act=>events.click({target:{closest:()=>({dataset:{action:act}})}});
- assert.match(root.innerHTML,/spm-posture-seated-20261113\.webp/);
+ assert.match(root.innerHTML,/Comenzar mi práctica/);
  for(const [key,asset] of [['support','spm-posture-seated-20261113.webp'],['breath','spm-pf-day26-breathe.gif'],['tension','pelvic-anatomy-Be2oguaa.jpg'],['unclear','spm-posture-seated-20261113.webp']]){
   click('open-perception-guide:'+key);
   assert.ok(root.innerHTML.includes(asset));
@@ -77,12 +77,13 @@ test('day 26: distinct feedback guides; navigation does not complete practice',(
   click('listen');
   assert.equal(spoken,window.SPM_PELVIC8_CONTENT.day26Guides[key].trainer);
   click('return-perception');
-  assert.match(root.innerHTML,/spm-posture-seated-20261113\.webp/);
+  assert.match(root.innerHTML,/Comenzar mi práctica/);
   assert.ok(root.innerHTML.includes('data-action="open-perception-guide:'+key+'" aria-pressed="true"'));
  }
  assert.equal(writes,0);assert.equal(canceled,4);
  click('open-perception-guide:unclear');click('continue-perception');
- assert.match(root.innerHTML,/Registra tu experiencia/);assert.equal(writes,0);
+ assert.match(root.innerHTML,/Comenzar mi práctica/);assert.equal(writes,0);
+ click('guide-end');assert.match(root.innerHTML,/Registra tu experiencia/);assert.equal(writes,0);
 });
 
 test('each encounter shows its week, position and unified premium objective',()=>{
@@ -129,49 +130,41 @@ for(const session of [1,2])test('session '+session+' has narrated phases, a visi
  }
  assert.match(rootNode.innerHTML,/id="clock">00:00/);
  assert.match(rootNode.innerHTML,/id="remaining">00:12/);
- click('guide-toggle');assert.match(spoken.at(-1),/^Percibe\. Nota el apoyo/);
- now=12000;tick();assert.match(spoken.at(-1),/^Respira\. Deja entrar/);
- now=36000;tick();assert.match(spoken.at(-1),/^Suelta\. Afloja/);
- assert.match(rootNode.innerHTML,/Quédate con una sensación cómoda\./);
+ click('guide-toggle');assert.match(spoken.at(-1),session===1?/^Percibe\. Nota el apoyo/:/^Apoya la espalda/);
+ now=12000;tick();assert.match(spoken.at(-1),session===1?/^Dirige la atención/:/^Deja entrar/);
+ now=36000;tick();assert.match(spoken.at(-1),session===1?/^Suelta\./:/^Permite que la mandíbula/);
  now=54000;tick();assert.match(rootNode.innerHTML,/Repetir guía/);assert.equal(tick,null);
  click('guide-toggle');now=55000;click('next');
  assert.equal(tick,null);
- assert.match(rootNode.innerHTML,/Realicé la práctica<\/button>/);
- assert.doesNotMatch(rootNode.innerHTML,/choose:performed:yes" aria-pressed="true"/);
+ assert.match(rootNode.innerHTML,/Volver a mi entrenamiento/);
+ assert.doesNotMatch(rootNode.innerHTML,/data-action="save"/);
  assert.equal(writes,0);
 });
 
-test('sessions 3–8 have distinct activities, visuals, and contextual narration',()=>{
+test('all eight sessions have distinct narrated exercises, explicit completion and one concise outcome',()=>{
  const read=name=>fs.readFileSync(path.join(root,'premium-v2/pelvic-floor-lab',name),'utf8');
- const fixtures=[
-  [3,'spm-posture-seated','next','Más comodidad','anatomy'],
-  [4,'spm-pf-day24-breathe.gif','next','Reconocí la inspiración','pelvic-anatomy'],
-  [5,'spm-posture-seated','choose:anchor:hands','Escuchar este paso','posture-seated'],
-  [6,'spm-posture-reclined','next','Cuándo pedir orientación','posture-reclined'],
-  [7,'pelvic-anatomy','next','Ajustar mi postura','Integrarla en mi rutina'],
-  [8,'spm-posture-seated','next','Tensión percibida','Omitir medición']
- ];
- for(const [session,visual,action,label,after] of fixtures){
-  const handlers={},spoken=[];
-  const box={innerHTML:'',querySelector:()=>null,addEventListener:(name,fn)=>{handlers[name]=fn}};
-  const ctx={day:session+7,pelvicSession:session,origin:'dailyPlan',intent:'daily-relax',activityId:'pelvic-daily-lab',restriction:'none'};
-  const window={addEventListener(){},SPM_VOICE:{listen:text=>spoken.push(text),cancel(){}},parent:{SPM_PELVIC_LAB_HOST:{getContext:()=>ctx,write:()=>assert.fail('Navigation must not save')}}};
-  const sandbox={window,document:{getElementById:()=>box,addEventListener(){}},clearInterval(){}};
+ const titles=new Set();
+ for(let session=1;session<=8;session++){
+  const handlers={},spoken=[],writes=[],results=[],state={},box={innerHTML:'',querySelector:()=>null,addEventListener:(n,f)=>{handlers[n]=f}};
+  const ctx={day:3,pelvicSession:session,origin:'dailyPlan',intent:'daily-relax',activityId:'pelvic-daily-lab',restriction:'none'};
+  let now=0,tick=null;
+  const window={addEventListener(){},SPM_VOICE:{listen:x=>spoken.push(x),cancel(){}},parent:{SPM_PELVIC_LAB_HOST:{getContext:()=>ctx,getState:()=>state,write:(k,v)=>{state[k]=v;writes.push(k);return true},onResult:r=>{results.push(r);return true},close(){}}}};
+  const sandbox={window,document:{getElementById:()=>box,addEventListener(){}},performance:{now:()=>now},setInterval:f=>{tick=f;return 1},clearInterval:()=>{tick=null}};
   vm.runInNewContext(read('session-content-20261129.js'),sandbox);
   vm.runInNewContext(read('session-v3.js'),sandbox);
   const click=action=>handlers.click({target:{closest:()=>({dataset:{action}})}});
-  assert.ok(box.innerHTML.includes(visual),String(session));
-  click(action);assert.ok(box.innerHTML.includes(label),String(session));assert.ok(box.innerHTML.includes(after),String(session));
-  if(session===3){click('choose:recognitionStep:support');click('listen-choice:recognitionStep');assert.match(spoken.at(-1),/apoyo de la pelvis/);click('choose:recognitionStep:release');assert.match(box.innerHTML,/permite que la región perineal repose/);}
-  if(session===4){click('choose:cycleStep:inhale');click('listen-choice:cycleStep');assert.match(spoken.at(-1),/costillas inferiores/);click('choose:cycleStep:exhale');assert.match(box.innerHTML,/reposo del piso pélvico/);}
-  if(session===8)assert.doesNotMatch(box.innerHTML,/spm-posture-seated-20261113\.webp/);
-  if(session===5){click('listen-choice:anchor');assert.match(spoken.at(-1),/Deja descansar las manos/);}
-  if(session===6){
-   assert.match(box.innerHTML,/<details><summary>Cuándo pedir orientación/);
-   click('previous');click('choose:overload:symptom');assert.match(box.innerHTML,/<details open><summary>Cuándo pedir orientación/);
-   assert.doesNotMatch(box.innerHTML,/data-action="save"/);
-  }
+  for(let n=0;n<(session===1?3:session===8?0:1);n++)click('next');
+  const profile=window.SPM_PELVIC8_CONTENT.practices[session-1];titles.add(profile.title);
+  assert.ok(box.innerHTML.includes(profile.title));assert.match(box.innerHTML,/Comenzar mi práctica/);
+  click('guide-toggle');assert.ok(tick);const first=spoken.at(-1);
+  now=profile.steps[0].seconds*1000;tick();assert.notEqual(spoken.at(-1),first);
+  click('guide-end');
+  if(session===8){assert.match(box.innerHTML,/Registra tu experiencia/);click('next');click('next');}
+  assert.match(box.innerHTML,/Cierra tu práctica/);assert.doesNotMatch(box.innerHTML,/choose:performed:/);
+  assert.equal(writes.length,0);
+  click('choose:outcome:release');click('choose:voluntaryControl:yes');click('save');
+  assert.equal(results.length,1);assert.equal(results[0].weekly.session,session);assert.equal(results[0].fullRelease,true);
  }
+ assert.equal(titles.size,8);
 });
-
 test('synthetic review defaults to eight Lab encounters',()=>{const code=fs.readFileSync(path.join(root,'premium-v2/program-review-v1.js'),'utf8');assert.ok(code.includes("params.get('agenda')==='v1'?'spm-20261127-v1':'spm-20261129-v3'"));});
