@@ -54,6 +54,7 @@ function updateUrl(){
  const url=new URL(location.href);
  url.searchParams.set('programa',program);url.searchParams.set('dia',String(day));
  history.replaceState(null,'',url);
+ const focalLink=$('reviewFocalSequence');if(focalLink){const focalUrl=new URL(url);focalUrl.searchParams.set('agenda','focalizacion');focalUrl.searchParams.delete('abrir');focalLink.href=focalUrl.href;focalLink.hidden=reviewScheduleVersion==='spm-20261203-v4';}
  const pelvicLink=$('reviewPelvic8');
  if(!pelvicLink)return;
  pelvicLink.hidden=['spm-20261129-v3','spm-20261203-v4'].includes(reviewScheduleVersion);

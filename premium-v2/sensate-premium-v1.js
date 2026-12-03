@@ -184,7 +184,7 @@ let id=isDaily?(assigned?.practiceId||'sf-solo'):'sf-focus-1';
 if(!PHASES[id])id='sf-solo';
 let screen=0,phase=0,selectedMode=null,explainPhase=0,explainingAll=false,guideSetupHeard=false,consent=false,performed=false,saved=false,busy=false,hasPain=false;
 let explainPauseTimer=0,explainPlaybackToken=0;
-let spmF2Visited=false;
+let spmF2Visited=false;let focalReadinessDraft={};
 let t=0,timer=0,running=false,voiceActive=false,entryId=null,error='',notification='',guideStarted=false,guideDone=false,phaseElapsed=0,halfwayNoted=false;
 let data={presenceBefore:5,pressureBefore:5,presenceAfter:5,pressureAfter:5,enjoyment:5,partnerComfort:7,comfort:'',ease:'',attention:'',repeat:'',discomfort:'',usefulStimuli:[],monitoringIntrusions:0,notes:'',focus2Rating:null,focus2Noted:[]};const touched=new Set();
 const isPartner=()=>id==='sf-focus-1'||id==='sf-focus-2'||['sf-i-3','sf-i-4','sf-i-5'].includes(id);
@@ -274,10 +274,11 @@ function resetType(next){
 function selectBranch(branch){
  if(!['individual','partner'].includes(branch))return;
  if(!canPractice()){error='Esta sesión pertenece a otro día del programa.';render();return}
- if(isDaily&&FOCUSI_DAILY_IDS.includes(assigned?.practiceId)){
-   const required=['sf-i-1','sf-i-2'].includes(assigned.practiceId)?'individual':'partner';
+ if((isDaily&&FOCUSI_DAILY_IDS.includes(assigned?.practiceId))||(META.focalSequence&&!isDaily&&FOCUSI_DAILY_IDS.includes(id))){
+   const lesson=isDaily?assigned.practiceId:id;
+   const required=['sf-i-1','sf-i-2'].includes(lesson)?'individual':'partner';
    if(branch!==required){error='Esta sesión tiene un recorrido propio. Elige la modalidad que aparece en pantalla.';render();return}
-   resetType(assigned.practiceId);return;
+   resetType(lesson);return;
  }
  const next=branch==='individual'?(assigned?.practiceId==='sf-focus-2'?'sf-focus-2-solo':assigned?.practiceId==='sf-communication'?'sf-communication':assigned?.practiceId==='sf-recovery'?'sf-recovery':'sf-solo'):(assigned?.practiceId==='sf-focus-2'?'sf-focus-2':'sf-focus-1');
  resetType(next);
@@ -1080,8 +1081,8 @@ function focalGate(c){
  const reviewOnly=c.phaseIIReferenceOnly===true;
  const partner=selectedMode==='partner';
  const controls=reason?'<p role="status">'+safeText(reason)+'</p><button type="button" class="gold full" data-act="focal-review">Repasar Focalización I</button>':
- '<p>Confirma tus condiciones de hoy. No necesitas conseguir una respuesta sexual.</p><label><input type="checkbox" id="focal-comfort"> El contacto previo de Focalización I me resultó cómodo.</label><label><input type="checkbox" id="focal-willing"> Deseo ampliar el contacto y sé que puedo parar.</label><label>Presión que siento ahora (0–10)<select id="focal-pressure"><option value="">Sin responder</option>'+Array.from({length:11},(_,i)=>'<option value="'+i+'">'+i+'</option>').join('')+'</select></label>'+
- (partner?'<label><input type="checkbox" id="focal-consent"> Ambos queremos participar y acordamos los límites.</label>':'')+
+ '<p>Confirma tus condiciones de hoy. No necesitas conseguir una respuesta sexual.</p><label><input type="checkbox" id="focal-comfort" '+(focalReadinessDraft.comfortable?'checked':'')+'> El contacto previo de Focalización I me resultó cómodo.</label><label><input type="checkbox" id="focal-willing" '+(focalReadinessDraft.willing?'checked':'')+'> Deseo ampliar el contacto y sé que puedo parar.</label><label>Presión que siento ahora (0–10)<select id="focal-pressure"><option value="">Sin responder</option>'+Array.from({length:11},(_,i)=>'<option value="'+i+'" '+(focalReadinessDraft.pressure===i?'selected':'')+'>'+i+'</option>').join('')+'</select></label>'+
+ (partner?'<label><input type="checkbox" id="focal-consent" '+(focalReadinessDraft.partnerConsent?'checked':'')+'> Ambos queremos participar y acordamos los límites.</label>':'')+
  '<button type="button" class="gold full" data-act="focal-authorize">Continuar a mi guía</button><button type="button" class="secondary full" data-act="focal-review">Prefiero repasar Focalización I</button>';
  return '<div class="layout sf-matte"><main><section class="card"><p class="eyebrow">SPM · FOCALIZACIÓN II</p><h2>'+ (reason?'Tu siguiente paso':'¿Te apetece ampliar el contacto?')+'</h2>'+controls+(error?'<p role="alert">'+safeText(error)+'</p>':'')+(reviewOnly?'<p>Consulta de la guía; sin segundo registro de práctica.</p>':'')+'<button type="button" class="secondary full" data-act="close">Volver a mi programa</button></section></main></div>';
 }
@@ -1177,6 +1178,7 @@ root.addEventListener('click',e=>{
  if(META.focalSequence&&act==='focal-authorize'){
   const pressure=root.querySelector('#focal-pressure')?.value;
   const values={comfortable:root.querySelector('#focal-comfort')?.checked===true,willing:root.querySelector('#focal-willing')?.checked===true,pressure:pressure===''||pressure==null?null:Number(pressure),partnerConsent:root.querySelector('#focal-consent')?.checked===true};
+  focalReadinessDraft=values;
   if(api.authorizeFocusII?.(values,selectedMode)!==true){error='Para ampliar el contacto, confirma comodidad, elección voluntaria y una presión menor de 7/10. En pareja, confirma el acuerdo de ambos.';render();return;}
   error='';render();return;
  }

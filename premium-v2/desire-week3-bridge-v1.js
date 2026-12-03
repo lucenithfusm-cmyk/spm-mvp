@@ -57,7 +57,7 @@ function safetyFrom(c,p,s,profile={},sensateState=null){
 }
 async function checkedSafety(c,p,s,profile,day,scope){
  let sensateState=null;
- if(day===19&&window.SPM_FOCAL_SEQUENCE?.enabled(c))sensateState=await window.SPM_SENSATE_RECORDS.read(scope);
+ if(day===19&&window.SPM_FOCAL_SEQUENCE?.enabled(c)){try{sensateState=await window.SPM_SENSATE_RECORDS.read(scope)}catch{/* Cannot establish prerequisites; keep phase I available. */}}
  return safetyFrom(c,p,s,profile,sensateState);
 }
 function clean(day,src,id){
