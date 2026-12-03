@@ -10,6 +10,10 @@
       "status": 404
     },
     {
+      "src": "^/premium-v2/assets/movement-daily-cards/source(?:/.*)?$",
+      "status": 404
+    },
+    {
       "src": "^/(?:index\\.html|Index\\.html|preview-v21\\.html)?$",
       "dest": "/premium-v2/program-paused.html",
       "headers": {
