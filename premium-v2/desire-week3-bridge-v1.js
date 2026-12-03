@@ -44,14 +44,21 @@ function needsReview(s){
   (spontaneous&&physical>=2)||(erectile&&['<3m','3-12m'].includes(s.onset))||h.has('rapid')||
   (spontaneous&&erectile&&physical+mood>=2)||(((h.has('fatigue')&&h.has('sleep'))||(typeof b.energy==='number'&&b.energy<=2))&&physical>=2)||s.distress===true||s.otherClinical===true;
 }
-function safetyFrom(c,p,s,profile={}){
+function safetyFrom(c,p,s,profile={},sensateState=null){
  const central=window.SPM_DAILY_PRACTICE?.safety?.(c)||lab.restriction?.(c)||(c?.safety==='urgent'?'urgent':c?.safety&&c.safety!=='none'?'review':'none');
  const acute=central==='urgent'||central==='unavailable'||p.acute===true||list(s.health).includes('acute');
  const review=central==='review'||profile.recommendation==='clinical-review'||needsReview(s);
  const pressure=number(s.pressure);
  const phase1Done=(Array.isArray(p.sessions)?p.sessions:[]).some(x=>x?.practiceId==='sensate-1'&&x.status==='completed'&&x.comfortable===true);
- const reason=acute?'Hay una alerta de salud activa':review?'Hay una revisión clínica pendiente':pressure===null?'No se ha registrado la presión actual':pressure>=7?'La presión registrada es elevada':!phase1Done?'No hay una fase I completada y marcada como cómoda':'';
+ const sequence=window.SPM_FOCAL_SEQUENCE;
+ const reviewed=!sequence?.enabled(c)||sequence.lessonsReviewed(sensateState,Number(c?.day));
+ const reason=acute?'Hay una alerta de salud activa':review?'Hay una revisión clínica pendiente':pressure===null?'No se ha registrado la presión actual':pressure>=7?'La presión registrada es elevada':!phase1Done?'No hay una fase I completada y marcada como cómoda':!reviewed?'Revisa las cinco sesiones de Focalización I antes de ampliar el contacto.':'';
  return {acute,review,pressure,phase1Done,phase2Allowed:!reason,reason};
+}
+async function checkedSafety(c,p,s,profile,day,scope){
+ let sensateState=null;
+ if(day===19&&window.SPM_FOCAL_SEQUENCE?.enabled(c))sensateState=await window.SPM_SENSATE_RECORDS.read(scope);
+ return safetyFrom(c,p,s,profile,sensateState);
 }
 function clean(day,src,id){
  const v=object(src),fields={};
@@ -147,7 +154,7 @@ function enqueue(m,completed=false,closing=false){
   if(!valid(m))throw Error('La sesión cambió. Vuelve a abrir tu práctica.');
   const bundle=await records.read(m.scope);if(!valid(m))throw Error('La sesión cambió durante el guardado.');
   const p=parse(bundle['spm-desire-program']),s=parse(bundle['spm-desire-state']);
-  const profile=parse(bundle['spm-desire-profile']),safety=safetyFrom(ctx(),p,s,profile);m.safety=safety;m.lastData={p,s,profile};
+  const profile=parse(bundle['spm-desire-profile']),safety=await checkedSafety(ctx(),p,s,profile,m.day,m.scope);if(!valid(m))throw Error('La sesión cambió durante la revisión de Focalización.');m.safety=safety;m.lastData={p,s,profile};
   let interrupted=closing&&!allowed(m);
   try{checkRecord(m,record,safety,completed)}catch(error){if(!closing)throw error;interrupted=true}
   // Leaving an activity is always possible in the same user/plan/day. If its
@@ -195,7 +202,7 @@ async function initialize(m){
  try{
   const bundle=await records.read(m.scope);if(!attached(m))return;
   const p=parse(bundle['spm-desire-program']),s=parse(bundle['spm-desire-state']),profile=parse(bundle['spm-desire-profile']);
-  m.safety=safetyFrom(ctx(),p,s,profile);m.lastData={p,s,profile};
+  m.safety=await checkedSafety(ctx(),p,s,profile,m.day,m.scope);if(!attached(m))return;m.lastData={p,s,profile};
   if(!m.initialized){
    const old=parse(p.detailNotes?.[NOTE+m.day]);
    const completedBefore=(Array.isArray(p.sessions)?p.sessions:[]).some(x=>x?.id===old.id&&x.day===m.day&&x.status==='completed');
@@ -236,7 +243,7 @@ async function open(opts={}){
  if(!allowed(m)){current=null;return false}
  try{
   const bundle=await records.read(scope);if(!allowed(m))return false;
-  m.safety=safetyFrom(ctx(),parse(bundle['spm-desire-program']),parse(bundle['spm-desire-state']),parse(bundle['spm-desire-profile']));
+  m.safety=await checkedSafety(ctx(),parse(bundle['spm-desire-program']),parse(bundle['spm-desire-state']),parse(bundle['spm-desire-profile']),m.day,m.scope);if(!allowed(m))return false;
   if(m.safety.acute||(day===17&&m.safety.review)){dispose(m);return legacyOpen(opts)}
  }catch{dispose(m);return false}
  const wrap=document.createElement('section');wrap.className='spm-ds-week3-root';wrap.setAttribute('aria-label','Deseo, día '+day+' interactivo');

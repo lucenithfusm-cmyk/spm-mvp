@@ -178,7 +178,7 @@ const isDaily=META.mode==='daily';
 const assigned=META.activity||null;
 const safeText=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function readRecords(){try{const rows=JSON.parse(api.getState()[KEY]||'[]');return Array.isArray(rows)?rows:[]}catch{return[]}}
-// No previous-session gate, medical review banner or test result is needed to begin Focus I/II.
+// Historical versions retain their former navigation. The progressive version checks preparation before Focus II.
 function canPractice(){const c=api.getContext();return !!c&&(!isDaily||(c.activity&&Number(c.activity.day)===Number(c.day)))}
 let id=isDaily?(assigned?.practiceId||'sf-solo'):'sf-focus-1';
 if(!PHASES[id])id='sf-solo';
@@ -193,7 +193,7 @@ const isFocusILesson=()=>['sf-i-2','sf-i-3','sf-i-4','sf-i-5'].includes(id);
 const isModernFocus=()=>isNewFocusI()||isFocusII();
 const isFocusII=()=>id==='sf-focus-2'||id==='sf-focus-2-solo';
 const originalDay=Number(META.day)||1;
-const existing=isDaily?readRecords().find(r=>r&&r.day===originalDay&&r.completed===true&&r.origin==='dailyPlan'):null;
+const existing=isDaily?readRecords().find(r=>r&&r.day===originalDay&&r.completed===true&&r.origin==='dailyPlan'&&(!META.focalSequence||(r.assignmentId===assigned?.assignmentId&&r.contentId===assigned?.contentId&&(r.practiceId===assigned?.practiceId||assigned?.practiceId==='sf-focus-2'&&r.practiceId==='sf-focus-2-solo')))):null;
 if(existing){entryId=existing.id||null;notification='Hay un registro previo de focalización en este día; comprobaré si ya está completado en tu programa.';}
 
 function clockText(n){const x=Math.max(0,Math.floor(n));return String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0')}
@@ -850,7 +850,8 @@ function spmApprovedFocusIIScreen(){
    hits+=spmF2Hit(rect,'explainstep','Escuchar paso '+(i+1)+': '+PHASES[id][i][0],i,{audio:true,choice:true,active:spmF2HeardStep===i});
   });
   hits+=spmF2Hit([26,1526,306,1617],'back','Anterior: volver a elegir modalidad');
-  hits+=spmF2Hit([506,1526,903,1617],'next','Ir a práctica guiada');
+  if(META.phaseIIReferenceOnly)hits+=spmF2Hit([506,1526,903,1617],'close','Cerrar consulta de la guía',undefined,{visibleText:'Volver a Hoy'});
+  else hits+=spmF2Hit([506,1526,903,1617],'next','Ir a práctica guiada');
  }else if(screen===3){
   const xs=[125,291,456,620,785];
   xs.forEach((x,i)=>{
@@ -899,7 +900,7 @@ function spmApprovedFocusIIScreen(){
   '<div class="spm-f2-artwork" role="group" aria-label="SPM Focalización II, pantalla '+page+' de 6 · '+mode+'" style="background-image:url(&quot;'+PREFIX+image+'&quot;)">'+
   '<span class="spm-approved-sr">'+safeText(caption)+'</span>'+hits+overlays+'</div>'+feedback+
   '<dialog class="spm-f2-dialog spm-f2-instructions" aria-label="Leer instrucciones"><button type="button" data-act="approvedinfo-close" class="spm-f2-dialog-close" aria-label="Cerrar instrucciones">×</button><h2>Instrucciones</h2><p>'+safeText(audioText())+'</p></dialog>'+
-  spmF2Extras()+'</div>';
+  spmF2Extras()+(META.phaseIIReferenceOnly?'<p class="spm-f2-feedback" role="status">Consulta de la guía aprobada. Para registrar una experiencia, abre la actividad asignada en Hoy.</p>':'')+'</div>';
 }
 
 function progress(){return '<div class="progress-rail" role="progressbar" aria-label="Progreso del recorrido" aria-valuemin="0" aria-valuemax="5" aria-valuenow="'+(screen+1)+'"><i style="width:'+((screen+1)*20)+'%"></i></div>'}
@@ -1069,7 +1070,25 @@ function footer(){
  if(screen===3)return '<div class="foot">'+back+'<span>4 / 5</span><button type="button" data-act="next" class="gold" '+(!performed?'disabled':'')+'>Evaluar</button></div>';
  return '<div class="foot">'+back+'<span>5 / 5</span><button type="button" data-act="'+(saved?'close':'save')+'" class="gold" '+(busy?'disabled':'')+'>'+(saved?'Finalizar':busy?'Guardando…':'Guardar experiencia')+'</button></div>';
 }
+function focalPicker(){
+ return '<div class="layout sf-matte"><main><section class="card"><p class="eyebrow">SPM · BIBLIOTECA</p><h2>Repasa Focalización Sensorial</h2><p>Aprende hoy y practica cuando quieras. Las sesiones en pareja no son una obligación para avanzar en el programa.</p>'+
+ FOCUSI_DAILY_IDS.map((key,i)=>'<button type="button" class="gold full" data-act="focal-lesson" data-value="'+key+'">I · '+(i+1)+'/5 · '+safeText(FOCUSI_TITLES[key])+'</button>').join('')+
+ '<button type="button" class="secondary full" data-act="focal-lesson" data-value="sf-focus-2">Consultar Focalización II</button><p>La consulta no crea una segunda práctica de Focalización II. Registra tu experiencia desde la actividad asignada en Hoy.</p><button type="button" data-act="close" class="secondary full">Volver a mi programa</button></section></main></div>';
+}
+function focalGate(c){
+ const reason=c.phaseIIReason;
+ const reviewOnly=c.phaseIIReferenceOnly===true;
+ const partner=selectedMode==='partner';
+ const controls=reason?'<p role="status">'+safeText(reason)+'</p><button type="button" class="gold full" data-act="focal-review">Repasar Focalización I</button>':
+ '<p>Confirma tus condiciones de hoy. No necesitas conseguir una respuesta sexual.</p><label><input type="checkbox" id="focal-comfort"> El contacto previo de Focalización I me resultó cómodo.</label><label><input type="checkbox" id="focal-willing"> Deseo ampliar el contacto y sé que puedo parar.</label><label>Presión que siento ahora (0–10)<select id="focal-pressure"><option value="">Sin responder</option>'+Array.from({length:11},(_,i)=>'<option value="'+i+'">'+i+'</option>').join('')+'</select></label>'+
+ (partner?'<label><input type="checkbox" id="focal-consent"> Ambos queremos participar y acordamos los límites.</label>':'')+
+ '<button type="button" class="gold full" data-act="focal-authorize">Continuar a mi guía</button><button type="button" class="secondary full" data-act="focal-review">Prefiero repasar Focalización I</button>';
+ return '<div class="layout sf-matte"><main><section class="card"><p class="eyebrow">SPM · FOCALIZACIÓN II</p><h2>'+ (reason?'Tu siguiente paso':'¿Te apetece ampliar el contacto?')+'</h2>'+controls+(error?'<p role="alert">'+safeText(error)+'</p>':'')+(reviewOnly?'<p>Consulta de la guía; sin segundo registro de práctica.</p>':'')+'<button type="button" class="secondary full" data-act="close">Volver a mi programa</button></section></main></div>';
+}
 function render(){
+ const c=api.getContext();
+ if(c?.focalSequence&&!isDaily&&id==='sf-focus-1'&&screen===0){root.innerHTML=focalPicker();return;}
+ if(c?.focalSequence&&isFocusII()&&(c.phaseIIReason||screen>=2&&!c.phaseIIReferenceOnly&&c.phaseIIReady!==selectedMode)){root.innerHTML=focalGate(c);return;}
  if(id==='sf-i-1'&&screen>=0&&screen<=4){root.innerHTML=spmApprovedSession1Screen();return;}
  if(isFocusII()&&screen>=0&&screen<=5){
   root.innerHTML=spmApprovedFocusIIScreen();
@@ -1099,7 +1118,6 @@ function render(){
   root.innerHTML=spmArtworkScreen();
   return;
  }
- const c=api.getContext();
  const title=isDaily?safeText(assigned?.title||LABELS[id]):safeText(LABELS[id]);
  root.innerHTML='<div class="layout sf-matte'+(isNewFocusI()?' sensate-day-'+(FOCUSI_DAILY_IDS.indexOf(id)+1):'')+(isFocusII()?' focusii-theme':'')+'"><header><div class="brand"><b>SPM</b><small>FOCALIZACIÓN SENSORIAL</small></div>'+
  '<div class="header-actions">'+(isDaily?'':'<button type="button" data-act="library" class="subtle" title="Biblioteca">Biblioteca</button>')+'<button type="button" data-act="close" class="close sensate-return" aria-label="Volver a mi programa">← Volver a mi programa</button></div></header>'+progress()+
@@ -1114,6 +1132,7 @@ function readValue(el){const key=el.dataset.field;if(!key)return;if(key==='conse
 function recommendation(){if(data.discomfort==='dolor')return 'reduce-pressure';if(data.pressureAfter>=7||data.monitoringIntrusions>=4)return 'reduce-pressure';if(isPartner()&&['presenceAfter','pressureAfter','enjoyment','partnerComfort'].every(k=>touched.has(k))&&data.presenceAfter>=7&&data.pressureAfter<=3&&data.enjoyment>=6&&data.partnerComfort>=6)return 'progress';return 'repeat'}
 async function save(){error='';notification='';if(saved){notification='Esta práctica ya está guardada.';render();return}if(busy)return;
 if(!canPractice()){error='Esta sesión pertenece a otro día del programa. Regresa a tu actividad asignada.';render();return}
+if(META.focalSequence&&isFocusII()){const c=api.getContext();if(c.phaseIIReason||c.phaseIIReferenceOnly||c.phaseIIReady!==selectedMode){error='Confirma tu preparación antes de ampliar el contacto.';render();return}}
 if(!performed&&!isFocusILesson()&&id!=='sf-i-1'){error='Primero confirma que realizaste la práctica guiada.';render();return}
 if(!isModernFocus()&&isPartner()&&!consent){error='Para una práctica en pareja, ambos deben haber aceptado participar.';render();return}
 const missing=(isModernFocus()?[]:['comfort','ease','attention','repeat','discomfort']).find(x=>!data[x]);
@@ -1124,6 +1143,7 @@ try{
  const rows=readRecords(),day=Number(api.getContext().day),entry={
   id:entryId||(entryId=(window.crypto?.randomUUID?.()||'sensate-'+Date.now()+'-'+Math.floor(Math.random()*100000))),
   day,origin:isDaily?'dailyPlan':'library',practiceId:id,completed:true,savedAt:new Date().toISOString(),
+  ...(META.focalSequence&&isDaily?{assignmentId:assigned?.assignmentId,contentId:assigned?.contentId,sourceDay:assigned?.sourceDay,scheduledDay:day,scheduleVersion:assigned?.scheduleVersion}:{}),
   ...((isFocusILesson()||id==='sf-i-1')?{lessonCompleted:true,intimatePracticeCompleted:null,lessonFormat:'learn-now-practice-later',followUp:null}:{}),
   presenceBefore:isModernFocus()?null:data.presenceBefore,presenceAfter:isModernFocus()&&!touched.has('presenceAfter')?null:data.presenceAfter,
   pressureBefore:isModernFocus()?null:data.pressureBefore,pressureAfter:isModernFocus()&&!touched.has('pressureAfter')?null:data.pressureAfter,
@@ -1149,6 +1169,21 @@ finally{busy=false;render()}
 root.addEventListener('click',e=>{
  const button=e.target.closest('[data-act]');if(!button||button.disabled)return;
  const act=button.dataset.act;
+ if(META.focalSequence&&act==='focal-lesson'&&!isDaily){
+  const key=button.dataset.value;if(![...FOCUSI_DAILY_IDS,'sf-focus-2'].includes(key))return;
+  entryId=null;saved=false;resetType(key);selectedMode=null;screen=0;render();return;
+ }
+ if(META.focalSequence&&act==='focal-review'){stopAudio();stopClock();void api.openLibrary();return;}
+ if(META.focalSequence&&act==='focal-authorize'){
+  const pressure=root.querySelector('#focal-pressure')?.value;
+  const values={comfortable:root.querySelector('#focal-comfort')?.checked===true,willing:root.querySelector('#focal-willing')?.checked===true,pressure:pressure===''||pressure==null?null:Number(pressure),partnerConsent:root.querySelector('#focal-consent')?.checked===true};
+  if(api.authorizeFocusII?.(values,selectedMode)!==true){error='Para ampliar el contacto, confirma comodidad, elección voluntaria y una presión menor de 7/10. En pareja, confirma el acuerdo de ambos.';render();return;}
+  error='';render();return;
+ }
+ if(META.focalSequence&&isFocusII()&&!['close','back'].includes(act)){
+  const current=api.getContext();
+  if(current.phaseIIReason||screen>=2&&!current.phaseIIReferenceOnly&&current.phaseIIReady!==selectedMode){stopAudio();stopClock();render();return;}
+ }
  if(id==='sf-i-1'&&['s1concept','s1prep','s1task'].includes(act)){
   const key=button.dataset.value,text=SPM_S1_CLINICAL_AUDIO[key];
   if(!Object.prototype.hasOwnProperty.call(SPM_S1_CLINICAL_AUDIO,key))return;
@@ -1212,7 +1247,7 @@ root.addEventListener('click',e=>{
    resetType(spmF2Choice==='individual'?'sf-focus-2-solo':'sf-focus-2');
    spmF2HeardStep=-1;return;
   }
-  if(screen===2){go(3);return}
+  if(screen===2){if(META.phaseIIReferenceOnly){void api.close();return}go(3);return}
   if(screen===3){
    if(!guideStarted){error='Inicia los pasos de la práctica antes de registrar una experiencia.';render();return}
    if(phase<4&&!guideDone){error='Continúa por los cinco pasos antes de registrar la práctica.';render();return}
@@ -1330,6 +1365,6 @@ root.addEventListener('change',e=>{const el=e.target.closest('[data-field]');if(
 if(isDaily){Promise.resolve().then(()=>api.isDailyCompleted?.()).then(v=>{if(v===true){saved=true;notification='Esta actividad ya está completada en tu programa. No se duplicará.';render();}}).catch(()=>{});}
 window.addEventListener('pagehide',()=>{stopAudio();stopClock()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)pauseGuide()});
-window.addEventListener('spm:sensate-context',()=>{if(!canPractice()&&running){pauseGuide();return}stopAudio();render()});
+window.addEventListener('spm:sensate-context',()=>{if(META.focalSequence&&isFocusII()&&api.getContext().phaseIIReason)stopClock();if(!canPractice()&&running){pauseGuide();return}stopAudio();render()});
 render();
 })();

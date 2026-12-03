@@ -20,3 +20,15 @@ test('readiness is explicit, five learning records are needed, later sessions ar
  assert.equal(focal.prerequisiteReason(state,8,'none'),'');assert.ok(focal.prerequisiteReason(state,8,'review'));
  const valid={comfortable:true,willing:true,pressure:6};assert.equal(focal.validReadiness(valid),true);assert.equal(focal.validReadiness({...valid,pressure:7}),false);assert.equal(focal.validReadiness({...valid,pressure:null}),false);assert.equal(focal.validReadiness(valid,true),false);assert.equal(focal.validReadiness({...valid,partnerConsent:true},true),true);
 });
+
+// Regression contracts: these new restrictions only apply to the progressive version.
+test('the shared bridge resolves the current assignment, not legacy calendar dates; readiness is rechecked before persistence',()=>{
+ const s=fs.readFileSync(require.resolve('../premium-v2/sensate-lab-bridge-v1.js'),'utf8');
+ assert.match(s,/function dailyFocus/);assert.match(s,/sameAssignment\(activity,actualAssignment\(\)\)/);assert.match(s,/phaseReady\(ctx\(\),readiness\?\.modality\)/);
+ assert.match(s,/phaseIIReferenceOnly:newSequence\(ctx\(\)\)&&origin==='library'/);
+});
+test('Desire retains its original comfort and pressure checks and adds the five-lesson check in version four',()=>{
+ const s=fs.readFileSync(require.resolve('../premium-v2/desire-week3-bridge-v1.js'),'utf8');
+ assert.match(s,/sequence\.lessonsReviewed\(sensateState,Number\(c\?\.day\)\)/);assert.match(s,/await checkedSafety\(ctx\(\),p,s,profile,m.day,m.scope\)/);
+ assert.match(s,/pressure>=7/);assert.match(s,/v\.partnerConsent!==true/);
+});
