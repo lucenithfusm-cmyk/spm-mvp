@@ -1,9 +1,9 @@
 /* SPM 27/11/2026. A versioned selection of existing activities, never a second curriculum. */
 (()=>{'use strict';
-const VERSION='spm-20261127-v1',BALANCED_VERSION='spm-20261128-v2',PELVIC8_VERSION='spm-20261129-v3',LEGACY_VERSION='legacy';
-const balanced=v=>v===BALANCED_VERSION||v===PELVIC8_VERSION;
+const VERSION='spm-20261127-v1',BALANCED_VERSION='spm-20261128-v2',PELVIC8_VERSION='spm-20261129-v3',FOCAL_SEQUENCE_VERSION='spm-20261203-v4',LEGACY_VERSION='legacy';
+const balanced=v=>v===BALANCED_VERSION||v===PELVIC8_VERSION||v===FOCAL_SEQUENCE_VERSION;
 const versioned=v=>v===VERSION||balanced(v);
-const manifestFor=v=>v===PELVIC8_VERSION?window.SPM_PELVIC8_AGENDA_MANIFEST:v===BALANCED_VERSION?window.SPM_BALANCED_AGENDA_MANIFEST:window.SPM_AGENDA_MANIFEST;
+const manifestFor=v=>v===FOCAL_SEQUENCE_VERSION?window.SPM_FOCAL_SEQUENCE_AGENDA_MANIFEST:v===PELVIC8_VERSION?window.SPM_PELVIC8_AGENDA_MANIFEST:v===BALANCED_VERSION?window.SPM_BALANCED_AGENDA_MANIFEST:window.SPM_AGENDA_MANIFEST;
 const aliases={anxiety:'confidence',mixed:'confidence',optimization:'wellbeing'};
 const routeOf=c=>aliases[c?.primary]||c?.primary;
 const versionOf=c=>c?.scheduleVersion||c?.schedule_version||LEGACY_VERSION;
@@ -75,5 +75,5 @@ function resolve(c){
 }
 function metadata(a){return versioned(a?.scheduleVersion)?{scheduleVersion:a.scheduleVersion,contentVersion:a.contentVersion,contentId:a.contentId,assignmentId:a.assignmentId,sourceActivityId:a.sourceActivityId,sourceDay:a.sourceDay,scheduledDay:a.scheduledDay,role:a.role}:{};}
 function matches(a,record){return !versioned(a?.scheduleVersion)||record?.scheduleVersion===a.scheduleVersion&&record?.assignmentId===a.assignmentId&&record?.contentId===a.contentId&&record?.contentVersion===a.contentVersion&&record?.scheduledDay===a.scheduledDay;}
-window.SPM_AGENDA=Object.freeze({VERSION,BALANCED_VERSION,PELVIC8_VERSION,balanced,versioned,LEGACY_VERSION,register,resolve,selection,versionOf,routeOf,sourceDay,metadata,matches,requestRecovery,requested});
+window.SPM_AGENDA=Object.freeze({VERSION,BALANCED_VERSION,PELVIC8_VERSION,FOCAL_SEQUENCE_VERSION,balanced,versioned,LEGACY_VERSION,register,resolve,selection,versionOf,routeOf,sourceDay,metadata,matches,requestRecovery,requested});
 })();
