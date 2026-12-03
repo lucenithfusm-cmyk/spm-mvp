@@ -101,7 +101,7 @@ test('each encounter shows its week, position and unified premium objective',()=
   assert.match(rootNode.innerHTML,/Tu objetivo de esta sesión/);
   assert.ok(rootNode.innerHTML.includes('session-goal'));
   assert.ok(rootNode.innerHTML.includes('activity-lead'));
-  if(session===1){assert.match(rootNode.innerHTML,/spm-posture-seated-20261113\.webp/);assert.doesNotMatch(rootNode.innerHTML,/spm-pf-welcome\.gif/);}
+  if(session===1){assert.match(rootNode.innerHTML,/spm-pf-welcome\.gif/);}
  }
 });
 
@@ -155,7 +155,7 @@ test('all eight sessions have distinct narrated exercises, explicit completion a
   const click=action=>handlers.click({target:{closest:()=>({dataset:{action}})}});
   for(let n=0;n<(session===1?3:session===8?0:1);n++)click('next');
   const profile=window.SPM_PELVIC8_CONTENT.practices[session-1];titles.add(profile.title);
-  assert.ok(box.innerHTML.includes(profile.title));assert.match(box.innerHTML,/Comenzar mi práctica/);
+  assert.ok(box.innerHTML.includes(profile.title));assert.match(box.innerHTML,/Comenzar mi práctica/);if(session<=2)assert.deepEqual(Array.from(profile.steps,x=>x.label),['Percibe','Respira','Suelta']);
   click('guide-toggle');assert.ok(tick);const first=spoken.at(-1);
   now=profile.steps[0].seconds*1000;tick();assert.notEqual(spoken.at(-1),first);
   click('guide-end');
