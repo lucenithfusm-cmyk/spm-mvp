@@ -112,3 +112,27 @@ test('Sensate library recording persists the record without completing or contin
   assert.equal(p.continuations.length,0);
  }finally{await h.close();}
 });
+
+test('v4 · stale calendar links and wrong-day or wrong-content completion records are rejected',async()=>{
+ const h=harness({day:25,scheduleVersion:'spm-20261203-v4'});
+ try{
+  h.w.eval(fs.readFileSync(path.join(__dirname,'../premium-v2/agenda-focal-sequence-20261203.js'),'utf8'));
+  const a={id:'sensate-progress',kind:'sensate',practiceId:'sf-focus-2',assignmentId:'spm-20261203-v4:erection:25:sensate-progress',contentId:'sensate:sf-focus-2',scheduledDay:25};
+  const done=h.w.SPM_FOCAL_SEQUENCE.I.map((practiceId,i)=>({id:'lesson'+i,practiceId,day:4+i,completed:true,lessonCompleted:true}));
+  h.w.SPM_SENSATE_RECORDS.read=async()=>({'spm-sensate-records':JSON.stringify(done)});
+  h.w.SPM_DAILY_PRACTICE={assignments:c=>Number(c?.day)===25?[a]:[],safety:c=>c.safety,saveActivity:async()=>true};
+  assert.equal(await h.w.SPM_SENSATE_LAB.open({origin:'dailyPlan',activity:{...a,assignmentId:'old'}}),false);
+  assert.equal(await h.w.SPM_SENSATE_LAB.open({origin:'dailyPlan',activity:a}),true);
+  const host=h.w.SPM_SENSATE_LAB_HOST;
+  assert.equal(host.getContext().phaseIIReason,'');
+  const entry={id:'test-phase2',practiceId:'sf-focus-2-solo',origin:'dailyPlan',day:25,completed:true,assignmentId:a.assignmentId,contentId:a.contentId};
+  assert.equal(host.write('spm-sensate-records',JSON.stringify([...done,entry])),false);
+  assert.equal(host.authorizeFocusII({comfortable:true,willing:true,pressure:3},'individual'),true);
+  assert.equal(host.write('spm-sensate-records',JSON.stringify([...done,{...entry,contentId:'wrong'}])),false);
+  assert.equal(host.write('spm-sensate-records',JSON.stringify([...done,entry])),true);
+  assert.equal(await host.recordDaily(),true);
+  h.setContext({...h.context(),safety:'review'});
+  assert.match(host.getContext().phaseIIReason,/indicación clínica/);
+  assert.equal(host.authorizeFocusII({comfortable:true,willing:true,pressure:3},'individual'),false);
+ }finally{await h.close();}
+});

@@ -1,0 +1,22 @@
+name: SPM Focalización progresiva QA
+on:
+  pull_request:
+    paths:
+      - 'premium-v2/agenda-focal-sequence-20261203.js'
+      - 'premium-v2/sensate-premium-v1.js'
+      - 'premium-v2/sensate-lab-bridge-v1.js'
+      - 'premium-v2/desire-week3-bridge-v1.js'
+      - 'tests/focal-sequence-20261203.test.cjs'
+      - '.github/workflows/focal-sequence-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sequence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/focal-sequence-20261203.test.cjs

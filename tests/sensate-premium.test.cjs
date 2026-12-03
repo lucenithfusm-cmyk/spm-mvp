@@ -7,10 +7,10 @@ const root=path.resolve(__dirname,'..');
 const ui=fs.readFileSync(path.join(root,'premium-v2/sensate-premium-v1.js'),'utf8');
 const pause=()=>new Promise(resolve=>setTimeout(resolve,35));
 
-function harness({day=8,practiceId='sf-focus-1',profile='erection',restriction='none',mode='daily',saved=[],recordDailyOk=true}={}){
+function harness({day=8,practiceId='sf-focus-1',profile='erection',restriction='none',mode='daily',saved=[],recordDailyOk=true,sequence=false,phaseIIReason=''}={}){
  const dom=new JSDOM('<!doctype html><html lang="es"><body><div id="sensatePremium"></div></body></html>',{url:'https://spm.test/premium-v2/sensate-lab/index.html',runScripts:'outside-only',pretendToBeVisual:true});
  const w=dom.window,records={'spm-sensate-records':JSON.stringify(saved)},writes=[],calls=[],closeArgs=[],spoken=[],clock=new Map();
- const cfg={day,origin:mode==='daily'?'dailyPlan':'library',mode,restriction,profile,activity:mode==='daily'?{day,practiceId,title:'Actividad sensorial asignada'}:null};
+ const cfg={day,origin:mode==='daily'?'dailyPlan':'library',mode,restriction,profile,activity:mode==='daily'?{day,practiceId,title:'Actividad sensorial asignada',assignmentId:'test-assignment',contentId:'sensate:'+practiceId}:null,...(sequence?{focalSequence:true,phaseIIReason,phaseIIReferenceOnly:mode==='library',phaseIIReady:null}:{})};
  let timerId=0,active=null;
  const host={
   getContext:()=>cfg,
@@ -19,6 +19,7 @@ function harness({day=8,practiceId='sf-focus-1',profile='erection',restriction='
   async flush(){calls.push('flush')},
   async recordDaily(){calls.push('recordDaily');return typeof recordDailyOk==='function'?recordDailyOk():recordDailyOk},
   async isDailyCompleted(){return false},
+  authorizeFocusII(values,modality){if(cfg.phaseIIReason||!values.comfortable||!values.willing||!Number.isInteger(values.pressure)||values.pressure>=7||values.pressure<0||modality==='partner'&&!values.partnerConsent)return false;cfg.phaseIIReady=modality;return true},
   async close(resume=true){calls.push('close');closeArgs.push(resume);return true},
   async openLibrary(){calls.push('library');return true}
  };
@@ -859,4 +860,21 @@ test('CSS de sesión 1 tapa el texto Volver luego original con un botón visual 
  assert.match(css,/\.spm-s1-artwork \.spm-s1-close-button>span\{/);
  assert.match(css,/background:linear-gradient\(110deg,#fce6bd,#e8b252\)!important/);
  assert.doesNotMatch(css,/\.spm-s1-artwork\{[^}]*background:[^}]*!important/);
+});
+
+test('v4 · Focus II missing prerequisites offers review without practice or completion',()=>{
+ const h=harness({day:25,practiceId:'sf-focus-2',sequence:true,phaseIIReason:'Revisa las cinco sesiones'});
+ try{assert.match(h.page.textContent,/Revisa las cinco sesiones/);assert.ok(h.page.querySelector('[data-act=focal-review]'));assert.equal(h.page.querySelector('[data-act=f2toggle]'),null);assert.equal(h.writes.length,0);}finally{h.close();}
+});
+test('v4 · explicit readiness, pressure and partner consent precede the approved guide',()=>{
+ const h=harness({day:25,practiceId:'sf-focus-2',sequence:true});
+ try{
+  h.click('next');h.branch('partner');
+  assert.ok(h.page.querySelector('#focal-consent'));
+  h.page.querySelector('#focal-comfort').checked=true;h.page.querySelector('#focal-willing').checked=true;h.page.querySelector('#focal-pressure').value='7';h.click('focal-authorize');
+  assert.match(h.page.textContent,/menor de 7/);assert.equal(h.page.querySelector('#focal-pressure').value,'7');
+  h.page.querySelector('#focal-pressure').value='3';h.click('focal-authorize');assert.ok(h.page.querySelector('#focal-consent'));
+  h.page.querySelector('#focal-consent').checked=true;h.click('focal-authorize');assert.equal(h.cfg.phaseIIReady,'partner');
+  assert.ok(h.page.querySelector('[data-act=explainall]'));assert.equal(h.writes.length,0);
+ }finally{h.close();}
 });
