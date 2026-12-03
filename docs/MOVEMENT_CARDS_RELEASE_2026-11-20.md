@@ -1,5 +1,7 @@
 # Tarjetas visuales de Movimiento · 20 de noviembre de 2026
 
+> Nota de archivo (2 dic 2026): los originales de diseño mencionados en este documento se conservan en `archive/spm-before-cleanup-20261202` (`98205fcdeb222aec05ee16d148a0d1b99cde305a`), no en el árbol de publicación. Las seis imágenes WebP aprobadas y su manifiesto permanecen sin cambios.
+
 ## Alcance autorizado
 
 La propietaria aprobó las plantillas de Movimiento el 19 de noviembre y solicitó publicar el conjunto en el repositorio público `lucenithfusm-cmyk/spm-mvp` y en el proyecto Vercel `spm-premium-staging`. El 20 de noviembre pidió adaptar solamente la presentación de la primera tarjeta (día 2) al estilo de las demás conservando su imagen original. La adaptación fue mostrada y recibió aprobación expresa: «Quedó perfecta, publícala junto con las otras imágenes».

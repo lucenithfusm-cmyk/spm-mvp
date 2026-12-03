@@ -10,6 +10,8 @@ const pathname=value=>new URL(value,'https://spm.invalid').pathname;
 const matching=value=>routes.filter(route=>route.src&&new RegExp(route.src).test(pathname(value)));
 const denied=value=>matching(value).find(route=>route.status===404&&route.continue!==true);
 const blocked=[
+ '/premium-v2/assets/movement-daily-cards/source/day-02-restyled.png',
+ '/premium-v2/assets/movement-daily-cards/source/stairs-portrait-variant.png',
  '/docs/qa/editorial-20261127/active-corpus.json',
  '/docs/qa/editorial-20261127/active-corpus.json.gz',
  '/docs/qa/spm-voice-20261127-inventory.json.gz',
@@ -26,6 +28,7 @@ const blocked=[
  '/supabase/functions/_shared/other-policy.js'
 ];
 const publicFiles=[
+ ...[2,5,8,11,14,23].map(day=>'/premium-v2/assets/movement-daily-cards/day-'+String(day).padStart(2,'0')+'.webp'),
  '/premium-v2/revision-programas-28-dias.html',
  '/premium-v2/program-review-v1.js',
  '/premium-v2/device-voice-v1.js',
