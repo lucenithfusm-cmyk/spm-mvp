@@ -84,3 +84,5 @@ details summary{font-size:.9rem;font-weight:600;color:#d7bc8c}
 .stop-practice{background:transparent;border-color:#6d8a87;font-size:.84rem;color:#e3e9e6;min-height:44px}
 .active-practice .pair>button{min-width:0;flex:1}
 @media(max-width:360px){.active-practice{padding:12px 9px}.practice-focus{gap:8px;padding:12px 8px}.focus-number{font-size:1.85rem}}
+
+.breath-visual{padding:0;margin:12px 0}.breath-visual .visual{max-height:38dvh;object-fit:contain}.session-week span{line-height:1.4}

@@ -5,6 +5,15 @@ const practices=['percibe','contrae','coord','rapidas','sostenidas'];
 const recs=['progress','repeat','relax','clinical-review'];
 const origins=['lab','library','dailyPlan'];
 const intents=['daily-relax','scheduled','library'];
+const weeklyVersions=new Set(['spm-20261129-v3','spm-20261203-v4']);
+function weeklySession(c,opts){
+ if(!weeklyVersions.has(c?.scheduleVersion)||opts.origin!=='dailyPlan'||opts.activityId!=='pelvic-daily-lab'||!Number.isInteger(opts.pelvicSession)||opts.pelvicSession<1||opts.pelvicSession>8||Number(c.day)!==Number(opts.day))return null;
+ if(c.scheduleVersion==='spm-20261203-v4'){
+  const assigned=window.SPM_DAILY_PRACTICE?.assignments?.(c)?.find(a=>a.id==='pelvic-daily-lab'&&a.pelvicIntent==='daily-relax');
+  if(!assigned||assigned.pelvicSession!==opts.pelvicSession||Number(assigned.scheduledDay)!==Number(c.day))return null;
+ }
+ return opts.pelvicSession;
+}
 const ctx=()=>window.SPM_RESOURCE_CONTEXT?.();
 const scopeOf=c=>c?c.userId+':'+c.planId:'';
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -77,11 +86,14 @@ async function load(opts){
  const c=ctx();if(!c)return false;
  scope=scopeOf(c);openDay=Number.isInteger(opts.day)&&opts.day>=1&&opts.day<=28?opts.day:Math.min(28,Math.max(1,c.day||1));origin=['dailyPlan','erectile','library'].includes(opts.origin)?opts.origin:'library';
  sourceDay=Number.isInteger(opts.sourceDay)&&opts.sourceDay>=1&&opts.sourceDay<=28?opts.sourceDay:openDay;
- pelvicSession=c.scheduleVersion==='spm-20261129-v3'&&origin==='dailyPlan'&&opts.activityId==='pelvic-daily-lab'&&Number.isInteger(opts.pelvicSession)&&opts.pelvicSession>=1&&opts.pelvicSession<=8?opts.pelvicSession:null;
+ pelvicSession=weeklySession(c,{...opts,origin,day:openDay});
  if(origin==='dailyPlan'&&Number(c.day)!==openDay){scope='';return false;}
  intent=origin==='dailyPlan'?(opts.intent==='scheduled'?'scheduled':'daily-relax'):'library';activityId=typeof opts.activityId==='string'&&/^[a-z0-9-]{1,60}$/.test(opts.activityId)?opts.activityId:null;
  onResult=typeof opts.onResult==='function'?opts.onResult:null;onClose=typeof opts.onClose==='function'?opts.onClose:null;openedAt=Date.now();acceptedResult='';initialResults=new Set();
  dirty=saved=0;state={};shell();const token=++generation,captured=scope;
+ if(weeklyVersions.has(c.scheduleVersion)&&origin==='dailyPlan'&&activityId==='pelvic-daily-lab'&&intent==='daily-relax'&&!pelvicSession){
+  status('No se pudo identificar el encuentro asignado.');modal.querySelector('[data-pf-body]').innerHTML='<section class="spm-pf-choice"><h1>Vuelve a tu práctica de hoy</h1><p>Abre el encuentro asignado desde Hoy.</p><button type="button" data-pf-return>Volver a Hoy</button></section>';modal.querySelector('[data-pf-return]').onclick=()=>close();return false;
+ }
  try{const value=await window.SPM_PELVIC_RECORDS.read(captured);if(token!==generation||!sameContext())return false;if(!validState(value))throw new Error('Invalid saved state');state=clone(value);initialResults=new Set([...(state['pf-results']||[]),state['pf-daily-result']].filter(Boolean).map(r=>JSON.stringify(r)));status('Progreso conectado a tu programa');return true;}
  catch{if(token!==generation)return false;status('No pudimos recuperar tu progreso.',false);modal.querySelector('[data-pf-body]').innerHTML='<section class="spm-pf-choice"><p>Reintenta para continuar con tu información guardada.</p><button type="button" data-pf-load>Volver a cargar</button></section>';modal.querySelector('[data-pf-load]').onclick=()=>opts.hub?openHub(opts):opts.scheduled?openScheduled(opts):open(opts);return false;}
 }
@@ -101,7 +113,7 @@ function showLab(){
   getContext:()=>({day:openDay,sourceDay,pelvicSession,origin,intent,activityId,restriction:token===generation&&sameContext()?effectiveRestriction():'review'}),
   onResult:r=>token===generation&&receiveResult(r),
  };
- const frame=document.createElement('iframe');frame.title='Pelvic Floor Lab · Conciencia y relajación';frame.allow='autoplay';frame.src=pelvicSession?'pelvic-floor-lab/session-v3.html?v=20261204-control-audio1':'pelvic-floor-lab/index.html?v=20261120-audio-fullscreen1';
+ const frame=document.createElement('iframe');frame.title='Pelvic Floor Lab · Conciencia y relajación';frame.allow='autoplay';frame.src=pelvicSession?'pelvic-floor-lab/session-v3.html?v=20261204-control-pf8-final1':'pelvic-floor-lab/index.html?v=20261120-audio-fullscreen1';
  modal.querySelector('[data-pf-body]').replaceChildren(frame);
 }
 async function open(opts={}){if(await load({...opts,intent:opts.origin==='dailyPlan'?'daily-relax':'library'}))showLab();}
@@ -154,7 +166,8 @@ function mount(){
   section.className='spm-pf-library-choices';
   section.innerHTML='<h3>Dos programas de piso pélvico</h3><div><article><b>Piso pélvico · Contracción y fuerza</b><p>Entrenamiento de siete pasos, dos veces por semana cuando esté indicado.</p><button type="button" data-pf-library-strength>Consultar entrenamiento de fuerza</button></article><article><b>Pelvic Floor Lab</b><p>Conciencia, relajación y coordinación; no realiza ni registra fuerza.</p><button type="button" data-pf-library-awareness>Abrir Pelvic Floor Lab</button></article></div>';
   section.querySelector('[data-pf-library-strength]').onclick=()=>openHub({origin:'library'});
-  section.querySelector('[data-pf-library-awareness]').onclick=()=>open({origin:'library'});
+  section.querySelector('[data-pf-library-awareness]').onclick=()=>{const c=ctx();const assigned=weeklyVersions.has(c?.scheduleVersion)&&window.SPM_DAILY_PRACTICE?.assignments?.(c)?.find(a=>a.id==='pelvic-daily-lab');if(assigned)return window.SPM_DAILY_PRACTICE.launch(assigned.id);return open({origin:'library'});};
+  if(weeklyVersions.has(ctx()?.scheduleVersion))section.querySelector('[data-pf-library-awareness]').textContent='Consultar Lab (tu sesión asignada está en Hoy)';
   lib.appendChild(section);
  }
 }
