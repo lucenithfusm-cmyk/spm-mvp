@@ -16,6 +16,7 @@ const closingParagraphs=[
 ];
 const closingNarration=(closingTitle+'. '+closingParagraphs.join(' ')).replace('Estas 28 jornadas','Estas veintiocho jornadas');
 function closingMarkup(full=false){
+ if(window.SPM_CONTROL_CHECKPOINT?.eligible(ctx()))return window.SPM_CONTROL_CHECKPOINT.closingMarkup(full);
  const player=window.SPM_CHECKPOINT_AUDIO?.markup({src:'/premium-v2/assets/audio/checkpoint/program-closing-20261113.mp3',text:closingNarration,label:'Escuchar mensaje de cierre'})||'';
  return '<section class="spm-program-closing" data-program-closing><span class="spm-program-closing-label">SPM · APRENDIZAJE PARA TU VIDA DIARIA</span><h4>'+closingTitle+'</h4><p>'+esc(closingParagraphs[0])+'</p>'+player+(full?closingParagraphs.slice(1).map(p=>'<p>'+esc(p)+'</p>').join(''):'<div class="spm-program-closing-action"><h5>Tu siguiente paso</h5><p>'+esc(closingParagraphs[2])+'</p></div><p class="spm-program-closing-support">Si las dificultades persisten o te generan malestar, busca una valoración profesional. Necesitar apoyo no significa que hayas fallado.</p>'+(!player?'<details><summary>Leer mensaje completo</summary>'+closingParagraphs.filter((_,i)=>![0,2].includes(i)).map(p=>'<p>'+esc(p)+'</p>').join('')+'</details>':''))+'</section>';
 }
@@ -23,6 +24,7 @@ function closingMarkup(full=false){
 const narrations={"1": "Esta valoración inicial es voluntaria. Puedes responder ahora o volver a Hoy sin completarla. Este registro te permitirá observar tu bienestar sexual a lo largo del programa. Piensa en cómo te has sentido durante los últimos siete días y responde cada aspecto con esta escala: cero, ausencia; uno, bajo; dos, aceptable; tres, satisfactorio; cuatro, sin dificultades. Si no has podido observar algo o no aplica a tu experiencia, elige «No evaluable o no aplica». Esa opción es distinta de cero. Responde a partir de lo que ya has vivido. Si quieres, añade una nota sobre lo que te gustaría trabajar. Al terminar, pulsa «Guardar mi punto de partida».", "14": "El seguimiento del día catorce es voluntario. Puedes responder ahora o volver a Hoy sin completarlo. Revisa cómo te sientes y qué fue útil, qué no o qué todavía no puedes valorar. Piensa en los últimos siete días y elige una respuesta en cada aspecto: cero, ausencia; uno, bajo; dos, aceptable; tres, satisfactorio; cuatro, sin dificultades. Si no has podido observar algo o no aplica a tu experiencia, elige «No evaluable o no aplica». Esa opción es distinta de cero. Responde a partir de lo que ya has vivido. Puedes añadir una nota sobre lo que te ha servido o te gustaría seguir trabajando. Al terminar, pulsa «Guardar mi seguimiento».", "28": "La evaluación de la jornada veintiocho es voluntaria. Tu informe está disponible con los registros existentes. Si decides añadir esta valoración, revisa cómo te sientes y qué prácticas quieres conservar en tu vida diaria. Piensa en los últimos siete días y responde cada aspecto: cero, ausencia; uno, bajo; dos, aceptable; tres, satisfactorio; cuatro, sin dificultades. Si no has podido observar algo o no aplica a tu experiencia, elige «No evaluable o no aplica». Esa opción es distinta de cero. Responde con lo que ya has vivido. Si quieres, anota una práctica que te haya resultado útil y un momento para continuarla. Al terminar, pulsa «Guardar mi evaluación». Tu informe reunirá las respuestas disponibles para revisar tu bienestar sexual y decidir qué deseas seguir trabajando."};
 function scaleMax(data){return data?.checkpointVersion===2?4:data?.checkpointVersion===1?10:null;}
 function valid(data){
+ if(data?.controlAssessment)return window.SPM_CONTROL_CHECKPOINT?.valid(data)===true;
  const max=scaleMax(data);
  if(max===null||data.checkpointVersion===2&&data.scaleMax!==4)return false;
  if(!metrics.every(([k])=>Object.hasOwn(data.metrics||{},k)&&(data.metrics[k]===null||Number.isInteger(data.metrics[k])&&data.metrics[k]>=0&&data.metrics[k]<=max)))return false;
@@ -73,6 +75,7 @@ function audioMarkup(milestone){
  return window.SPM_CHECKPOINT_AUDIO?.markup({src,text,label:'Escuchar explicación'})||'<details><summary>Leer explicación</summary><p>'+esc(text)+'</p></details>';
 }
 async function open(activity,edit=false){
+ if(window.SPM_CONTROL_CHECKPOINT?.eligible(ctx()))return window.SPM_CONTROL_CHECKPOINT.open(activity,edit);
  const c=ctx(),captured=scope(c),day=Number(c?.day);if(!c||day!==1&&(day<14||day>28))return;const milestone=day===1?1:day<28?14:28;
  const host=document.getElementById('spmDailyWorkspace');if(!host)return;
  stopAudio();const token=++requestId;

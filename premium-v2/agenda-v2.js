@@ -57,7 +57,8 @@ function resolve(c){
  const selected=selection(c);if(!selected?.primary)return error('day-unavailable','La jornada no está definida en esta versión de tu plan.',c);
  try{
   if(balanced(version)){
-   const candidates=[selected.primary,selected.support,...selected.resources].filter(Boolean);
+   const original=[selected.primary,selected.support,...selected.resources].filter(Boolean);
+   const candidates=window.SPM_CONTROL_CHECKPOINT?.selectActivities(original,c)||original;
    const assignments=candidates.filter(a=>a.condition!=='strength'||window.SPM_DAILY_RESOURCES?.strengthEligible?.(c)===true).map(a=>hydrate(a,c));
    if(!assignments.length||new Set(assignments.map(a=>a.id)).size!==assignments.length||new Set(assignments.map(a=>a.contentId)).size!==assignments.length)throw Error('Agenda equilibrada no válida');
    return {ok:true,version,route:routeOf(c),day:Number(c.day),assignments,required:assignments.filter(a=>!a.optional&&!a.reminder),resources:assignments.filter(a=>a.role==='resource'),conditionalSupport:null};
