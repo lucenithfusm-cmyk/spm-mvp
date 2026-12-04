@@ -1,0 +1,2 @@
+# Precios aprobados
+Control: COP 129000 (12900000 centavos Wompi). Vitality: COP 109000. Elite: COP 193000. Nutrition: COP 29900. Catálogo PWA listo para revisión. El contrato de pago Control es un candidato separado; no conecta todavía con el endpoint de producción. La validación debe utilizar pedidos y derechos de acceso por producto y mantener el sistema de compras en pausa hasta pruebas de entrega. No cambiar precio histórico ni enlace del ebook.
