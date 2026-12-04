@@ -14,3 +14,10 @@ test('encouragement leads the report, with completion congratulations only after
  assert.match(mid,/¡Vas por buen camino!/);
  assert.match(mid,/Has llegado a la mitad de tu recorrido/);
 });
+
+test('three visual milestones appear in the shipped report without replacing the clinical narrative',()=>{
+ const a=api.report({},[],1,false),b=api.report({},[],14,false),f=api.report({},[],28,true);
+ assert.match(a,/control-milestone-start/);assert.match(b,/control-milestone-mid/);assert.match(b,/14 \/ 28 días/);
+ assert.match(f,/control-trophy-halo/);assert.ok(f.indexOf('control-trophy-halo')<f.indexOf('¡Felicitaciones, lo has logrado!'));
+ assert.match(api.report({},[],28,false),/¡Felicitaciones por llegar al día 28!/);
+});
