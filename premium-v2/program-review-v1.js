@@ -1,23 +1,24 @@
 (()=>{
 'use strict';
 // This standalone reviewer never loads authentication, payment or patient-data clients.
+const controlOnly=document.body?.dataset.spmProduct==='control';
 const programs=Object.freeze([
   {id:'desire',label:'Deseo',profile:'Deseo'},
   {id:'erection',label:'Erección y firmeza',profile:'Rendimiento eréctil'},
-  {id:'ejaculation',label:'Control eyaculatorio',profile:'Control eyaculatorio'},
+  {id:'ejaculation',label:controlOnly?'SPM Control':'Control eyaculatorio',profile:'Control eyaculatorio'},
   {id:'confidence',label:'Confianza y ansiedad de desempeño',profile:'Confianza'},
   {id:'wellbeing',label:'Conexión y Satisfacción Sexual',profile:'Conexión y Satisfacción Sexual'},
   {id:'lifestyle',label:'Hábitos y bienestar',profile:'Hábitos y bienestar'}
-]);
+].filter(p=>!controlOnly||p.id==='ejaculation'));
 const clone=value=>JSON.parse(JSON.stringify(value));
 const $=id=>document.getElementById(id);
 const validProgram=value=>programs.some(p=>p.id===value);
 const validDay=value=>/^(?:[1-9]|1\d|2[0-8])$/.test(String(value));
 const params=new URLSearchParams(location.search);
-const reviewScheduleVersion=params.get('agenda')==='focalizacion'?'spm-20261203-v4':params.get('agenda')==='pelvic8'?'spm-20261129-v3':params.get('agenda')==='balanced'?'spm-20261128-v2':params.get('agenda')==='legacy'?'legacy':'spm-20261127-v1';
+const reviewScheduleVersion=controlOnly||params.get('agenda')==='focalizacion'?'spm-20261203-v4':params.get('agenda')==='pelvic8'?'spm-20261129-v3':params.get('agenda')==='balanced'?'spm-20261128-v2':params.get('agenda')==='legacy'?'legacy':'spm-20261127-v1';
 const balancedReview=['spm-20261128-v2','spm-20261129-v3','spm-20261203-v4'].includes(reviewScheduleVersion);
-const reviewDesireSecondary=['desire','deseo'].includes(params.get('secundario'));
-let program=validProgram(params.get('programa'))?params.get('programa'):'desire';
+const reviewDesireSecondary=!controlOnly&&['desire','deseo'].includes(params.get('secundario'));
+let program=controlOnly?'ejaculation':validProgram(params.get('programa'))?params.get('programa'):'desire';
 let day=validDay(params.get('dia'))?Number(params.get('dia')):1;
 // Open Focus II directly on day 19, and Focus I when a session-specific review link requests it.
 const focalDays=new Set([4,8,12,19,23,26]);
@@ -47,12 +48,13 @@ function storage(kind){return Object.freeze({
 function status(text,error=false){$('reviewStatus').textContent=text;$('reviewStatus').dataset.error=String(error);}
 function controls(){
   $('reviewProgram').value=program;$('reviewDay').value=String(day);
-  for(const id of ['reviewProgram','reviewDay','reviewReset'])$(id).disabled=busy||!ready;
+  for(const id of ['reviewProgram','reviewDay','reviewReset'])$(id).disabled=busy||!ready||(controlOnly&&id==='reviewProgram');
   $('reviewPrevious').disabled=busy||!ready||day===1;$('reviewNext').disabled=busy||!ready||day===28;
 }
 function updateUrl(){
  const url=new URL(location.href);
- url.searchParams.set('programa',program);url.searchParams.set('dia',String(day));
+ url.searchParams.set('programa',program);
+ if(controlOnly){url.searchParams.set('agenda','focalizacion');url.searchParams.delete('secundario');}url.searchParams.set('dia',String(day));
  history.replaceState(null,'',url);
  const focalLink=$('reviewFocalSequence');if(focalLink){const focalUrl=new URL(url);focalUrl.searchParams.set('agenda','focalizacion');focalUrl.searchParams.delete('abrir');focalLink.href=focalUrl.href;focalLink.hidden=reviewScheduleVersion==='spm-20261203-v4';}
  const pelvicLink=$('reviewPelvic8');
@@ -188,7 +190,7 @@ const scripts=[
   'recovery-story-premium-v4.js?v=20261129-original-voices','recovery-story-extra-v1.js?v=20261113-instructions1','recovery-media-local-staging-v4.js?v=20261127-technical','recovery-story-audio-v1.js?v=20261113-recovery-audio2','recovery-audio-controller-staging-v10.js?v=20261129-original-voices',
   'technique-microclips.js','ejaculatory-startstop-v2.js?v=20261129-editorial2','ejaculatory-squeeze-v1.js?v=20261129-editorial2','ejaculatory-combined-v1.js?v=20261129-editorial2','ejaculatory-control.js?v=20261114-ep-combined-premium1','ejaculatory-control-router.js','erectile-function-route.js?v=20261127-technical','erectile-function-premium.js?v=20261113-closing1',
   'erectile-platform-v2.js','erectile-library-v3.js?v=20261114-pelvic-entry2','erectile-guided-v3.js','erectile-central-v3.js?v=20261114-pelvic-entry2',
-  'pelvic-module-rebuild-v2.js?v=20261130-stage2-final','pelvic-guided-v3-hotfix.js?v=20261130-stage2-final','pelvic-lab-bridge-v1.js?v=20261201-pelvic-review3','pelvic-strength-readiness-v1.js?v=20261114-pelvic-adaptive6','desire-lab-bridge-v1.js?v=20261129-desire-shared1','sensate-lab-bridge-v1.js?v=20261203-focal2','breathing-lab-bridge-v1.js?v=20261129-editorial-stage2b',
+  'pelvic-module-rebuild-v2.js?v=20261130-stage2-final','pelvic-guided-v3-hotfix.js?v=20261130-stage2-final','pelvic-lab-bridge-v1.js?v=20261204-control-pf88','pelvic-strength-readiness-v1.js?v=20261114-pelvic-adaptive6','desire-lab-bridge-v1.js?v=20261129-desire-shared1','sensate-lab-bridge-v1.js?v=20261203-focal2','breathing-lab-bridge-v1.js?v=20261129-editorial-stage2b',
   'erection-daily-plan-v1.js?v=20261129-editorial-stage2b','daily-resource-plan-v1.js?v=20261117-erection10x28-v1','checkpoint-audio-v1.js?v=20261127-technical','spm-checkpoint-touch-v1.js?v=20261127-technical','program-checkpoint-v1.js?v=20261130-stage2-qa','erection-ten-schedule-v1.js?v=20261118-dia27-prevencion-v1','erection-practice-v1.js?v=20261129-editorial-stage2b',
   'erection-fullscreen-v1.js?v=20261117-er-fullscreen-cierre1',
   'erection-day1-touch-v1.js?v=20261129-editorial-stage2b','erection-day1-bridge-v1.js?v=20261116-approved6-v2',

@@ -32,3 +32,19 @@ test('Desire retains its original comfort and pressure checks and adds the five-
  assert.match(s,/sequence\.lessonsReviewed\(sensateState,Number\(c\?\.day\)\)/);assert.match(s,/await checkedSafety\(ctx\(\),p,s,profile,m.day,m.scope\)/);
  assert.match(s,/pressure>=7/);assert.match(s,/v\.partnerConsent!==true/);
 });
+
+
+test('SPM Control preview is locked to the EP route and latest candidate, with no payment client',()=>{
+ const html=fs.readFileSync(require.resolve('../premium-v2/spm-control-review.html'),'utf8');
+ const js=fs.readFileSync(require.resolve('../premium-v2/program-review-v1.js'),'utf8');
+ assert.match(html,/data-spm-product="control"/);assert.match(html,/noindex,nofollow/);
+ assert.match(html,/review-program" hidden/);assert.doesNotMatch(html,/id="reviewFocalSequence"|id="reviewPelvic8"|src="[^"]*(?:payments|supabase|app-live)/i);
+ assert.ok(js.includes("filter(p=>!controlOnly||p.id==='ejaculation')"));
+ assert.ok(js.includes("let program=controlOnly?'ejaculation'"));
+ assert.ok(js.includes("const reviewDesireSecondary=!controlOnly"));
+ assert.ok(js.includes("const reviewScheduleVersion=controlOnly||params.get('agenda')==='focalizacion'"));
+ const days=manifest.routes.ejaculation;assert.equal(Object.keys(days).length,28);
+ const activities=flat(days);assert.equal(activities.filter(x=>x.a.family==='pelvic_lab').length,8);
+ assert.deepEqual(activities.filter(x=>x.a.family==='pelvic_lab').reduce((r,x)=>(r[Math.floor((x.d-1)/7)]++,r),[0,0,0,0]),[2,2,2,2]);
+ assert.ok([14,28].every(d=>activities.some(x=>x.d===d&&x.a.kind==='ep-checkpoint')));
+});
