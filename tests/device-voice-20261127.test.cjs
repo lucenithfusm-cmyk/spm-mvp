@@ -138,3 +138,15 @@ test('removing an iframe cancels its voice even when no pagehide event is delive
   assert.equal(h.voice.state,'idle');assert.equal(ended,0);assert.equal(h.calls.length,1);
  }finally{h.close()}
 });
+
+
+test('mobile voice uses short segments and retries an explicitly premature native end without skipping the text',()=>{
+ const h=setup();try{let ended=0;const original=('Esta es una instrucción que se debe escuchar completa. ').repeat(12).trim();h.voice.listen(original,{onend:()=>ended++});
+ const first=h.calls[0],late=first.onend;assert.ok(first.text.length<=160);first.onstart();first.onend({charIndex:2,elapsedTime:.1});assert.equal(h.calls[1].text,first.text);assert.equal(ended,0);late({charIndex:2,elapsedTime:.1});assert.equal(h.calls.length,2);
+ let n=1;while(h.voice.state!=='ended'){const item=h.calls[n++];assert.ok(item);item.onstart();item.onend({charIndex:item.text.length,elapsedTime:10});assert.ok(n<100);}
+ assert.equal(ended,1);assert.equal(h.calls.slice(1).map(u=>u.text).join(' '),original);
+ }finally{h.close();}
+});
+test('repeated premature completion remains a recoverable error, not a completed guide',()=>{
+ const h=setup();try{let ended=0;h.voice.listen('Esta es una instrucción que se debe escuchar completa.',{onend:()=>ended++});for(let i=0;i<2;i++){h.calls[i].onstart();h.calls[i].onend({charIndex:2,elapsedTime:.1});}assert.equal(h.voice.state,'error');assert.equal(ended,0);assert.equal(h.calls.length,2);}finally{h.close();}
+});

@@ -18,13 +18,21 @@ const errorCopy={
  network:'No se pudo conectar el servicio de voz del dispositivo. Puedes reintentar o leer la guía.',
  'audio-busy':'La salida de audio está ocupada. Detén la otra reproducción y reintenta.',
  'audio-hardware':'No se pudo usar la salida de audio. Puedes revisar el sonido del dispositivo o leer la guía.',
- 'start-timeout':'La voz no llegó a iniciarse. Puedes reintentar o elegir otra variante de español.'
+ 'start-timeout':'La voz no llegó a iniciarse. Puedes reintentar o elegir otra variante de español.',
+ 'incomplete-speech':'La narración se interrumpió antes de terminar. Pulsa Reintentar para escuchar la guía completa.',
+ 'end-timeout':'La narración dejó de responder. Pulsa Reintentar para escuchar la guía completa.'
 };
 function refreshVoices(){try{voices=native?.getVoices?.()||[];}catch{voices=[];}render();return voices.slice();}
 function split(text){
  const result=[];for(const paragraph of String(text||'').split(/\n+/).filter(x=>x.trim())){
-  let chunk='';
-  for(const word of paragraph.trim().split(/\s+/)){if(chunk.length+word.length>320&&chunk){result.push(chunk);chunk='';}chunk+=(chunk?' ':'')+word;}
+  // Short, sentence-aware segments reduce the long-utterance cutoff on mobile.
+  const limit=160;let chunk='';
+  for(const sentence of paragraph.trim().match(/[^.!?…]+[.!?…]*|[.!?…]+/g)||[]){
+   const part=sentence.trim().replace(/\s+/g,' ');if(!part)continue;
+   if(part.length<=limit){if(chunk&&chunk.length+1+part.length>limit){result.push(chunk);chunk='';}chunk+=(chunk?' ':'')+part;continue;}
+   if(chunk){result.push(chunk);chunk='';}
+   for(const word of part.split(' ')){if(chunk&&chunk.length+1+word.length>limit){result.push(chunk);chunk='';}chunk+=(chunk?' ':'')+word;}
+  }
   if(chunk)result.push(chunk);
  }return result;
 }
@@ -35,7 +43,7 @@ function state(record,name,message=''){
  for(const listener of listeners)try{listener({state:name,message,owner:record.owner});}catch{}
  render();
 }
-function detach(record){clearTimeout(record?.startTimer);if(record?.utterance){record.utterance.onstart=record.utterance.onend=record.utterance.onerror=record.utterance.onboundary=null;}}
+function detach(record){clearTimeout(record?.startTimer);clearTimeout(record?.endTimer);if(record?.utterance){record.utterance.onstart=record.utterance.onend=record.utterance.onerror=record.utterance.onboundary=null;}}
 function cancel(reason='canceled'){
  // Older consumers clear their own playing button with cancel() in onerror.
  // Keep the common error, readable script and recovery selector available.
@@ -54,16 +62,30 @@ function fail(record,code){
 function startChunk(record){
  if(current!==record||record.state==='paused')return;
  if(record.index>=record.chunks.length){detach(record);state(record,'ended');call(record.source,'end');return;}
+ detach(record);
  const token=generation,u=new Utterance(record.chunks[record.index]);record.utterance=u;
+ const active=()=>current===record&&token===generation&&record.utterance===u;
+ const lastWord=Math.max(0,u.text.lastIndexOf(' ')+1);let started=false;
  const requested=record.options.lang||record.source.lang||'es-CO';u.lang=/^es(?:-|$)/i.test(requested)?preference.lang:requested;u.rate=Number(record.source.rate)||1;u.pitch=1;u.volume=1;
  // Only an explicit choice in the recovery selector can override the default.
  if(preference.voiceURI&&/^es(?:-|$)/i.test(requested)){const selected=voices.find(v=>v.voiceURI===preference.voiceURI&&/^es(?:-|$)/i.test(v.lang));if(selected)u.voice=selected;else preference.voiceURI='';}
  state(record,'preparing');
- u.onstart=()=>{if(current!==record||token!==generation)return;clearTimeout(record.startTimer);state(record,'playing');if(!record.started){record.started=true;call(record.source,'start');}};
- u.onboundary=e=>{if(current===record&&token===generation)call(record.source,'boundary',{charIndex:e.charIndex,name:e.name});};
- u.onend=()=>{if(current!==record||token!==generation)return;clearTimeout(record.startTimer);record.index++;startChunk(record);};
- u.onerror=e=>{if(current!==record||token!==generation)return;if(cancellations.has(e?.error)){cancel(e.error);return;}fail(record,e?.error||'synthesis-failed');};
- record.startTimer=setTimeout(()=>{if(current===record&&generation===token&&record.state==='preparing')fail(record,'start-timeout');},8000);
+ u.onstart=()=>{if(!active())return;started=true;clearTimeout(record.startTimer);clearTimeout(record.endTimer);state(record,'playing');
+  // Generous upper bound; never report success for a voice that hangs.
+  record.endTimer=setTimeout(()=>{if(active()&&record.state==='playing')fail(record,'end-timeout');},Math.max(30000,u.text.length*260));
+  if(!record.started){record.started=true;call(record.source,'start');}};
+ u.onboundary=e=>{if(active())call(record.source,'boundary',{charIndex:e.charIndex,name:e.name});};
+ u.onend=e=>{if(!active())return;
+  // Some mobile engines report end before reaching the last word. Only act on
+  // positive evidence (short elapsed time + incomplete index), not absent events.
+  const seconds=Number(e?.elapsedTime),at=Number(e?.charIndex),words=u.text.trim().split(/\s+/).length;
+  const premature=started&&words>=5&&Number.isFinite(seconds)&&seconds>=0&&Number.isFinite(at)&&at<lastWord&&seconds<Math.max(.4,words*.11);
+  detach(record);
+  if(premature){if(record.recoveredIndex===record.index){fail(record,'incomplete-speech');return;}record.recoveredIndex=record.index;generation++;startChunk(record);return;}
+  record.index++;startChunk(record);
+ };
+ u.onerror=e=>{if(!active())return;if(cancellations.has(e?.error)){cancel(e.error);return;}fail(record,e?.error||'synthesis-failed');};
+ record.startTimer=setTimeout(()=>{if(active()&&record.state==='preparing')fail(record,'start-timeout');},10000);
  try{if(native.paused)native.resume();native.speak(u);}catch(e){fail(record,e?.name==='NotAllowedError'?'not-allowed':'synthesis-failed');}
 }
 function speak(source,options={},ownerWindow=window){

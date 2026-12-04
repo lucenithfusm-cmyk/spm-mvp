@@ -211,7 +211,8 @@ function speech(text,done,control){
 
  voiceActive=true;
  utter.onend=()=>{voiceActive=false;root.querySelectorAll('[data-audio]').forEach(el=>el.classList.remove('playing'));if(typeof done==='function')done()};
- utter.onerror=()=>{voiceActive=false;root.querySelectorAll('[data-audio]').forEach(el=>el.classList.remove('playing'))};
+ utter.onerror=()=>{voiceActive=false;stopClock();explainingAll=false;root.querySelectorAll('[data-audio]').forEach(el=>el.classList.remove('playing'))};
+ utter.oncancel=()=>{voiceActive=false;root.querySelectorAll('[data-audio]').forEach(el=>el.classList.remove('playing'))};
  try{window.SPM_VOICE.speak(utter);activeControl()?.classList.add('playing');return true}
  catch{voiceActive=false;notification='No pude iniciar el audio; abre «Leer instrucciones».';return false}
 }
@@ -228,7 +229,7 @@ function guideTick(){
  if(isModernFocus()){const phaseTime=root.querySelector('[data-guide-phase-elapsed]');if(phaseTime)phaseTime.textContent=clockText(phaseElapsed);return;} // No forced phase transitions in Focus II.
  const left=root.querySelector('[data-guide-left]');if(left)left.textContent=clockText(Math.max(0,60-phaseElapsed));
  const progressBar=root.querySelector('[data-guide-bar]');if(progressBar)progressBar.style.width=Math.min(100,phaseElapsed/60*100)+'%';
- if(phaseElapsed>=60)advanceGuide();
+ if(phaseElapsed>=60&&!voiceActive)advanceGuide();
 }
 function armGuideTimer(){if(timer)clearInterval(timer);timer=setInterval(guideTick,1000)}
 function startGuide(){
