@@ -1,0 +1,27 @@
+{
+  "id": "/spm-app/",
+  "name": "SPM Digital Wellness",
+  "short_name": "SPM",
+  "description": "Tu espacio privado de bienestar digital.",
+  "lang": "es",
+  "start_url": "/spm-app/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0d2928",
+  "theme_color": "#10372f",
+  "icons": [
+    {
+      "src": "/spm-app/icons/spm-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/spm-app/icons/spm-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

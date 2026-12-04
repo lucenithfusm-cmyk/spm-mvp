@@ -1,0 +1,8 @@
+# SPM Digital Wellness · PWA
+Una instalación común, múltiples productos independientes. Web y tienda siguen siendo canales comerciales; Nutrition es descarga aparte. Control primero, Vitality y Elite no son dependencia de lanzamiento.
+- /spm-app/preview.html: instalación de prueba con ID separado, sin registro real, acceso al visor aprobado Control. Retirar o restringir el visor y esta página antes de la apertura comercial.
+- /spm-app/index.html: futura entrada común, enlaza el acceso autenticado existente. La pausa actual permanece y el enlace no concede acceso.
+- Manifest, iconos 180/192/512, display standalone, instalación nativa donde el navegador la permita, instrucciones Safari/Chrome.
+- Worker limitado a /spm-app/, online-first y sin almacenar respuestas clínicas, autenticación, órdenes ni datos de usuarios. Sin prometer entrenamiento offline.
+- Antes de cobrar: catálogo de productos y precios confirmados; órdenes Wompi con importe y producto validados en servidor; activación por derecho de acceso de cada producto; selección de programas adquiridos por la cuenta; contexto productKey desde servidor; persistencia compatible con agenda v4 y checkpoints Control; bienvenida persistente entre dispositivos; separar datos por plan/cuenta y validar RLS; expiraciones/reembolsos/retorno de pago; pruebas comprador y móvil instalado, recuperar contraseña y registros, privacidad y cierre de sesión. Mantener Elite y Vitality cerrados hasta sus propias aprobaciones.
+- La instalación no equivale a una compra. Nunca activar por URL, almacenamiento local o selección de tarjeta. En producción, los usuarios deberán recibir un enlace al dominio definitivo; evitar instalar la PWA de prueba como producto comercial.
