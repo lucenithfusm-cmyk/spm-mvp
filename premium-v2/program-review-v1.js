@@ -192,7 +192,7 @@ const scripts=[
   'technique-microclips.js','ejaculatory-startstop-v2.js?v=20261129-editorial2','ejaculatory-squeeze-v1.js?v=20261129-editorial2','ejaculatory-combined-v1.js?v=20261129-editorial2','ejaculatory-control.js?v=20261114-ep-combined-premium1','ejaculatory-control-router.js?v=20261204-control-eval1','erectile-function-route.js?v=20261127-technical','erectile-function-premium.js?v=20261113-closing1',
   'erectile-platform-v2.js','erectile-library-v3.js?v=20261114-pelvic-entry2','erectile-guided-v3.js','erectile-central-v3.js?v=20261114-pelvic-entry2',
   'pelvic-module-rebuild-v2.js?v=20261130-stage2-final','pelvic-guided-v3-hotfix.js?v=20261130-stage2-final','pelvic-lab-bridge-v1.js?v=20261204-control-pf8-final1','pelvic-strength-readiness-v1.js?v=20261114-pelvic-adaptive6','desire-lab-bridge-v1.js?v=20261129-desire-shared1','sensate-lab-bridge-v1.js?v=20261203-focal2','breathing-lab-bridge-v1.js?v=20261129-editorial-stage2b',
-  'erection-daily-plan-v1.js?v=20261129-editorial-stage2b','daily-resource-plan-v1.js?v=20261117-erection10x28-v1','checkpoint-audio-v1.js?v=20261127-technical','spm-checkpoint-touch-v1.js?v=20261127-technical','control-checkpoint-v1.js?v=20261204-control-eval2','program-checkpoint-v1.js?v=20261204-control-eval1','erection-ten-schedule-v1.js?v=20261118-dia27-prevencion-v1','erection-practice-v1.js?v=20261129-editorial-stage2b',
+  'erection-daily-plan-v1.js?v=20261129-editorial-stage2b','daily-resource-plan-v1.js?v=20261117-erection10x28-v1','checkpoint-audio-v1.js?v=20261127-technical','spm-checkpoint-touch-v1.js?v=20261127-technical','control-welcome-v1.js?v=20261204-welcome1','control-checkpoint-v1.js?v=20261204-control-eval2','program-checkpoint-v1.js?v=20261204-control-eval1','erection-ten-schedule-v1.js?v=20261118-dia27-prevencion-v1','erection-practice-v1.js?v=20261129-editorial-stage2b',
   'erection-fullscreen-v1.js?v=20261117-er-fullscreen-cierre1',
   'erection-day1-touch-v1.js?v=20261129-editorial-stage2b','erection-day1-bridge-v1.js?v=20261116-approved6-v2',
   'erection-day2-touch-v1.js?v=20261129-editorial-stage2b','erection-day2-bridge-v1.js?v=20261117-erection10x28-v1',
@@ -231,6 +231,8 @@ async function boot(){
     if(['respiracion','respiracion-ruta','pelvic-lab'].includes(initialLab))setTimeout(()=>{void openReviewLab(initialLab);},120);
     else if(controlOnly&&initialLab==='evaluacion'&&[1,14,28].includes(day))setTimeout(()=>{void window.SPM_DAILY_PRACTICE?.launch('program-checkpoint');},250);
     else if(initialFocusII)setTimeout(()=>{void openFocusII();},120);
+    else if(controlOnly&&(initialLab==='bienvenida'||(!initialLab&&day===1)))window.SPM_CONTROL_WELCOME?.open({force:initialLab==='bienvenida'});
+    if(controlOnly){const welcome=$('reviewWelcome');if(welcome){welcome.disabled=false;welcome.onclick=()=>window.SPM_CONTROL_WELCOME?.open({force:true});}}
     $('reviewProgram').onchange=e=>select(e.target.value,day);
     $('reviewDay').onchange=e=>select(program,e.target.value);
     $('reviewPrevious').onclick=()=>select(program,day-1);$('reviewNext').onclick=()=>select(program,day+1);

@@ -15,6 +15,14 @@ function mount(){
  const c=window.SPM_RESOURCE_CONTEXT?.(),map=document.getElementById('map');if(!c||!map)return;
  const sig=JSON.stringify([c.userId,c.planId,c.day,c.primary,c.secondary,c.completed,c.answers,c.safety,c.flags]);if(sig===signature)return;signature=sig;
  let card=document.getElementById('spmProgramWelcome');if(!card){card=document.createElement('section');card.id='spmProgramWelcome';card.className='card';map.prepend(card);}
+ if(window.SPM_CONTROL_WELCOME?.eligible(c)){
+  const start=()=>{document.getElementById('navPlan')?.click();window.SPM_DAILY_PRACTICE?.open();};
+  card.innerHTML='<div class="spm-welcome-brand">SPM <span>Digital Wellness · CONTROL</span></div><h1>Tu entrenamiento SPM Control</h1><p>Consulta la bienvenida o continúa en tu jornada de hoy.</p>'+(window.SPM_PROGRAM_RECOVERY?.notice(c)||'')+'<button type="button" class="btn pri" data-welcome-start>Ver mis actividades de hoy →</button><button type="button" class="btn sec" data-control-welcome>Ver bienvenida</button><p class="spm-welcome-note">'+esc(note)+'</p>';
+  card.querySelector('[data-welcome-start]').onclick=start;
+  card.querySelector('[data-control-welcome]').onclick=()=>window.SPM_CONTROL_WELCOME.open({force:true,start});
+  if(window.SPM_CONTROL_WELCOME.shouldOffer(c))window.SPM_CONTROL_WELCOME.open({start});
+  return;
+ }
  const priorities=[...new Set([c.primary,c.secondary].filter(k=>areas[k]))];
  const complete=(c.completed||[]).length;
  const pending=window.SPM_PROGRAM_RECOVERY?.pending(c).length||0;

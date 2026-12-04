@@ -1,0 +1,5 @@
+const test=require('node:test'),assert=require('node:assert/strict'),w=require('../premium-v2/control-welcome-v1.js');
+const plan={userId:'u1',planId:'p1',productKey:'control',primary:'ejaculation',day:1,completed:[],cycleStatus:'active',safety:'none'};
+const values=new Map(),store={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)};
+test('welcome is specific to Control and four correct phases',()=>{assert.equal(w.eligible(plan),true);assert.equal(w.eligible({...plan,productKey:'elite'}),false);assert.deepEqual(w.weeks.map(a=>a[2]),['Stop–Squeeze','Stop–Start','Técnica combinada','Repaso y evolución']);assert.match(w.narration,/se repiten/);});
+test('first entrance only, per account and plan; no override of safety or progress',()=>{assert.ok(w.shouldOffer(plan,store));store.setItem(w.key(plan),'1');assert.equal(w.shouldOffer(plan,store),false);assert.ok(w.shouldOffer({...plan,planId:'p2'},store));assert.equal(w.shouldOffer({...plan,day:2},store),false);assert.equal(w.shouldOffer({...plan,completed:[1]},store),false);assert.equal(w.shouldOffer({...plan,safety:'review'},store),false);});
