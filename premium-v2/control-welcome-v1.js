@@ -1,14 +1,15 @@
 (function install(root){
 'use strict';
 const title='Bienvenido a SPM Control';
-const intro='Hoy comienzas un recorrido de 28 días para conocer mejor tu respuesta sexual, reconocer las señales de excitación y entrenar el control eyaculatorio con mayor confianza.';
-const rhythm='Cada día, en Hoy, encontrarás tu entrenamiento: prácticas guiadas, audios y recursos que te ayudarán a avanzar a tu ritmo.';
-const repetition='Cada semana incorpora nuevas habilidades. Algunas prácticas se repiten para que reconozcas mejor tus sensaciones, afines la técnica y consolides el aprendizaje.';
-const support='La respiración, el trabajo de conciencia pélvica, la focalización sensorial y la confianza acompañarán tu entrenamiento.';
-const checkins='Registra tu punto de partida y, si lo deseas, revisa tu evolución en los días 14 y 28.';
-const closing='Como en cualquier entrenamiento, la constancia hace la diferencia. Empieza hoy, un paso a la vez.';
-const weeks=[['01','Reconoce','Stop–Squeeze'],['02','Regula','Stop–Start'],['03','Integra','Técnica combinada'],['04','Consolida','Repaso y evolución']];
-const narration=[title,intro,rhythm,repetition,support,'La primera semana comenzarás con Stop Squeeze. La segunda, con Stop Start. En la tercera integrarás las técnicas y en la cuarta reforzarás lo aprendido.',checkins,closing].join(' ');
+const intro='Durante 28 días entrenarás el control eyaculatorio para ayudarte a prolongar el tiempo antes de eyacular.';
+const rhythm='En Hoy encontrarás tus prácticas guiadas y audios.';
+const repetition='Algunas prácticas se repiten para consolidar tus habilidades.';
+const support='El entrenamiento integra respiración, conciencia pélvica, focalización sensorial y confianza.';
+const checkins='Registra tu punto de partida y, si lo deseas, revisa tu evolución los días 14 y 28.';
+const closing='Avanza a tu ritmo, un día a la vez.';
+const weeks=[['01','Reconoce','Tus señales'],['02','Regula','La excitación'],['03','Integra','Tus habilidades'],['04','Consolida','Lo aprendido']];
+// Explicit full-sentence boundaries keep the mobile voice from splitting a clinical phrase.
+const narration=[title+'.',intro,rhythm,repetition,support,checkins,closing].join('\n');
 const eligible=c=>c?.productKey==='control'&&c?.primary==='ejaculation'&&typeof c.userId==='string'&&!!c.userId&&typeof c.planId==='string'&&!!c.planId;
 const first=c=>eligible(c)&&Number(c.day)===1&&!(c.completed||[]).length&&!(c.closures||[]).length&&c.cycleStatus!=='completed'&&c.safety==='none';
 const key=c=>'spm_control_welcome_seen_v1:'+c.userId+':'+c.planId;
@@ -42,7 +43,7 @@ function open({force=false,start}={}){
  trigger=document.activeElement;dialogScope=scope(c);onStart=typeof start==='function'?start:null;
  const d=document.createElement('dialog');dialog=d;d.className='spm-control-welcome';d.setAttribute('aria-labelledby','control-welcome-title');
  const audio=root.SPM_CHECKPOINT_AUDIO?.markup({text:narration,label:'Escuchar bienvenida'})||root.SPM_PRACTICE_AUDIO?.button(narration,'Escuchar bienvenida')||'';
- d.innerHTML='<div class="control-welcome-inner"><header><div class="control-welcome-mark">'+icon+'</div><div class="control-welcome-brand">SPM <span>DIGITAL WELLNESS</span></div><small>TU ENTRENAMIENTO · 28 DÍAS</small><h1 id="control-welcome-title">'+title+'</h1><div class="control-welcome-route">'+startRoute+'</div><p>'+intro+'</p></header><section class="control-welcome-audio">'+audio+'</section><section><h2>Tu entrenamiento, día a día</h2><p>'+rhythm+'</p><p>'+repetition+'</p><div class="control-welcome-weeks" aria-label="Las cuatro semanas del programa">'+weeks.map(([n,t,detail])=>'<article>'+weekSymbol(n)+'<small>SEMANA '+n+'</small><strong>'+esc(t)+'</strong><span>'+esc(detail)+'</span></article>').join('')+'</div><p>'+support+'</p></section><section class="control-welcome-progress"><h2>Observa tu evolución</h2><div aria-label="Días de seguimiento"><b>Día 1</b><span>·</span><b>Día 14</b><span>·</span><b>Día 28</b></div><p>'+checkins+'</p></section><footer><p>'+closing+'</p><button type="button" class="control-welcome-start">Comenzar mi entrenamiento <span aria-hidden="true">→</span></button></footer></div>';
+ d.innerHTML='<div class="control-welcome-inner"><header><div class="control-welcome-mark">'+icon+'</div><div class="control-welcome-brand">SPM <span>DIGITAL WELLNESS</span></div><small>TU ENTRENAMIENTO · 28 DÍAS</small><h1 id="control-welcome-title">'+title+'</h1><div class="control-welcome-route">'+startRoute+'</div><p>'+intro+'</p></header><section class="control-welcome-audio">'+audio+'</section><section><h2>Tu entrenamiento diario</h2><p>'+rhythm+'</p><p>'+repetition+'</p><div class="control-welcome-weeks" aria-label="Habilidades que vas a desarrollar">'+weeks.map(([n,t,detail])=>'<article>'+weekSymbol(n)+'<strong>'+esc(t)+'</strong><span>'+esc(detail)+'</span></article>').join('')+'</div><p>'+support+'</p></section><section class="control-welcome-progress"><h2>Observa tu evolución</h2><div aria-label="Días de seguimiento"><b>Día 1</b><span>·</span><b>Día 14</b><span>·</span><b>Día 28</b></div><p>'+checkins+'</p></section><footer><p>'+closing+'</p><button type="button" class="control-welcome-start">Comenzar mi entrenamiento <span aria-hidden="true">→</span></button></footer></div>';
  d.querySelector('.control-welcome-start').onclick=()=>close({seen:true,start:true});
  d.addEventListener('cancel',e=>{e.preventDefault();close({seen:true,start:true});});
  document.body.append(d);root.SPM_CHECKPOINT_AUDIO?.bind(d);
@@ -51,7 +52,7 @@ function open({force=false,start}={}){
 }
 const style=document.createElement('style');style.textContent=`
 .spm-control-welcome{box-sizing:border-box;width:min(100%,620px);max-width:100%;height:100dvh;max-height:100dvh;margin:auto;padding:0;border:0;background:#10342f;color:#f2f5ed;overflow:auto;overscroll-behavior:contain}
-.spm-control-welcome::backdrop{background:#071e1bee}.control-welcome-inner{box-sizing:border-box;max-width:590px;margin:auto;padding:clamp(22px,5vw,38px) clamp(18px,5vw,36px) calc(24px + env(safe-area-inset-bottom));display:grid;gap:18px}
+.spm-control-welcome::backdrop{background:#071e1bee}.control-welcome-inner{box-sizing:border-box;max-width:590px;margin:auto;padding:clamp(22px,5vw,38px) clamp(18px,5vw,36px) calc(24px + env(safe-area-inset-bottom));display:grid;gap:14px}
 .control-welcome-inner header{text-align:center;padding-top:env(safe-area-inset-top)}.control-welcome-mark{width:64px;height:64px;margin:0 auto 15px;border:1px solid #bca36c;border-radius:50%;color:#e1c68e;background:#1c453b;display:grid;place-items:center}.control-welcome-mark svg{width:40px;height:40px}
 .control-welcome-brand{color:#e0c18a;font-size:27px;font-weight:800;letter-spacing:.035em;margin-bottom:18px}.control-welcome-brand span{display:block;font-size:10px;letter-spacing:.2em;color:#d3ded5;font-weight:600;margin-top:2px}.control-welcome-inner small{color:#ddc492;font-weight:650;font-size:11px;letter-spacing:.065em}
 .control-welcome-inner h1{margin:8px 0 14px;color:#fff;font-size:clamp(30px,7vw,42px);line-height:1.12;letter-spacing:-.025em}.control-welcome-inner h2{margin:0 0 10px;color:#f0d6a4;font-size:20px;line-height:1.25}.control-welcome-inner p{color:#e1ebe3;font-size:15px;line-height:1.55;margin:8px 0}.control-welcome-inner>section:not(.control-welcome-audio){padding:16px;border:1px solid #4e7166;border-radius:16px;background:#163d35}
