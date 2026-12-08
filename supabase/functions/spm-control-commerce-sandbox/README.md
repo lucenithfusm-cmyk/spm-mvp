@@ -1,6 +1,6 @@
 # SPM Control en Central Sandbox
 
-La función implementa las tres operaciones del contrato de Lovable para Sandbox.
+La función implementa las operaciones del contrato de Lovable para Sandbox.
 El puerto servidor a servidor exige firma HMAC, audiencia y nonce persistido.
 La identidad se resuelve en Supabase Auth usando una sesión del proyecto aislado.
 La activación escribe únicamente en el esquema de Sandbox. El acceso y el progreso
@@ -22,9 +22,12 @@ clínico de producción quedan fuera de esta implementación.
    gateway deshabilitada para esta función. Cada POST se autentica por HMAC y
    el token del comprador se comprueba en Supabase Auth de ese proyecto.
    Usa la URL HTTPS de la función desplegada como `SPM_CENTRAL_COMMERCE_URL`.
-4. La sesión del comprador debe obtenerse con Supabase Auth de Sandbox y
-   mantenerse en el servidor de Lovable. El contrato usa el access token de Auth
-   en `ResolveBuyerIdentityV1`. No lo pongas en la URL de retorno de Wompi.
+4. Configura el entorno Preview de Vercel para la ruta `/api/spm-control-sandbox-login`
+   con `SPM_CENTRAL_SANDBOX_PROJECT_REF`, `SPM_CENTRAL_SANDBOX_SUPABASE_URL`,
+   `SPM_CENTRAL_SANDBOX_PUBLISHABLE_KEY`, el mismo secreto compartido y audiencia.
+   Registra la URL HTTPS comprobada de esa ruta como `SPM_CENTRAL_BUYER_HANDOFF_URL`
+   en Lovable. El código opaco dura 60 segundos y su canje solo funciona una vez
+   con el mismo state y audiencia. El servidor de Lovable conserva la sesión.
 5. Antes de ofrecer el enlace de instalación, verifica la PWA de prueba con
    ese mismo origen de identidad y con un lector de acceso de Sandbox. La
    función por sí sola no instala ni publica una entrada PWA.

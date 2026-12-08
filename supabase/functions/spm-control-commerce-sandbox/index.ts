@@ -14,7 +14,7 @@ if (!sandboxProjectMatches(url, testRef) || !serviceKey || secret.length < 32 ||
   Deno.serve(() => Response.json({ error: "sandbox_unavailable" }, { status: 503 }));
 } else {
   const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  async function rpc(name: string, args: Record<string, string>) {
+  async function rpc(name: string, args: Record<string, string | number>) {
     const { data, error } = await db.rpc(name, args);
     if (error) throw Error("Sandbox RPC failed");
     return data;
@@ -34,6 +34,12 @@ if (!sandboxProjectMatches(url, testRef) || !serviceKey || secret.length < 32 ||
     },
     store: {
       claimNonce: (nonce: string) => rpc("spm_sandbox_control_claim_nonce", { p_nonce: nonce }),
+      issueCode: ({ codeHash, userId, state, audience, expiresAt }: {
+        codeHash: string; userId: string; state: string; audience: string; expiresAt: number;
+      }) => rpc("spm_sandbox_control_issue", { p_hash: codeHash, p_user: userId, p_state: state,
+        p_audience: audience, p_session_exp: expiresAt }),
+      consumeCode: ({ codeHash, state, audience }: { codeHash: string; state: string; audience: string }) =>
+        rpc("spm_sandbox_control_consume", { p_hash: codeHash, p_state: state, p_audience: audience }),
       read: (userId: string) => rpc("spm_sandbox_control_read", { p_user: userId }),
       grant: ({ userId, reference, transaction }: { userId: string; reference: string; transaction: string }) =>
         rpc("spm_sandbox_control_grant", { p_user: userId, p_reference: reference, p_transaction: transaction }),

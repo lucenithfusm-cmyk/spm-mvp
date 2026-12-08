@@ -11,10 +11,18 @@ const epoch = 1796749400;
 function fixture() {
   const seen = new Set();
   const calls = [];
+  const codes = new Map();
   const handler = createHandler({ config, clock: () => epoch * 1000,
     auth: { resolve: async token => token === "stub.jwt.token" ? { userId, expiresAt: epoch + 100 } : null },
     store: {
       claimNonce: async nonce => seen.has(nonce) ? false : Boolean(seen.add(nonce)),
+      issueCode: async entry => codes.set(entry.codeHash, entry),
+      consumeCode: async ({ codeHash, state, audience }) => {
+        const entry = codes.get(codeHash);
+        if (!entry || entry.state !== state || entry.audience !== audience) return null;
+        codes.delete(codeHash);
+        return entry;
+      },
       read: async user => user === userId ? "active" : "pending",
       grant: async args => { calls.push(args); return "entitlement"; },
     } });
@@ -72,4 +80,52 @@ test("grants only the correct sandbox SKU, amount and currency", async () => {
   assert.equal(response.status, 200);
   assert.equal((await response.json()).progressPreserved, true);
   assert.equal(calls.length, 1);
+});
+
+
+test("only the exact Lovable callback can issue an opaque, single-use code bound to state", async () => {
+  const { request } = fixture();
+  const state = "a".repeat(43);
+  const issue = { operation: "IssueBuyerHandoffV1", bearerToken: resolve.bearerToken, state, environment: "test",
+    returnTo: "https://id-preview--bf19ce40-5001-46d8-9ac1-f3baf8d0248a.lovable.app/api/public/control/buyer-handoff" };
+  assert.equal((await request({ ...issue, returnTo: issue.returnTo + "?other=1" })).status, 400);
+  const issued = await request(issue);
+  assert.equal(issued.status, 200);
+  const { code } = await issued.json();
+  assert.match(code, /^[a-f0-9]{64}$/);
+  const exchange = { operation: "ExchangeBuyerHandoffV1", code, state, environment: "test" };
+  assert.equal((await request({ ...exchange, state: "b".repeat(43) })).status, 401);
+  const exchanged = await request(exchange);
+  assert.equal(exchanged.status, 200);
+  assert.deepEqual((await exchanged.json()).identity, identity);
+  assert.equal((await request(exchange)).status, 401);
+});
+
+test("buyer login is visible only on preview and accepts only the exact Lovable callback", async () => {
+  const { GET } = await import("../../../api/spm-control-sandbox-login.mjs");
+  const env = {
+    VERCEL_ENV: "production", SPM_CENTRAL_SANDBOX_PROJECT_REF: "testonlytestonlytest",
+    SPM_CENTRAL_SANDBOX_SUPABASE_URL: "https://testonlytestonlytest.supabase.co",
+    SPM_CENTRAL_SANDBOX_PUBLISHABLE_KEY: "test-key", SPM_CENTRAL_COMMERCE_SHARED_SECRET: config.secret,
+    SPM_CENTRAL_COMMERCE_AUDIENCE: config.audience,
+  };
+  const originals = Object.fromEntries(Object.keys(env).map(key => [key, process.env[key]]));
+  const request = new Request("https://preview.invalid/api/spm-control-sandbox-login?" + new URLSearchParams({
+    state: "a".repeat(43),
+    return_to: "https://id-preview--bf19ce40-5001-46d8-9ac1-f3baf8d0248a.lovable.app/api/public/control/buyer-handoff",
+  }));
+  try {
+    Object.assign(process.env, env);
+    assert.equal((await GET(request)).status, 503);
+    process.env.VERCEL_ENV = "preview";
+    assert.equal((await GET(new Request(request.url.replace("lovable.app", "invalid.test")))).status, 400);
+    const result = await GET(request);
+    assert.equal(result.status, 200);
+    assert.match(await result.text(), /Ingresa con tu cuenta de prueba/);
+  } finally {
+    for (const [key, value] of Object.entries(originals)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
 });

@@ -20,6 +20,16 @@ CREATE TABLE IF NOT EXISTS spm_control_test.grants (
   user_id uuid NOT NULL REFERENCES spm_control_test.entitlements(user_id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS spm_control_test.handoffs (
+  code_hash text PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  state text NOT NULL,
+  audience text NOT NULL,
+  session_exp bigint NOT NULL,
+  expires_at timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS spm_control_test_handoffs_expiry ON spm_control_test.handoffs (expires_at);
+ALTER TABLE spm_control_test.handoffs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE spm_control_test.nonces ENABLE ROW LEVEL SECURITY;
 ALTER TABLE spm_control_test.entitlements ENABLE ROW LEVEL SECURITY;
 ALTER TABLE spm_control_test.grants ENABLE ROW LEVEL SECURITY;
@@ -88,4 +98,32 @@ REVOKE ALL ON FUNCTION public.spm_sandbox_control_grant(uuid, text, text) FROM P
 GRANT EXECUTE ON FUNCTION public.spm_sandbox_control_claim_nonce(uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION public.spm_sandbox_control_read(uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION public.spm_sandbox_control_grant(uuid, text, text) TO service_role;
+CREATE OR REPLACE FUNCTION public.spm_sandbox_control_issue(
+  p_hash text, p_user uuid, p_state text, p_audience text, p_session_exp bigint
+)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $$
+BEGIN
+  DELETE FROM spm_control_test.handoffs WHERE expires_at < now();
+  INSERT INTO spm_control_test.handoffs
+    VALUES (p_hash, p_user, p_state, p_audience, p_session_exp, now() + interval '60 seconds');
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.spm_sandbox_control_consume(p_hash text, p_state text, p_audience text)
+RETURNS jsonb LANGUAGE sql SECURITY DEFINER SET search_path = ''
+AS $$
+  WITH consumed AS (
+    DELETE FROM spm_control_test.handoffs
+    WHERE code_hash = p_hash AND state = p_state AND audience = p_audience
+      AND expires_at > now() AND session_exp > extract(epoch from now())
+    RETURNING user_id, session_exp
+  )
+  SELECT jsonb_build_object('userId', user_id, 'expiresAt', session_exp) FROM consumed;
+$$;
+
+REVOKE ALL ON FUNCTION public.spm_sandbox_control_issue(text, uuid, text, text, bigint) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.spm_sandbox_control_consume(text, text, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.spm_sandbox_control_issue(text, uuid, text, text, bigint) TO service_role;
+GRANT EXECUTE ON FUNCTION public.spm_sandbox_control_consume(text, text, text) TO service_role;
 COMMIT;
