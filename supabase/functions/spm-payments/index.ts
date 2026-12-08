@@ -1,5 +1,6 @@
 import {admin,env,cors,json,userFor,bodyFor,uuid} from '../_shared/runtime.ts';
 import {AMOUNT,CURRENCY,verifyEvent,validTransaction,checkoutURL} from '../_shared/wompi-policy.mjs';
+import {forwardVerifiedControlTransaction} from '../_shared/control-wompi-relay.mjs';
 import '../_shared/assessment-policy.js';
 import questions from '../_shared/question-catalog.json' with {type:'json'};
 const policy=(globalThis as any).SPM_ASSESSMENT_POLICY;
@@ -33,7 +34,13 @@ async function webhook(req:Request,environment:string){
  const tx=await transaction(event.data.transaction.id,c),db=admin();
  const {data:order,error}=await db.from('spm_payment_orders').select('*').eq('reference',tx.reference).eq('environment',environment).maybeSingle();
  if(error)throw Error('Order lookup failed');
- if(!order)return json({received:true,ignored:true}); // Other merchant products / pre-existing links.
+ if(!order){
+  const forwarded=await forwardVerifiedControlTransaction(tx,environment,{
+   enabled:env('SPM_CONTROL_WOMPI_PROD_RELAY_ENABLED'),
+   secret:env('SPM_CONTROL_WOMPI_PROD_RELAY_SECRET'),
+  });
+  return forwarded?json({received:true}):json({received:true,ignored:true});
+ }
  await confirm(db,order,tx,environment);return json({received:true});
 }
 Deno.serve(async(req:Request)=>{
