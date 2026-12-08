@@ -1,5 +1,5 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.119.0';
-import {mutate} from './training-policy.mjs';
+import {mutate,normalizeSnapshot} from './training-policy.mjs';
 const url=Deno.env.get('SUPABASE_URL')||'',key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
 const expected='https://mlyqjotrwxoydrpulmgu.supabase.co';
 const reply=(status:number,value:unknown)=>Response.json(value,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
@@ -19,7 +19,7 @@ Deno.serve(async(req:Request)=>{
   if(!body||typeof body.op!=='string')return reply(400,{error:'invalid_request'});
   const read=await db.rpc('spm_control_training_read',{p_user:uid});if(read.error)return reply(503,{error:'storage_unavailable'});
   if(!read.data)return reply(403,{error:'control_access_required'});
-  if(body.op==='read')return reply(200,read.data);
+  if(body.op==='read')return reply(200,normalizeSnapshot(read.data));
   let state;try{state=mutate(read.data,body)}catch(e){return reply(409,{error:e instanceof Error?e.message:'invalid_record'});}
   const saved=await db.rpc('spm_control_training_write',{p_user:uid,p_revision:read.data.revision,p_state:state});
   if(saved.error)return reply(503,{error:'storage_unavailable'});

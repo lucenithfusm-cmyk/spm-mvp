@@ -15,7 +15,7 @@ BEGIN
  SELECT id INTO eid FROM spm_control_test.entitlements WHERE user_id=p_user AND state='active' FOR SHARE;
  IF eid IS NULL THEN RETURN NULL; END IF;
  INSERT INTO spm_control_test.training_progress(entitlement_id,state)
- VALUES(eid,'{"day":1,"completed":[],"cycleStatus":"active","answers":{},"safety":"review","flags":[],"checkins":[],"daily":{},"modules":{},"resource":[],"ep":[],"welcomeSeen":false,"corrections":[]}'::jsonb)
+ VALUES(eid,'{"day":1,"completed":[],"cycleStatus":"active","answers":{},"safety":"none","safetyScreen":"pending","flags":[],"checkins":[],"daily":{},"modules":{},"resource":[],"ep":[],"welcomeSeen":false,"corrections":[]}'::jsonb)
  ON CONFLICT DO NOTHING;
  SELECT * INTO r FROM spm_control_test.training_progress WHERE entitlement_id=eid;
  RETURN jsonb_build_object('userId',p_user,'planId',eid,'revision',r.revision,'state',r.state);
