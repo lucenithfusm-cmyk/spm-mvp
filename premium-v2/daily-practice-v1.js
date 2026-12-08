@@ -283,7 +283,7 @@ function render(){
   host.innerHTML='<div id="spmDailyWorkspace"></div><p id="spmDailyStatus" role="status"></p>';
   showClosingAdvice(c,Number(c.day));return;
  }
- delete host.dataset.continuation;
+ if(c.productKey==='control'&&host.dataset.signature?.startsWith('control-closed:'))delete host.dataset.continuation;
  const plan=agenda(c),items=plan.assignments,required=plan.required,done=required.filter(a=>recordSatisfies(a,records,c)).length;
  const balanced=window.SPM_AGENDA?.balanced?.(plan.version)===true,updated=window.SPM_AGENDA?.versioned?.(plan.version)===true,visible=balanced?items.filter(a=>!a.reminder):updated?[...items].sort((a,b)=>todayPriority(a)-todayPriority(b)):items,decision=closeDecision(c,records,{recordsLoaded:loaded});
  const pelvicPreview=!updated&&Number(c.day)===1&&window.SPM_DAILY_RESOURCES?.strengthEligible?.(c)===true;
