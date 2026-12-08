@@ -2,6 +2,36 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "routes": [
     {
+      "src": "^/premium-v2/(?:revision-[^/]+|spm-control-review|de-review)(?:\\.html)?/?$",
+      "status": 404,
+      "headers": {
+        "Cache-Control": "no-store",
+        "X-Robots-Tag": "noindex, nofollow"
+      }
+    },
+    {
+      "src": "^/premium-v2/(?:desire-day[123]-review|desire-weeks3-4-review)(?:/index(?:\\.html)?)?/?$",
+      "status": 404,
+      "headers": {
+        "Cache-Control": "no-store"
+      }
+    },
+    {
+      "src": "^/nutrition-movement-review(?:\\.html)?/?$",
+      "status": 404,
+      "headers": {
+        "Cache-Control": "no-store"
+      }
+    },
+    {
+      "src": "^/spm-app/preview(?:\\.html)?/?$",
+      "status": 307,
+      "headers": {
+        "Location": "/premium-v2/control-sandbox.html",
+        "Cache-Control": "no-store"
+      }
+    },
+    {
       "src": "^/(?:docs|tests|scripts|labs|\\.github)(?:/.*)?$",
       "status": 404
     },
