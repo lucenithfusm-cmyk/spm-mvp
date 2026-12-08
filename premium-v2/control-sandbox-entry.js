@@ -43,7 +43,7 @@ function assert(expected,day){if(!snap||expected!==scope()||day!==undefined&&Num
 const errors={sign_in_required:'Ingresa con la misma cuenta de compra.',invalid_login:'Correo o contraseña incorrectos.',control_access_required:'Esta cuenta no tiene acceso activo a SPM Control en Sandbox.',conflict:'Tu progreso cambió en otra sesión. Recarga para recuperar la versión guardada.',day_changed:'Tu jornada cambió. Recarga para continuar.',assessment_pending:'Completa únicamente las respuestas clínicas pendientes.',activities_pending:'Faltan registros requeridos de hoy.',safety_review:'Revisa la indicación de seguridad antes de continuar.'};
 function status(msg){$('control-status').textContent=msg;$('control-status').hidden=!msg;}
 function showMetrics(){if(!new URLSearchParams(location.search).has('qa'))return;const el=$('control-qa');el.hidden=false;el.textContent='Inicio: '+Math.round(metrics.readyMs||0)+' ms · Sesión: '+Math.round(metrics.authMs||0)+' ms · Módulos: '+Math.round(metrics.modulesMs||0)+' ms · Lecturas iniciales: '+(metrics.initialReads??metrics.reads)+' · '+metrics.scriptCount+' módulos.';}
-function lock(e){$('control-loading').hidden=true;if(e.status===401||e.status===403){snap=null;$('control-program').hidden=true;$('control-login').hidden=false;phase('login');window.SPM_VOICE?.cancel();window.dispatchEvent(new Event('spm:session-change'));installUI();}else{phase('error');$('control-retry').hidden=false;}status(e.message);}
+function lock(e){$('control-loading').hidden=true;if(e.status===401||e.status===403){window.SPM_CONTROL_SHELL?.hide();snap=null;$('control-program').hidden=true;$('control-login').hidden=false;phase('login');window.SPM_VOICE?.cancel();window.dispatchEvent(new Event('spm:session-change'));installUI();}else{phase('error');$('control-retry').hidden=false;}status(e.message);}
 async function request(body){metrics.requests++;if(body.op==='read'||body.op==='login')metrics.reads++;const r=await fetch('/api/spm-control-training',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let v;try{v=await r.json()}catch{throw Error('No se pudo conectar con el entorno de pruebas.');}if(!r.ok){const e=Error(errors[v.error]||'No pudimos confirmar el registro. Reintenta sin perder tu progreso.');e.code=v.error;e.status=r.status;throw e;}return v;}
 function apply(v){if(!v?.state||typeof v.userId!=='string'||typeof v.planId!=='string'||!Number.isSafeInteger(v.revision))throw Error('Respuesta de progreso inválida.');if(snap&&scope()!==v.userId+':'+v.planId){location.reload();throw Error('La cuenta cambió.');}if(!snap||v.revision>=snap.revision)snap=v;window.SPM_CURRENT_DAY=snap.state.day;document.documentElement.dataset.spmCurrentDay=String(snap.state.day);$('control-day').textContent='Día '+snap.state.day+' de 28';return snap;}
 function queued(fn){const p=serial.then(fn);serial=p.catch(()=>{});return p;}
@@ -73,14 +73,14 @@ async function showToday(){
   if(!snap)throw Error('No se recuperó la cuenta.');
   window.SPM_DAILY_PRACTICE.open({focus:false});
   await serial;
-  $('control-loading').hidden=true;$('control-login').hidden=true;$('control-retry').hidden=true;$('control-program').hidden=false;phase('today');status('');
+  $('control-loading').hidden=true;$('control-login').hidden=true;$('control-retry').hidden=true;phase('today');window.SPM_CONTROL_SHELL.activate();window.SPM_CONTROL_ENTRY_ADAPTER.updateToday();status('');
   metrics.readyMs??=performance.now()-metrics.start;metrics.initialReads??=metrics.reads;showMetrics();installUI();
  }catch(e){lock(e);}
 }
 async function openProgram(v){
  if(booting)return;booting=true;
  try{
-  apply(v);lastRefresh=Date.now();$('control-login').hidden=true;$('control-program').hidden=true;$('control-retry').hidden=true;$('control-loading').hidden=false;phase('loading');status('');
+  apply(v);lastRefresh=Date.now();$('control-login').hidden=true;window.SPM_CONTROL_SHELL.hide();$('control-program').hidden=true;$('control-retry').hidden=true;$('control-loading').hidden=false;phase('loading');status('');
   if(!loaded){
    install();const t=performance.now();
    const recoveryIndex=scripts.findIndex(s=>s.startsWith('program-recovery-v1.js'));
@@ -94,7 +94,7 @@ async function openProgram(v){
   window.dispatchEvent(new Event('spm:resourcecontext'));
   if(snap.state.day===1&&!snap.state.welcomeSeen){
    phase('welcome');const shown=window.SPM_CONTROL_WELCOME?.open({force:true,start:()=>{void showToday();}});
-   if(shown){$('control-loading').hidden=true;metrics.readyMs=performance.now()-metrics.start;metrics.initialReads=metrics.reads;showMetrics();return;}
+   if(shown){window.SPM_CONTROL_ENTRY_ADAPTER.prepareWelcome();$('control-loading').hidden=true;metrics.readyMs=performance.now()-metrics.start;metrics.initialReads=metrics.reads;showMetrics();return;}
    throw Error('No se pudo abrir la bienvenida. Recarga para reintentar.');
   }
   await showToday();
@@ -103,7 +103,7 @@ async function openProgram(v){
 async function start(){const t=performance.now();try{const v=await request({op:'read'});metrics.authMs=performance.now()-t;await openProgram(v);}catch(e){lock(e);$('control-login').hidden=false;}}
 $('control-login').onsubmit=async e=>{e.preventDefault();const b=e.currentTarget.querySelector('button');b.disabled=true;status('Comprobando tu acceso…');metrics.start=performance.now();metrics.requests=0;metrics.reads=0;try{const v=await request({op:'login',email:$('control-email').value,password:$('control-password').value});metrics.authMs=performance.now()-metrics.start;$('control-password').value='';if(loaded){location.reload();return;}await openProgram(v);}catch(err){$('control-password').value='';status(err.message);}finally{b.disabled=false;}};
 $('control-logout').onclick=async()=>{if(!confirm('¿Cerrar sesión? Tus registros guardados se conservan.'))return;try{await queued(()=>request({op:'logout'}));location.reload();}catch(e){status(e.message);}};
-$('control-retry').onclick=()=>location.reload();$('control-welcome').onclick=()=>window.SPM_CONTROL_WELCOME?.open({force:true});
+$('control-retry').onclick=()=>location.reload();
 let prompt=null;const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 function installUI(){const visible=['today','login'].includes(document.body.dataset.controlPhase);$('control-install-help').hidden=!visible||standalone();$('control-install').hidden=!visible||standalone()||!prompt;}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;installUI();});window.addEventListener('appinstalled',()=>{prompt=null;installUI();});$('control-install').onclick=async()=>{const p=prompt;prompt=null;installUI();if(p)try{await p.prompt();await p.userChoice;}catch{}};
