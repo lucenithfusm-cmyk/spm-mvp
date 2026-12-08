@@ -36,9 +36,9 @@ export function mutate(snapshot,b){
   if(control.denied(s,a)&&!(s.safety==='review'&&a.kind==='pelvic'&&a.id==='pelvic-daily-lab'))throw Error('safety_review');
   s.daily[d]??={};s.daily[d][id]=v;
  }else if(b.op==='module'){
-  if(!['DESIRE','SENSATE','BREATHING','PELVIC'].includes(id))throw Error('invalid_module');if(s.safety==='urgent'||control.missing(s).length||s.safety==='review'&&id!=='PELVIC')throw Error('safety_review');s.modules[id]=v;
+  if(!['DESIRE','SENSATE','BREATHING','PELVIC'].includes(id))throw Error('invalid_module');if(s.safety==='urgent'||control.missing(s).length||s.safety==='review'&&!['PELVIC','SENSATE'].includes(id))throw Error('safety_review');s.modules[id]=v;
  }else if(b.op==='resource'){
-  if(!safeKey(v.id)||Number(v.day)!==d)throw Error('invalid_resource');upsert(s.resource,v,'id');
+  if(!safeKey(v.id)||Number(v.day)!==d)throw Error('invalid_resource');if((v.kind==='movement'||v.moduleKey==='movement')&&control.denied(s,{kind:'wellness',id:'wellness-movement'}))throw Error('safety_review');upsert(s.resource,v,'id');
  }else if(b.op==='ep'){
   if(Number(v.day)!==d)throw Error('invalid_ep');if(control.denied(s,{kind:'ejaculation'}))throw Error('safety_review');upsert(s.ep,v,'day');
  }else throw Error('invalid_operation');

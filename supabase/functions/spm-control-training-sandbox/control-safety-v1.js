@@ -11,7 +11,7 @@ function normalized(input,corrected=null){
  const prev=Array.isArray(s.flags)?s.flags:[];
  const positive=questions.filter(q=>s.answers[q.id]===true).map(q=>q.id);
  s.flags=[...new Set([...prev.filter(k=>k!==corrected),...positive])];
- const urgent=s.flags.some(k=>questions.some(q=>q.id===k&&q.severity==='urgent'))||(s.safety==='urgent'&&!corrected);
+ const urgent=s.flags.some(k=>questions.some(q=>q.id===k&&q.severity==='urgent'))||(s.safety==='urgent'&&!(corrected&&questions.some(q=>q.id===corrected&&q.severity==='urgent')));
  const review=s.flags.length>0||s.checkins.some(x=>x?.new_safety_flag===true);
  // Legacy training initializer used review solely for missing answers. Absence is not a positive signal.
  s.safety=urgent?'urgent':review?'review':'none';
@@ -20,7 +20,8 @@ function normalized(input,corrected=null){
 }
 function movement(a){return a?.kind==='wellness'&&(a.tip?.category==='movement'||a.id==='wellness-movement'||a.contentId?.includes('movement'));}
 function needs(s,a){return !!a&&(physical.has(a.kind)||movement(a))&&(missing(s).length>0||movement(a)&&motionMissing(s));}
-function denied(s,a){return s.safety==='urgent'||(s.safety==='review'&&(physical.has(a?.kind)||movement(a)))||needs(s,a);}
+function movementRisk(s){const a=s?.answers||{};return a.h_cv_event===true||a.h_cv===true||a.h_has_condition===true&&a.h_control_status!=='controlled';}
+function denied(s,a){return s.safety==='urgent'||(s.safety==='review'&&((physical.has(a?.kind)&&a.kind!=='sensate')||movement(a)))||needs(s,a)||movement(a)&&movementRisk(s);}
 function applyAnswers(input,patch){
  const s=normalized(input);if(!patch||typeof patch!=='object'||Array.isArray(patch))throw Error('invalid_screen');
  const qids=new Set(questions.map(q=>q.id)),allowed=new Set([...qids,'h_has_condition','h_cv','h_control_status']);
@@ -32,6 +33,6 @@ function applyAnswers(input,patch){
  if(missing(s).length)throw Error('safety_screen_pending');
  return normalized(s);
 }
-const api=Object.freeze({questions,missing,motionMissing,normalized,movement,needs,denied,applyAnswers});
-if(typeof module==='object'&&module.exports)module.exports=api;else root.SPM_CONTROL_ENTRY_SAFETY=api;
+const api=Object.freeze({questions,missing,motionMissing,normalized,movement,movementRisk,needs,denied,applyAnswers});
+root.SPM_CONTROL_ENTRY_SAFETY=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
