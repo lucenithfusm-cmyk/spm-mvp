@@ -19,12 +19,13 @@ Deno.serve(async(req:Request)=>{
   if(!body||typeof body.op!=='string')return reply(400,{error:'invalid_request'});
   const read=await db.rpc('spm_control_training_read',{p_user:uid});if(read.error)return reply(503,{error:'storage_unavailable'});
   if(!read.data)return reply(403,{error:'control_access_required'});
-  if(body.op==='read')return reply(200,normalizeSnapshot(read.data));
-  let state;try{state=mutate(read.data,body)}catch(e){return reply(409,{error:e instanceof Error?e.message:'invalid_record'});}
+  const now=new Date();
+  if(body.op==='read')return reply(200,normalizeSnapshot(read.data,now));
+  let state;try{state=mutate(read.data,body,now)}catch(e){return reply(409,{error:e instanceof Error?e.message:'invalid_record'});}
   const saved=await db.rpc('spm_control_training_write',{p_user:uid,p_revision:read.data.revision,p_state:state});
   if(saved.error)return reply(503,{error:'storage_unavailable'});
   if(!saved.data)return reply(403,{error:'control_access_required'});
   if(saved.data.conflict)return reply(409,{error:'conflict'});
-  return reply(200,saved.data);
+  return reply(200,normalizeSnapshot(saved.data,now));
  }catch{return reply(503,{error:'sandbox_unavailable'});}
 });
