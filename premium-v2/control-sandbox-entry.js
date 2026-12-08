@@ -105,9 +105,39 @@ async function start(){const t=performance.now();try{const v=await request({op:'
 $('control-login').onsubmit=async e=>{e.preventDefault();const b=e.currentTarget.querySelector('button');b.disabled=true;status('Comprobando tu acceso…');metrics.start=performance.now();metrics.requests=0;metrics.reads=0;try{const v=await request({op:'login',email:$('control-email').value,password:$('control-password').value});metrics.authMs=performance.now()-metrics.start;$('control-password').value='';if(loaded){location.reload();return;}await openProgram(v);}catch(err){$('control-password').value='';status(err.message);}finally{b.disabled=false;}};
 $('control-logout').onclick=async()=>{if(!confirm('¿Cerrar sesión? Tus registros guardados se conservan.'))return;try{await queued(()=>request({op:'logout'}));location.reload();}catch(e){status(e.message);}};
 $('control-retry').onclick=()=>location.reload();
-let prompt=null;const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-function installUI(){const visible=['today','login'].includes(document.body.dataset.controlPhase);$('control-install-help').hidden=!visible||standalone();$('control-install').hidden=!visible||standalone()||!prompt;}
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;installUI();});window.addEventListener('appinstalled',()=>{prompt=null;installUI();});$('control-install').onclick=async()=>{const p=prompt;prompt=null;installUI();if(p)try{await p.prompt();await p.userChoice;}catch{}};
+// Installation guidance belongs to the authenticated app shell, not a clinical day.
+let prompt=null,installedHere=false,guideOffered=false;
+const displayMode=window.matchMedia('(display-mode: standalone)');
+const standalone=()=>displayMode.matches||navigator.standalone===true;
+const installDevice=()=>{
+ const n=navigator,ua=n.userAgent||'',platform=n.userAgentData?.platform||n.platform||'';
+ if(/iPhone|iPad|iPod/i.test(ua)||/iPhone|iPad|iPod|iOS/i.test(platform)||/Mac/i.test(platform)&&(n.maxTouchPoints||0)>1)return 'ios';
+ if(/Android/i.test(ua)||/Android/i.test(platform))return 'android';
+ return 'other';
+};
+// The adapter replaces localStorage after authentication. Retain only a reference
+// to native storage for this device-local, nonclinical installation preference.
+const installPreferenceKey='spm_control_install_guide_seen_v1';
+const installPreference=(()=>{try{return window.localStorage;}catch{return null;}})();
+function seenInstallGuide(){try{return installPreference?.getItem(installPreferenceKey)==='1';}catch{return false;}}
+function rememberInstallGuide(){try{installPreference?.setItem(installPreferenceKey,'1');}catch{}}
+function installUI(){
+ const phase=document.body.dataset.controlPhase,visible=phase==='today'&&!!snap,installed=standalone()||installedHere;
+ const guide=$('control-install-help'),device=installDevice(),button=$('control-install');
+ guide.hidden=!visible||installed;
+ $('control-installed-state').hidden=!visible||!installed;
+ $('control-install-android').hidden=device!=='android'&&device!=='other';
+ $('control-install-ios').hidden=device!=='ios'&&device!=='other';
+ $('control-install-other').hidden=device!=='other';
+ button.hidden=!visible||installed||device==='ios'||!prompt;
+ if(!visible||installed)return;
+ if(!guideOffered){guideOffered=true;if(!seenInstallGuide()){guide.open=true;rememberInstallGuide();}}
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;installUI();});
+window.addEventListener('appinstalled',()=>{prompt=null;installedHere=true;installUI();});
+displayMode.addEventListener?.('change',installUI);
+$('control-install-later').onclick=()=>{const guide=$('control-install-help');guide.open=false;rememberInstallGuide();guide.querySelector('summary')?.focus();};
+$('control-install').onclick=async()=>{const p=prompt;prompt=null;installUI();if(p)try{await p.prompt();await p.userChoice;}catch{}};
 installUI();if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('/premium-v2/control-sandbox-sw.js',{scope:'/premium-v2/',updateViaCache:'none'}).catch(()=>{});
 window.addEventListener('pageshow',e=>{if(e.persisted&&loaded&&snap)void refresh(scope()).catch(lock);});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&loaded&&snap&&(snap.state.nextDayLocked||Date.now()-lastRefresh>30000))void refresh(scope()).catch(lock);});
