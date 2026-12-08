@@ -33,20 +33,24 @@
 (function entry(){
 'use strict';
 const $=id=>document.getElementById(id),clone=x=>JSON.parse(JSON.stringify(x));
-let snap=null,loaded=false,serial=Promise.resolve(),booting=false;
+let snap=null,loaded=false,serial=Promise.resolve(),booting=false,welcomeSave=null,lastRefresh=0,refreshFlight=null;
+const metrics={start:performance.now(),requests:0,reads:0,scriptCount:scripts.length,phase:'loading'};window.SPM_SANDBOX_BOOT_METRICS=metrics;
+function phase(name){metrics.phase=name;document.body.dataset.controlPhase=name;}
 const mem=new Map(),sessionMem=new Map();
 function ctx(){if(!snap)return null;const s=snap.state;return {productKey:'control',scheduleVersion:'spm-20261203-v4',cycleStatus:s.cycleStatus,planRevision:snap.revision,userId:snap.userId,planId:snap.planId,day:s.day,primary:'ejaculation',secondary:null,motives:['ejaculation'],answers:clone(s.answers),safety:s.safety,flags:clone(s.flags),checkins:clone(s.checkins),completed:clone(s.completed)};}
 const scope=()=>snap?snap.userId+':'+snap.planId:'';
 function assert(expected,day){if(!snap||expected!==scope()||day!==undefined&&Number(day)!==snap.state.day)throw Error('La sesión o jornada cambió. Vuelve a abrir Hoy.');}
 const errors={sign_in_required:'Ingresa con la misma cuenta de compra.',invalid_login:'Correo o contraseña incorrectos.',control_access_required:'Esta cuenta no tiene acceso activo a SPM Control en Sandbox.',conflict:'Tu progreso cambió en otra sesión. Recarga para recuperar la versión guardada.',day_changed:'Tu jornada cambió. Recarga para continuar.',assessment_pending:'Completa únicamente las respuestas clínicas pendientes.',activities_pending:'Faltan registros requeridos de hoy.',safety_review:'Revisa la indicación de seguridad antes de continuar.'};
-function status(msg){$('control-status').textContent=msg;}
-function lock(e){if(e.status===401||e.status===403){snap=null;$('control-program').hidden=true;$('control-login').hidden=false;window.SPM_VOICE?.cancel();window.dispatchEvent(new Event('spm:session-change'));}status(e.message);$('control-retry').hidden=false;}
-async function request(body){const r=await fetch('/api/spm-control-training',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let v;try{v=await r.json()}catch{throw Error('No se pudo conectar con el entorno de pruebas.');}if(!r.ok){const e=Error(errors[v.error]||'No pudimos confirmar el registro. Reintenta sin perder tu progreso.');e.code=v.error;e.status=r.status;throw e;}return v;}
+function status(msg){$('control-status').textContent=msg;$('control-status').hidden=!msg;}
+function showMetrics(){if(!new URLSearchParams(location.search).has('qa'))return;const el=$('control-qa');el.hidden=false;el.textContent='Inicio: '+Math.round(metrics.readyMs||0)+' ms · Sesión: '+Math.round(metrics.authMs||0)+' ms · Módulos: '+Math.round(metrics.modulesMs||0)+' ms · Lecturas iniciales: '+(metrics.initialReads??metrics.reads)+' · '+metrics.scriptCount+' módulos.';}
+function lock(e){$('control-loading').hidden=true;if(e.status===401||e.status===403){snap=null;$('control-program').hidden=true;$('control-login').hidden=false;phase('login');window.SPM_VOICE?.cancel();window.dispatchEvent(new Event('spm:session-change'));installUI();}else{phase('error');$('control-retry').hidden=false;}status(e.message);}
+async function request(body){metrics.requests++;if(body.op==='read'||body.op==='login')metrics.reads++;const r=await fetch('/api/spm-control-training',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let v;try{v=await r.json()}catch{throw Error('No se pudo conectar con el entorno de pruebas.');}if(!r.ok){const e=Error(errors[v.error]||'No pudimos confirmar el registro. Reintenta sin perder tu progreso.');e.code=v.error;e.status=r.status;throw e;}return v;}
 function apply(v){if(!v?.state||typeof v.userId!=='string'||typeof v.planId!=='string'||!Number.isSafeInteger(v.revision))throw Error('Respuesta de progreso inválida.');if(snap&&scope()!==v.userId+':'+v.planId){location.reload();throw Error('La cuenta cambió.');}if(!snap||v.revision>=snap.revision)snap=v;window.SPM_CURRENT_DAY=snap.state.day;document.documentElement.dataset.spmCurrentDay=String(snap.state.day);$('control-day').textContent='Día '+snap.state.day+' de 28';return snap;}
 function queued(fn){const p=serial.then(fn);serial=p.catch(()=>{});return p;}
-function read(expected){return queued(async()=>{assert(expected);try{const prior=snap.state.day,v=apply(await request({op:'read'}));assert(expected);if(prior!==v.state.day)window.dispatchEvent(new Event('spm:resourcecontext'));return v;}catch(e){if(e.status===401||e.status===403)lock(e);throw e;}});}
+function read(expected){return queued(async()=>{assert(expected);return clone(snap);});}
+function refresh(expected){if(refreshFlight)return refreshFlight;refreshFlight=queued(async()=>{assert(expected);const old=snap.revision;try{const v=apply(await request({op:'read'}));assert(expected);lastRefresh=Date.now();if(v.revision!==old)window.dispatchEvent(new Event('spm:resourcecontext'));return v;}catch(e){if(e.status===401||e.status===403)lock(e);throw e;}}).finally(()=>{refreshFlight=null;});return refreshFlight;}
 function write(op,id,value,expected,day){return queued(async()=>{assert(expected,day);try{const v=await request({op,id,value,day:day===undefined?snap.state.day:Number(day),revision:snap.revision});apply(v);return v;}catch(e){if(e.status===401||e.status===403)lock(e);throw e;}});}
-function storage(kind){const map=kind==='local'?mem:sessionMem;const welcomeKey=()=>snap?'spm_control_welcome_seen_v1:'+scope():'';return Object.freeze({get length(){return map.size},key(i){return [...map.keys()][Number(i)]??null},getItem(k){k=String(k);if(kind==='local'&&snap&&k===welcomeKey())return snap.state.welcomeSeen?'1':null;return map.get(k)??null},setItem(k,v){k=String(k);if(kind==='local'&&snap&&k===welcomeKey()){if(String(v)==='1')void write('welcome',null,true,scope()).catch(e=>status(e.message));return;}map.set(k,String(v));},removeItem(k){map.delete(String(k));},clear(){map.clear();}});}
+function storage(kind){const map=kind==='local'?mem:sessionMem;const welcomeKey=()=>snap?'spm_control_welcome_seen_v1:'+scope():'';return Object.freeze({get length(){return map.size},key(i){return [...map.keys()][Number(i)]??null},getItem(k){k=String(k);if(kind==='local'&&snap&&k===welcomeKey())return snap.state.welcomeSeen?'1':null;return map.get(k)??null},setItem(k,v){k=String(k);if(kind==='local'&&snap&&k===welcomeKey()){if(String(v)==='1'){welcomeSave=write('welcome',null,true,scope());welcomeSave.catch(e=>status(e.message));}return;}map.set(k,String(v));},removeItem(k){map.delete(String(k));},clear(){map.clear();}});}
 function install(){
  Object.defineProperty(window,'localStorage',{value:storage('local'),configurable:false});Object.defineProperty(window,'sessionStorage',{value:storage('session'),configurable:false});
  window.SPM_RESOURCE_CONTEXT=()=>ctx();window.SPM_LANG='es';
@@ -55,26 +59,56 @@ function install(){
  window.SPM_RESOURCE_RECORDS={read:async()=>clone((await read(scope())).state.resource),save:async(v,expected)=>{await write('resource',v.id,v,expected,v.day);}};
  window.SPM_SAVE_MODULE=async({day,moduleKey,metricValue=null,metadata={}})=>{await write('resource','module:'+moduleKey+':'+day,{id:'module:'+moduleKey+':'+day,day,moduleKey,metricValue,metadata},scope(),day);return {ok:true};};
  window.SPM_EP_RECORDS={read:async expected=>clone((await read(expected)).state.ep),save:async(v,expected)=>{await write('ep',null,v,expected,v.day);}};
- window.SPM_PROGRAM_REPAIR={save:async(patch,expected)=>{await write('answers',null,patch,expected);window.dispatchEvent(new Event('spm:resourcecontext'));},refresh:async expected=>{await read(expected);window.dispatchEvent(new Event('spm:resourcecontext'));},correctMistake:async(id,expected)=>{await write('correct',id,true,expected);window.dispatchEvent(new Event('spm:resourcecontext'));}};
+ window.SPM_CONTROL_SAVE_SAFETY=async(patch,expected)=>{await write('safety-screen',null,patch,expected);window.dispatchEvent(new Event('spm:resourcecontext'));};
+ window.SPM_PROGRAM_REPAIR={save:async(patch,expected)=>{await write('answers',null,patch,expected);window.dispatchEvent(new Event('spm:resourcecontext'));},refresh:async expected=>{await refresh(expected);window.dispatchEvent(new Event('spm:resourcecontext'));},correctMistake:async(id,expected)=>{await write('correct',id,true,expected);window.dispatchEvent(new Event('spm:resourcecontext'));}};
  window.SPM_COMPLETE_DAILY_PRACTICE=async(d,expected,opts={})=>{assert(expected,d);const saved=(await read(expected)).state.daily[d]||{};assert(expected,d);const decision=window.SPM_DAILY_PRACTICE.closeDecision(ctx(),saved,{recordsLoaded:true});if(!decision.allowed)throw Error(decision.reason);if(decision.voluntary&&!opts.confirmVoluntary)throw Error('Confirma el cierre voluntario.');await write('close',null,opts.confirmVoluntary===true,expected,d);return {ok:true,dayClosed:d};};
+}
+function loadScripts(urls){
+ // async=false preserves insertion/execution order while downloads overlap.
+ return Promise.all(urls.map(url=>new Promise((resolve,reject)=>{const s=document.createElement('script');s.async=false;s.src=url;s.onload=resolve;s.onerror=()=>reject(Error('No se pudo cargar una actividad. Recarga para reintentar.'));document.body.append(s);})));
+}
+async function showToday(){
+ try{
+  if(welcomeSave)await welcomeSave;
+  if(!snap)throw Error('No se recuperó la cuenta.');
+  window.SPM_DAILY_PRACTICE.open({focus:false});
+  await serial;
+  $('control-loading').hidden=true;$('control-login').hidden=true;$('control-retry').hidden=true;$('control-program').hidden=false;phase('today');status('');
+  metrics.readyMs??=performance.now()-metrics.start;metrics.initialReads??=metrics.reads;showMetrics();installUI();
+ }catch(e){lock(e);}
 }
 async function openProgram(v){
  if(booting)return;booting=true;
- try{apply(v);$('control-login').hidden=true;$('control-program').hidden=false;status('Recuperando tu entrenamiento…');
- if(!loaded){install();for(const url of scripts)await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=url;s.onload=resolve;s.onerror=()=>reject(Error('No se pudo cargar una actividad. Recarga para reintentar.'));document.body.append(s);});loaded=true;}
- window.dispatchEvent(new Event('spm:resourcecontext'));window.SPM_DAILY_PRACTICE.open({focus:false});
- status('Tu acceso y progreso están vinculados a tu cuenta.');
- if(snap.state.day===1&&!snap.state.welcomeSeen)window.SPM_CONTROL_WELCOME?.open({force:true});
+ try{
+  apply(v);lastRefresh=Date.now();$('control-login').hidden=true;$('control-program').hidden=true;$('control-retry').hidden=true;$('control-loading').hidden=false;phase('loading');status('');
+  if(!loaded){
+   install();const t=performance.now();
+   const recoveryIndex=scripts.findIndex(s=>s.startsWith('program-recovery-v1.js'));
+   if(recoveryIndex<0)throw Error('No se pudo preparar el programa.');
+   await loadScripts(scripts.slice(0,recoveryIndex+1));
+   window.SPM_CONTROL_ENTRY_ADAPTER.wrapRecovery();
+   await loadScripts(scripts.slice(recoveryIndex+1));
+   window.SPM_CONTROL_ENTRY_ADAPTER.guard();
+   loaded=true;metrics.modulesMs=performance.now()-t;
+  }
+  window.dispatchEvent(new Event('spm:resourcecontext'));
+  if(snap.state.day===1&&!snap.state.welcomeSeen){
+   phase('welcome');const shown=window.SPM_CONTROL_WELCOME?.open({force:true,start:()=>{void showToday();}});
+   if(shown){$('control-loading').hidden=true;metrics.readyMs=performance.now()-metrics.start;metrics.initialReads=metrics.reads;showMetrics();return;}
+   throw Error('No se pudo abrir la bienvenida. Recarga para reintentar.');
+  }
+  await showToday();
  }catch(e){lock(e);}finally{booting=false;}
 }
-async function start(){try{await openProgram(await request({op:'read'}));}catch(e){lock(e);$('control-login').hidden=false;}}
-$('control-login').onsubmit=async e=>{e.preventDefault();const b=e.currentTarget.querySelector('button');b.disabled=true;status('Comprobando tu acceso…');try{const v=await request({op:'login',email:$('control-email').value,password:$('control-password').value});$('control-password').value='';if(loaded){location.reload();return;}await openProgram(v);}catch(err){$('control-password').value='';status(err.message);}finally{b.disabled=false;}};
+async function start(){const t=performance.now();try{const v=await request({op:'read'});metrics.authMs=performance.now()-t;await openProgram(v);}catch(e){lock(e);$('control-login').hidden=false;}}
+$('control-login').onsubmit=async e=>{e.preventDefault();const b=e.currentTarget.querySelector('button');b.disabled=true;status('Comprobando tu acceso…');metrics.start=performance.now();metrics.requests=0;metrics.reads=0;try{const v=await request({op:'login',email:$('control-email').value,password:$('control-password').value});metrics.authMs=performance.now()-metrics.start;$('control-password').value='';if(loaded){location.reload();return;}await openProgram(v);}catch(err){$('control-password').value='';status(err.message);}finally{b.disabled=false;}};
 $('control-logout').onclick=async()=>{if(!confirm('¿Cerrar sesión? Tus registros guardados se conservan.'))return;try{await queued(()=>request({op:'logout'}));location.reload();}catch(e){status(e.message);}};
 $('control-retry').onclick=()=>location.reload();$('control-welcome').onclick=()=>window.SPM_CONTROL_WELCOME?.open({force:true});
 let prompt=null;const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-function installUI(){$('control-install-help').hidden=standalone();$('control-install').hidden=standalone()||!prompt;}
+function installUI(){const visible=['today','login'].includes(document.body.dataset.controlPhase);$('control-install-help').hidden=!visible||standalone();$('control-install').hidden=!visible||standalone()||!prompt;}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;installUI();});window.addEventListener('appinstalled',()=>{prompt=null;installUI();});$('control-install').onclick=async()=>{const p=prompt;prompt=null;installUI();if(p)try{await p.prompt();await p.userChoice;}catch{}};
 installUI();if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('/premium-v2/control-sandbox-sw.js',{scope:'/premium-v2/',updateViaCache:'none'}).catch(()=>{});
-window.addEventListener('pageshow',()=>{if(loaded&&snap)void read(scope()).then(()=>window.dispatchEvent(new Event('spm:resourcecontext'))).catch(lock);});
+window.addEventListener('pageshow',e=>{if(e.persisted&&loaded&&snap)void refresh(scope()).catch(lock);});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&loaded&&snap&&Date.now()-lastRefresh>30000)void refresh(scope()).catch(lock);});
 start();
 })();})();
