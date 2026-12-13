@@ -18,6 +18,10 @@ function write(name, value) {
 for (const file of ['agenda-pelvic8-20261129.js', 'agenda-focal-sequence-20261203.js']) {
   vm.runInContext(read(file), h.context, { filename: file });
 }
+// Apply the same product-specific checkpoint selector used by the live UI.
+// Vitality reuses its approved Erección day-one practice as the initial
+// assessment; only days 14/28 (and the intermediate reminder) add a checkpoint.
+vm.runInContext(read('vitality/checkpoint.js'), h.context, { filename: 'vitality/checkpoint.js' });
 const schedule = {};
 for (let day = 1; day <= 28; day++) {
   const c = h.makeContext('erection', day, {

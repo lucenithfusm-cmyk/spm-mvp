@@ -33,20 +33,6 @@ export default {
       "interaction": "baseline"
     },
     {
-      "id": "program-checkpoint",
-      "kind": "program-checkpoint",
-      "assignmentId": "spm-20261203-v4:erection-desire:1:program-checkpoint",
-      "contentId": "checkpoint:1",
-      "contentVersion": "20261128",
-      "scheduleVersion": "spm-20261203-v4",
-      "scheduledDay": 1,
-      "sourceDay": 1,
-      "sourceActivityId": "program-checkpoint",
-      "condition": null,
-      "required": false,
-      "optional": true
-    },
-    {
       "id": "de-video-dr-performance-anxiety",
       "kind": "video",
       "assignmentId": "spm-20261203-v4:erection-desire:1:de-video-dr-performance-anxiety",

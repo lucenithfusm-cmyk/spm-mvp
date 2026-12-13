@@ -101,14 +101,28 @@ async function runBrowserQa(){
   await page.reload();await today(3);
   const persistedPF=await page.evaluate(async()=>{const c=SPM_RESOURCE_CONTEXT();return (await SPM_DAILY_RECORDS.read(c.userId+':'+c.planId,3))['pelvic-daily-lab'];});
   assert.deepEqual(persistedPF,savedPF);results.modules.push('pelvic-session1-pause-resume-save-reload');
-  // Three actual product checkpoints; zero must remain distinct from NA.
-  for(const d of [1,14,28]){
+  // The approved erection practice is the only day-one evaluation.
+  await day(1);
+  assert.equal(await page.locator('[data-daily-open="program-checkpoint"]').count(),0,'no duplicate day-one evaluation');
+  await page.locator('[data-daily-open="main"]').click();
+  await page.locator('[data-ed1-act="next"]').click();
+  await page.locator('[data-ed1-act="ehs"][data-value="0"]').click();
+  for(let i=0;i<3;i++)await page.locator('[data-ed1-act="next"]').click();
+  await page.locator('[data-ed1-act="outcome"][data-value="omitted"]').click();
+  await page.locator('[data-ed1-act="save"]').click();
+  await page.locator('[data-ed1-success-close]').waitFor();
+  await page.locator('[data-ed1-success-close]').click();await today(1);
+  const baseline=await page.evaluate(async()=>{const c=SPM_RESOURCE_CONTEXT();return (await SPM_DAILY_RECORDS.read(c.userId+':'+c.planId,1)).main;});
+  assert.equal(baseline.ehs,0);assert.equal(baseline.ehsEvaluable,true);assert.equal(baseline.attentionPracticeOutcome,'omitted');
+  results.checkpoints.push({day:1,source:baseline.source,firmness:baseline.ehs});
+  // Separate follow-ups remain on days14/28; zero and NA stay distinct.
+  for(const d of [14,28]){
    await day(d);await page.locator('[data-daily-open="program-checkpoint"]').click();
    await page.waitForFunction(()=>document.querySelector('[data-vitality-checkpoint], [data-vitality-report]'));
    if(await page.locator('[data-vitality-edit]').isVisible())await page.locator('[data-vitality-edit]').click();
    await page.locator('[data-vitality-checkpoint]').waitFor();
    assert.doesNotMatch(await page.locator('[data-vitality-checkpoint]').innerText(),/Control eyaculatorio|TLiV|PEDT|no garantiza/i);
-   const values={firmness:d===1?'0':d===14?'2':'3',desire:d===1?'na':d===14?'2':'4',confidence:d===1?'1':d===14?'2':'3',comfort:d===1?'1':'3',sleep:'2',skill:d===1?'1':d===14?'3':'4'};
+   const values={firmness:d===14?'2':'3',desire:d===14?'na':'4',confidence:d===14?'2':'3',comfort:'3',sleep:'2',skill:d===14?'3':'4'};
    for(const pair of [['firmness','desire'],['confidence','comfort'],['sleep','skill']]){
     for(const key of pair)await page.locator(`[data-vitality-score][data-key="${key}"][data-value="${values[key]}"]`).click();
     await page.locator('[data-vitality-forward]').click();
@@ -137,7 +151,7 @@ async function runBrowserQa(){
   await context.setOffline(true);await page.goto(review);assert.match(await page.locator('body').innerText(),/conexión|conectar|Internet/i);await context.setOffline(false);results.offline='reconnection screen without clinical response cache';
   assert.deepEqual(missing,[],'Missing local assets');assert.deepEqual(errors,[],'Browser JS errors');
   fs.writeFileSync(path.join(OUT,'results.json'),JSON.stringify(results,null,2));
-  console.log('PASS: 28 Vitality days, canonical shared modules, PF pause/resume and real save/reload, checkpoint 1/14/28, review/live isolation, four responsive sizes, separate workers and offline reconnection.');
+  console.log('PASS: 28 Vitality days, canonical shared modules, PF pause/resume and real save/reload, original day-one erection baseline, follow-ups14/28, review/live isolation, four responsive sizes, separate workers and offline reconnection.');
   console.log('QA artifacts: '+OUT);
  }catch(error){
   try{fs.writeFileSync(path.join(OUT,'failure.json'),JSON.stringify({message:error.message,errors,missing,results},null,2));await page.screenshot({path:path.join(OUT,'failure.png'),fullPage:true});fs.writeFileSync(path.join(OUT,'failure.html'),await page.content());}catch{}
@@ -239,27 +253,41 @@ async function runDomQa(){
    console.log('PASS (DOM integration): original PF session1 iframe, exit without completion, unsure recognition, timer pause/resume, difficult release, unsure control, final save through actual Vitality module and daily policy, delayed-write close guard, automatic return, snapshot reload, module/daily failure and retry without duplicate results.');return;
   }
   let w=await boot();assert.equal(w.document.body.dataset.vitalityPhase,'welcome');click(w,'[data-vitality-welcome-start]');await today(w,1);
-  for(const d of [1,14,28]){
-   if(d!==1){await w.SPM_VITALITY_REVIEW.setDay(d);await today(w,d);}
+  assert.equal(w.document.querySelector('#vitality-review details')?.open,true,'28-day selector is visible immediately');
+  assert.equal(w.document.querySelectorAll('#vitality-review-day option').length,28);
+  assert.equal(w.document.querySelector('[data-daily-open="program-checkpoint"]'),null,'no duplicate day-one evaluation');
+  click(w,'[data-daily-open="main"]');await wait(()=>w.document.querySelector('[data-ed1-session]'),'original day-one erection UI',w);
+  click(w,'[data-ed1-act="next"]');click(w,'[data-ed1-act="ehs"][data-value="0"]');
+  for(let i=0;i<3;i++)click(w,'[data-ed1-act="next"]');
+  click(w,'[data-ed1-act="outcome"][data-value="omitted"]');click(w,'[data-ed1-act="save"]');
+  await wait(()=>w.document.querySelector('[data-ed1-success-close]'),'original day-one baseline saves',w);
+  click(w,'[data-ed1-success-close]');await today(w,1);
+  const primary=w.SPM_VITALITY_REVIEW.snapshot().state.daily[1].main;
+  assert.equal(primary.ehs,0);assert.equal(primary.ehsEvaluable,true);assert.equal(primary.attentionPracticeOutcome,'omitted');
+  assert.equal(w.SPM_VITALITY_REVIEW.snapshot().state.daily[1]['program-checkpoint'],undefined);
+  for(const d of [14,28]){
+   await w.SPM_VITALITY_REVIEW.setDay(d);await today(w,d);
    click(w,'[data-daily-open="program-checkpoint"]');await wait(()=>w.document.querySelector('[data-vitality-checkpoint], [data-vitality-report]'),'open checkpoint '+d,w);
    if(w.document.querySelector('[data-vitality-edit]'))click(w,'[data-vitality-edit]');
-   const values={firmness:d===1?'0':'3',desire:d===1?'na':'4',confidence:'2',comfort:'2',sleep:'3',skill:'2'};
+   const values={firmness:'3',desire:d===14?'na':'4',confidence:'2',comfort:'2',sleep:'3',skill:'2'};
    for(const pair of [['firmness','desire'],['confidence','comfort'],['sleep','skill']]){
     for(const key of pair)click(w,'[data-vitality-score][data-key="'+key+'"][data-value="'+values[key]+'"]');click(w,'[data-vitality-forward]');
    }
    await wait(()=>w.document.querySelector('[data-vitality-report]'),'save checkpoint '+d,w);
    const c=w.SPM_RESOURCE_CONTEXT(),saved=(await w.SPM_DAILY_RECORDS.read(c.userId+':'+c.planId,d))['program-checkpoint'];
-   assert.equal(saved.metrics.firmness,Number(values.firmness));assert.equal(saved.metrics.desire,d===1?null:4);assert.equal(c.day,d);
+   assert.equal(saved.metrics.firmness,Number(values.firmness));assert.equal(saved.metrics.desire,d===14?null:4);assert.equal(c.day,d);
+   assert.match(w.document.querySelector('[data-vitality-report]').textContent,/No evaluado en la práctica inicial/);
    assert.doesNotMatch(w.document.querySelector('[data-vitality-report]').textContent,/Control eyaculatorio|no garantiza/i);click(w,'[data-vitality-back]');
   }
   const seed=w.__nativeStorage.getItem('spm_vitality_review_v1');assert.ok(seed);
   w=await boot('review','',seed);await today(w,28);assert.equal(w.document.querySelector('dialog.spm-vitality-welcome[open]'),null);
-  const restored=await w.SPM_DAILY_RECORDS.readCheckpoints(w.SPM_RESOURCE_CONTEXT().userId+':'+w.SPM_RESOURCE_CONTEXT().planId);assert.deepEqual(Array.from(restored,x=>x.day_number),[1,14,28]);
+  const restored=await w.SPM_DAILY_RECORDS.readCheckpoints(w.SPM_RESOURCE_CONTEXT().userId+':'+w.SPM_RESOURCE_CONTEXT().planId);assert.deepEqual(Array.from(restored,x=>x.day_number),[14,28]);
+  assert.equal(w.SPM_VITALITY_REVIEW.snapshot().state.daily[1].main.ehs,0,'primary baseline restored');
   for(let d=1;d<=28;d++){await w.SPM_VITALITY_REVIEW.setDay(d);await today(w,d);const c=w.SPM_RESOURCE_CONTEXT(),p=w.SPM_AGENDA.resolve(c);assert.equal(p.ok,true);assert.ok(p.assignments.every(a=>!['ejaculation','ep-checkpoint'].includes(a.kind)));assert.ok(p.assignments.some(a=>a.kind==='desire'&&a.sourceDay===d));}
   const direct=await boot('review','?dia=14');await today(direct,14);assert.equal(direct.SPM_RESOURCE_CONTEXT().day,14);
   const live=await boot('live','?dia=28',seed);assert.equal(live.document.body.dataset.vitalityPhase,'login');assert.equal(live.SPM_VITALITY_REVIEW,undefined);assert.equal(live.SPM_RESOURCE_CONTEXT?.()??null,null);
   assert.deepEqual(logs,[],'DOM script errors');
-  console.log('PASS (DOM only): real source boot, welcome, checkpoint1/14/28 UI saves, exact zero vs NA, persisted snapshot restore, all28 route days, direct day14 review and patient entry isolation.');
+  console.log('PASS (DOM only): real source boot, approved welcome, visible28-day selector, one original erection baseline on day1, follow-up14/28 UI saves, exact zero vs NA vs unmeasured, persisted snapshot restore, all28 route days, direct day14 review and patient entry isolation.');
  }catch(error){console.error('DOM QA diagnostics',JSON.stringify({logs,windows:doms.map(d=>({phase:d.window.document.body?.dataset.vitalityPhase,status:d.window.document.getElementById('vitality-status')?.textContent,context:d.window.SPM_RESOURCE_CONTEXT?.(),catalogs:Object.fromEntries(['SPM_DAILY_SUPPORT','SPM_DAILY_RESOURCES','SPM_WELLNESS_DAILY_TIP_V1','SPM_PROGRAM_CHECKPOINT','SPM_CONFIDENCE_TOUCH','SPM_CONNECTION','SPM_ERECTION_DAILY','SPM_ERECTION_10_SCHEDULE','SPM_PROGRAM_RECOVERY','SPM_ASSESSMENT_POLICY','ENGINE','SPM_VIDEO_LIBRARY'].map(k=>[k,d.window[k]?Object.keys(d.window[k]):null])),today:d.window.document.getElementById('spmDailySession')?.outerHTML.slice(0,3000),agenda:d.window.SPM_AGENDA?.resolve(d.window.SPM_RESOURCE_CONTEXT?.()),text:d.window.document.body?.textContent.slice(0,3500)}))},null,2));throw error;}
  finally{for(const dom of doms)dom.window.close();}
  function read(file){return fs.readFileSync(path.join(ROOT,file),'utf8');}

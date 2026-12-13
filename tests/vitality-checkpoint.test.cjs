@@ -6,17 +6,19 @@ const vm=require('node:vm');
 const checkpoint=require('../premium-v2/vitality/checkpoint.js');
 const welcome=require('../premium-v2/vitality/welcome.js');
 const make=(day,value=2)=>checkpoint.createRecord(day,{metrics:Object.fromEntries(checkpoint.FIELDS.map(([key])=>[key,value])),reflection:'',continuity:''});
+const practice=(value=0,outcome='maintained')=>({source:'erection-practice-v1',erectionPracticeVersion:1,day:1,confirmed:true,anxiety:null,confidence:null,ehs:typeof value==='number'?value:null,ehsEvaluable:value==='omitted'?null:value!=='na',ehsOmitted:value==='omitted',ehsStatus:value==='omitted'?'omitted':value==='na'?'not_evaluable':'recorded',attentionPracticeOutcome:outcome,attentionPracticeCompleted:outcome!=='omitted',completionAccepted:true,activityStatus:outcome==='omitted'?'omitted':'completed',completed:outcome!=='omitted'});
+const baseline=(value=0,outcome='maintained')=>checkpoint.baselineFromPractice(practice(value,outcome));
 
 test('Vitality milestones use existing seven-key storage without inventing EP data',()=>{
- for(const day of [1,14,15,27,28]){
+ for(const day of [14,15,27,28]){
   const record=make(day);
   assert.equal(checkpoint.valid(record),true);
-  assert.equal(record.milestone,day===1?1:day===28?28:14);
+  assert.equal(record.milestone,day===28?28:14);
   assert.deepEqual(Object.keys(record.metrics),checkpoint.KEYS);
   assert.equal(record.metrics.control,null);
   assert.equal(record.vitalityAssessment.firmnessScale,'SCPM-0-4');
  }
- for(const day of [0,2,13,29,14.5,'14'])assert.throws(()=>make(day),/checkpoint-invalid/);
+ for(const day of [0,1,2,13,29,14.5,'14'])assert.throws(()=>make(day),/checkpoint-invalid/);
 });
 
 test('unanswered, invalid values, and mismatched scales cannot pass as answers',()=>{
@@ -32,17 +34,40 @@ test('unanswered, invalid values, and mismatched scales cannot pass as answers',
  assert.equal(checkpoint.valid(changed(r=>{r.continuity=null;})),false);
 });
 
-test('zero, non-evaluable, and missing records remain distinct',()=>{
- const zero=make(1,0),unknown=make(14,null),later=make(28,3);
- assert.ok(checkpoint.valid(zero));assert.ok(checkpoint.valid(unknown));
+test('initial firmness comes only from the approved practice without inventing other dimensions',()=>{
+ for(const value of [0,1,2,3,4,'na','omitted']){
+  const row=baseline(value);
+  assert.equal(checkpoint.validBaseline(row),true);
+  assert.deepEqual(Object.keys(row.metrics),['firmness']);
+  assert.equal(row.metrics.firmness,typeof value==='number'?value:null);
+ }
+ for(const bad of [undefined,null,{},make(14),{...practice(),source:'program-checkpoint'},{...practice(),day:3},{...practice(),ehs:5},{...practice('omitted'),ehsEvaluable:false},{...practice(),attentionPracticeCompleted:false}])assert.equal(checkpoint.baselineFromPractice(bad),null);
+ const omittedAttention=baseline(3,'omitted');
+ assert.equal(omittedAttention.metrics.firmness,3);
+ assert.equal(omittedAttention.attentionPracticeOutcome,'omitted');
+ const html=checkpoint.report({1:omittedAttention,14:make(14,4)},14);
+ assert.match(html,/3 · Rigidez incompleta/);
+ assert.match(html,/Preferí omitir la práctica/);
+ assert.match(html,/No evaluado en la práctica inicial/);
+ assert.equal(checkpoint.evolution({1:omittedAttention,14:make(14,4)},14).comparable,1);
+});
+
+test('zero, non-evaluable, omitted and missing initial measurements remain distinct',()=>{
+ const zero=baseline(0),unknown=make(14,null),later=make(28,3);
+ assert.ok(checkpoint.validBaseline(zero));assert.ok(checkpoint.valid(unknown));
  const html=checkpoint.report({1:zero,14:unknown},28);
  assert.match(html,/0 · Sin respuesta/);
  assert.match(html,/No evaluable/);
  assert.match(html,/Sin registro/);
  assert.equal(checkpoint.evolution({1:zero,14:unknown},14).comparable,0);
- assert.equal(checkpoint.evolution({1:zero,28:later},28).improved.length,6);
- assert.equal(checkpoint.evolution({1:later,28:zero},28).lower.length,6);
- assert.equal(checkpoint.evolution({1:zero,28:make(28,0)},28).steady.length,6);
+ assert.equal(checkpoint.evolution({1:zero,28:later},28).improved.length,1);
+ assert.equal(checkpoint.evolution({1:baseline(4),28:make(28,0)},28).lower.length,1);
+ assert.equal(checkpoint.evolution({1:zero,28:make(28,0)},28).steady.length,1);
+ assert.match(checkpoint.historyReport({1:baseline('na')},1),/>No evaluable</);
+ assert.match(checkpoint.historyReport({1:baseline('omitted')},1),/>Valoración omitida</);
+ assert.equal(checkpoint.evolution({1:baseline('omitted'),28:later},28).comparable,0);
+ assert.equal(checkpoint.evolution({1:baseline('na'),28:later},28).comparable,0);
+ assert.match(checkpoint.historyReport({},1),/sin registro de la práctica inicial/);
 });
 
 test('report uses Vitality dimensions and approved continuity tone',()=>{
@@ -71,7 +96,8 @@ test('checkpoint adapter preserves other products and immutable original APIs',(
   closingMarkup:()=>'<p>original-close</p>',
   readRows:()=>Promise.resolve({})
  };
- const root={SPM_PROGRAM_CHECKPOINT:original,SPM_RESOURCE_CONTEXT:()=>context,addEventListener(){}};
+ const selector={selectActivities:(rows,c)=>c.productKey==='control'?rows.filter(a=>a.kind!=='ep-checkpoint'):rows,open:()=> 'original-control-open'};
+ const root={SPM_PROGRAM_CHECKPOINT:original,SPM_CONTROL_CHECKPOINT:selector,SPM_RESOURCE_CONTEXT:()=>context,addEventListener(){}};
  root.window=root;
  root.document={createElement:()=>({}),head:{appendChild(){}},getElementById:()=>null};
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../premium-v2/vitality/checkpoint.js'),'utf8'),root);
@@ -84,16 +110,45 @@ test('checkpoint adapter preserves other products and immutable original APIs',(
  const corrupt=make(14);corrupt.metrics.desire=7;
  assert.equal(root.SPM_PROGRAM_CHECKPOINT.valid(corrupt),false);
  assert.equal(root.SPM_PROGRAM_CHECKPOINT.valid({legacy:true}),true);
+ context={...context,day:1};
+ assert.equal(root.SPM_PROGRAM_CHECKPOINT.assignment(context),null);
+ assert.equal(root.SPM_VITALITY_CHECKPOINT.milestone(1),null);
+ const selected=[{id:'main',kind:'erection'},{id:'program-checkpoint',kind:'program-checkpoint'},{id:'desire',kind:'desire'}];
+ assert.deepEqual(root.SPM_CONTROL_CHECKPOINT.selectActivities(selected,context).map(x=>x.id),['main','desire']);
+ assert.equal(selector.vitalitySelectionAdapter,undefined);
+ assert.equal(root.SPM_CONTROL_CHECKPOINT.open(),'original-control-open');
+ assert.deepEqual(root.SPM_CONTROL_CHECKPOINT.selectActivities(selected,{...context,day:14}),selected);
+ assert.deepEqual(root.SPM_CONTROL_CHECKPOINT.selectActivities(selected,{...context,day:28}),selected);
  for(const productKey of ['control','elite']){
   context={...context,productKey,primary:productKey==='control'?'ejaculation':'erection'};
   assert.equal(root.SPM_PROGRAM_CHECKPOINT.open('a',true),'original-open');
   assert.equal(root.SPM_PROGRAM_CHECKPOINT.assignment(context).title,'original-title');
   assert.equal(root.SPM_PROGRAM_CHECKPOINT.closingMarkup(true),'<p>original-close</p>');
+  assert.deepEqual(root.SPM_CONTROL_CHECKPOINT.selectActivities(selected,context),selected);
  }
+ assert.deepEqual(root.SPM_CONTROL_CHECKPOINT.selectActivities([...selected,{kind:'ep-checkpoint'}],{...context,productKey:'control'}),selected,'existing Control selection remains active');
  const adapted=root.SPM_PROGRAM_CHECKPOINT;
  assert.equal(root.SPM_VITALITY_CHECKPOINT.install(),true);
  assert.equal(root.SPM_PROGRAM_CHECKPOINT,adapted);
  assert.equal(calls.filter(c=>c[0]==='open').length,2);
+});
+
+test('readRows ignores the retired day-one support even when it conflicts with the primary practice',async()=>{
+ const old={...make(14,4),milestone:1,submittedDay:1};
+ const reads=[],root={SPM_RESOURCE_CONTEXT:()=>({productKey:'vitality',primary:'erection'}),SPM_DAILY_RECORDS:{
+  readCheckpoints:async captured=>{reads.push(['checkpoints',captured]);return [{day_number:1,metadata:old},{day_number:14,metadata:make(14,2)}];},
+  read:async(captured,day)=>{reads.push(['daily',captured,day]);return {main:practice(0), 'program-checkpoint':old};}
+ },addEventListener(){}};
+ root.window=root;root.document={createElement:()=>({}),head:{appendChild(){}},getElementById:()=>null};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../premium-v2/vitality/checkpoint.js'),'utf8'),root);
+ const rows=await root.SPM_VITALITY_CHECKPOINT.readRows('actual-user:actual-plan',14);
+ assert.equal(rows[1].metrics.firmness,0);assert.equal(rows[1].metrics.desire,undefined);
+ assert.equal(rows[14].metrics.firmness,2);
+ assert.deepEqual(reads,[['checkpoints','actual-user:actual-plan'],['daily','actual-user:actual-plan',1]]);
+ const html=root.SPM_VITALITY_CHECKPOINT.historyReport(rows,14);
+ assert.match(html,/0 · Sin respuesta/);assert.doesNotMatch(html,/4 · Erección completa/);
+ root.SPM_DAILY_RECORDS.read=async()=>({'program-checkpoint':old});
+ assert.equal((await root.SPM_VITALITY_CHECKPOINT.readRows('actual-user:actual-plan',14))[1],undefined);
 });
 
 test('welcome is first-day only, replayable via API, and isolated by user and plan',()=>{

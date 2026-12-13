@@ -39,7 +39,7 @@ async function open(){
  const owned=document.createElement('dialog');dialog=owned;active={captured,day};
  owned.className='vitality-evolution-dialog';owned.dataset.vitalityEvolution='true';
  owned.setAttribute('aria-labelledby','spmVitalityEvolutionTitle');
- owned.innerHTML='<header class="vitality-evolution-head"><h2 id="spmVitalityEvolutionTitle">Mi evolución · Vitality</h2><button type="button" class="btn sec" data-vitality-evolution-close aria-label="Cerrar mi evolución">Cerrar</button></header><div data-vitality-evolution-content><p role="status">Recuperando tus seguimientos…</p></div>';
+ owned.innerHTML='<header class="vitality-evolution-head"><h2 id="spmVitalityEvolutionTitle">Mi evolución · Vitality</h2><button type="button" class="btn sec" data-vitality-evolution-close aria-label="Cerrar mi evolución">Cerrar</button></header><div data-vitality-evolution-content><p role="status">Recuperando tu evolución…</p></div>';
  document.body.appendChild(owned);
  owned.querySelector('[data-vitality-evolution-close]').onclick=()=>close();
  owned.addEventListener('cancel',event=>{event.preventDefault();close();});

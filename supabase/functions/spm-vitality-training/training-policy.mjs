@@ -119,7 +119,7 @@ function identityMatches(a, r, day) {
 function validCheckpoint(r, day) {
   const metricKeys = ['firmness', 'desire', 'confidence', 'comfort', 'sleep', 'skill'];
   return r.checkpointVersion === 2 && r.scaleMax === 4 && r.submittedDay === day &&
-    (day === 1 || day >= 14 && day <= 28) && r.milestone === (day === 1 ? 1 : day === 28 ? 28 : 14) &&
+    day >= 14 && day <= 28 && r.milestone === (day === 28 ? 28 : 14) &&
     plain(r.metrics) && r.metrics.control === null && metricKeys.every(k => r.metrics[k] === null || Number.isInteger(r.metrics[k]) && r.metrics[k] >= 0 && r.metrics[k] <= 4) &&
     r.vitalityAssessment?.version === 1 && r.vitalityAssessment?.firmnessScale === 'SCPM-0-4' &&
     ['reflection', 'continuity'].every(k => typeof r[k] === 'string' && r[k].length <= 2000) && Number.isFinite(Date.parse(r.at));

@@ -122,6 +122,38 @@ test('Erección day-one explicit omission satisfies its own slot without inventi
   assert.deepEqual(s.state.completed, [1]);
 });
 
+test('day one uses the Erección practice alone as its initial assessment and rejects the removed extra checkpoint', () => {
+  const initial = snapshot(), rows = assignments(initial.state);
+  assert.equal(rows.some(a => a.id === 'program-checkpoint' || a.kind === 'program-checkpoint'), false);
+  assert.deepEqual(rows.filter(a => a.required).map(a => a.kind), ['erection', 'desire']);
+  const a = rows.find(a => a.id === 'main');
+  const primary = record(a, 1, { source: 'erection-practice-v1', ehs: 0, ehsEvaluable: true,
+    ehsOmitted: false, ehsStatus: 'recorded', completionAccepted: true,
+    attentionPracticeOutcome: 'maintained', attentionPracticeCompleted: true });
+  let s = advance(initial, 'daily', { id: a.id, value: primary });
+  assert.equal(s.state.daily[1].main.ehs, 0);
+  assert.equal(s.state.daily[1]['program-checkpoint'], undefined);
+  const desire = rows.find(a => a.kind === 'desire');
+  s = advance(s, 'daily', { id: desire.id, value: record(desire, 1) });
+  assert.deepEqual(advance(s, 'close', { value: true }).state.completed, [1]);
+
+  const legacy = { ...record({ id: 'program-checkpoint', kind: 'program-checkpoint',
+    assignmentId: VERSION + ':erection-desire:1:program-checkpoint', contentId: 'checkpoint:1',
+    contentVersion: '20261128' }, 1), checkpointVersion: 2, scaleMax: 4,
+    milestone: 1, submittedDay: 1, metrics: { firmness: 4, control: null, desire: 3,
+      confidence: 2, comfort: 1, sleep: 0, skill: null }, reflection: '', continuity: '',
+    vitalityAssessment: { version: 1, firmnessScale: 'SCPM-0-4' }, at: now.toISOString() };
+  assert.equal(validCheckpoint(legacy, 1), false);
+  assert.throws(() => advance(initial, 'daily', { id: 'program-checkpoint', value: legacy }), /invalid_activity/);
+  // Existing review/early records remain readable as stored, but neither a new
+  // assignment nor a synthetic baseline is created by normalization.
+  const existing = snapshot({ ...initialState(), daily: { 1: { main: primary, 'program-checkpoint': legacy } } });
+  const restored = normalizeSnapshot(existing, now);
+  assert.deepEqual(restored.state.daily[1], existing.state.daily[1]);
+  assert.equal(restored.state.daily[1].main.ehs, 0);
+  assert.equal(restored.state.daily[1].main.metrics, undefined);
+});
+
 test('calendar gate unlocks at the next Bogotá date and advances one day even after a long absence', () => {
   const before = new Date('2026-12-13T04:59:59Z');
   let s = fillRequired(snapshot(), before);
@@ -189,7 +221,7 @@ test('PF8 accepts truthful unsure voluntary-control results and rejects another 
 });
 
 test('actual Vitality checkpoint records validate on server without changing missing scores into zero', () => {
-  for (const day of [1, 14, 28]) {
+  for (const day of [14, 15, 27, 28]) {
     const a = schedule[day].find(a => a.id === 'program-checkpoint');
     const raw = checkpoint.createRecord(day, { metrics: { firmness: 0, desire: null, confidence: 1, comfort: 2, sleep: 3, skill: 4 } });
     assert.equal(validCheckpoint(raw, day), true);
