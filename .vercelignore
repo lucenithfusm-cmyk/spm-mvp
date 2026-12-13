@@ -8,3 +8,6 @@
 # The browser uses the identical generated copy in premium-v2/assessment-policy.js.
 # Database migrations, SQL bodies and Edge Function sources stay off Vercel.
 /supabase/
+
+# Editable design masters are archived in Git; the approved WebP cards stay live.
+/premium-v2/assets/movement-daily-cards/source/
