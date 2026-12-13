@@ -5,6 +5,31 @@ const eligible=c=>c?.productKey==='vitality';
 const scope=c=>c?c.userId+':'+c.planId:'';
 const same=(expected,day)=>eligible(context())&&scope(context())===expected&&Number(context().day)===Number(day);
 const wrapped=new WeakSet();
+// Reuse the photographs from the approved movement library. The layout crops
+// out the library card's printed dose; the assigned day's own guidance remains.
+const movementPhotos={
+ 'mov.07':{image:'assets/activity/cards-v1/01-caminata-cardio-moderado.jpg',imageAlt:'Hombre caminando al aire libre junto al agua.'},
+ 'mov.09':{image:'assets/activity/cards-v1/05-bailar-y-moverte.jpg',imageAlt:'Hombre bailando en una actividad grupal.'}
+};
+function wrapPresentation(){
+ const original=root.SPM_AGENDA;if(!original||original.vitalityPresentation)return;
+ root.SPM_AGENDA=Object.freeze({...original,vitalityPresentation:true,resolve(c){
+  const plan=original.resolve(c);if(!eligible(c)||!plan.ok)return plan;
+  const replacements=new Map();
+  const present=a=>{
+   if(replacements.has(a))return replacements.get(a);
+   const photo=a.kind==='wellness'&&a.tip?.category==='movement'?movementPhotos[a.tip.id]:null;
+   const shown=photo?{...a,tip:{...a.tip,...photo,day:Number(c.day),vitalityPhoto:true}}:a;
+   replacements.set(a,shown);return shown;
+  };
+  return {...plan,assignments:plan.assignments.map(present),required:plan.required.map(present),resources:plan.resources.map(present)};
+ }});
+ if(!document.getElementById('spmVitalityPresentationStyle')){
+  const css=document.createElement('style');css.id='spmVitalityPresentationStyle';
+  css.textContent='#plan img[data-vitality-movement-photo]{display:block;width:100%;max-width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;object-position:center top}';
+  document.head.appendChild(css);
+ }
+}
 // The full adaptive assessment belongs to Elite. Vitality uses the approved
 // module baselines and product follow-ups. Actual flags and each module's
 // readiness remain authoritative; missing answers are never changed to No.
@@ -20,7 +45,13 @@ function updateToday(){
  if(!eligible(context()))return;
  const intro=document.getElementById('spmDailyLibraryIntro');
  if(intro&&!intro.dataset.vitality){intro.dataset.vitality='true';const h=intro.querySelector('h2'),p=intro.querySelector('p');if(h)h.textContent='Tu biblioteca Vitality';if(p)p.textContent='Deseo, firmeza, confianza y recursos para acompañar tu entrenamiento. Tu práctica asignada está en Hoy.';}
- const nav=document.querySelector('[data-daily-view="library"]');if(nav)nav.textContent='Mi biblioteca';
+ const nav=document.querySelector('[data-daily-view="library"]');if(nav&&nav.textContent!=='Mi biblioteca')nav.textContent='Mi biblioteca';
+ document.querySelectorAll('[data-direct-practice="erection"] [data-daily-open]').forEach(button=>{
+  if(/^Iniciar \d+ pantallas táctiles(?:\s*→)?$/.test(button.textContent.trim()))button.textContent='Iniciar mi práctica';
+ });
+ document.querySelectorAll('.spm-movement-preview>img,.spm-movement-art').forEach(img=>{
+  if(Object.values(movementPhotos).some(photo=>img.getAttribute('src')===photo.image)&&!img.hasAttribute('data-vitality-movement-photo'))img.setAttribute('data-vitality-movement-photo','true');
+ });
 }
 function wrapPelvic(daily){
  const pelvic=root.SPM_PELVIC_LAB;if(!pelvic||wrapped.has(pelvic))return;wrapped.add(pelvic);
@@ -75,6 +106,7 @@ function wrapPelvic(daily){
 }
 function guard(){
  const daily=root.SPM_DAILY_PRACTICE;if(!daily||wrapped.has(daily))return;wrapped.add(daily);
+ wrapPresentation();
  const save=daily.saveActivity;
  daily.saveActivity=async function(...args){
   const [id,data,expected,day]=args,c=context(),current=eligible(c)&&same(expected,day);
@@ -93,7 +125,7 @@ function guard(){
  };
  wrapPelvic(daily);
  root.addEventListener('spm:resourcecontext',updateToday);
- const plan=document.getElementById('plan');if(plan)new MutationObserver(updateToday).observe(plan,{childList:true});
+ const plan=document.getElementById('plan');if(plan)new MutationObserver(updateToday).observe(plan,{childList:true,subtree:true});
  updateToday();
 }
 root.SPM_VITALITY_ADAPTER={wrapRecovery,guard,updateToday};

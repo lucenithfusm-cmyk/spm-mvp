@@ -58,6 +58,8 @@ async function runBrowserQa(){
    assert.ok(row.items.every(a=>!['ejaculation','ep-checkpoint'].includes(a.kind)),'day '+d+' no EP');
    assert.ok(row.items.some(a=>a.kind==='desire'&&a.sourceDay===d),'day '+d+' canonical Desire');
    assert.equal(new Set(row.items.map(a=>a.id)).size,row.items.length,'day '+d+' duplicate');
+   assert.equal(row.items.some(a=>/^de-confidence-(7|14|21|28)$/.test(a.id)),false,'weekly reflections are integrated into checkpoints');
+   if(row.items.some(a=>a.kind==='erection'))assert.equal(await page.locator('[data-daily-open="main"]').innerText(),'Iniciar mi práctica');
    await noOverflow('day '+d);results.routeDays.push(row);
   }
   // Restore day 1 and open the exact, already approved erection and desire UIs.
@@ -125,12 +127,20 @@ async function runBrowserQa(){
    const values={firmness:d===14?'2':'3',desire:d===14?'na':'4',confidence:d===14?'2':'3',comfort:'3',sleep:'2',skill:d===14?'3':'4'};
    for(const pair of [['firmness','desire'],['confidence','comfort'],['sleep','skill']]){
     for(const key of pair)await page.locator(`[data-vitality-score][data-key="${key}"][data-value="${values[key]}"]`).click();
+    if(pair[0]==='sleep'){
+     await page.locator('[data-vitality-reflection]').fill('Reconozco mis disparadores y todavía quiero trabajar la presión.');
+     await page.locator('[data-vitality-continuity]').fill('Continuaré la respiración antes de mi práctica.');
+    }
     await page.locator('[data-vitality-forward]').click();
    }
    await page.locator('[data-vitality-report]').waitFor();
    assert.doesNotMatch(await page.locator('[data-vitality-report]').innerText(),/Control eyaculatorio|no garantiza/i);
+   assert.doesNotMatch(await page.locator('[data-vitality-report]').innerText(),/Rigidez incompleta|Rigidez insuficiente/);
+   assert.match(await page.locator('[data-vitality-report]').innerText(),d===14?/Rigidez parcial/:/Firmeza que permite penetrar/);
    const saved=await page.evaluate(async d=>{const c=SPM_RESOURCE_CONTEXT();return (await SPM_DAILY_RECORDS.read(c.userId+':'+c.planId,d))['program-checkpoint'];},d);
    assert.ok(saved,'checkpoint saved '+d);assert.equal(saved.scheduledDay,d);assert.equal(saved.metrics.firmness,Number(values.firmness));assert.equal(saved.metrics.desire,values.desire==='na'?null:Number(values.desire));
+   assert.equal(saved.reflection,'Reconozco mis disparadores y todavía quiero trabajar la presión.');
+   assert.equal(saved.continuity,'Continuaré la respiración antes de mi práctica.');
    assert.equal(await page.evaluate(()=>SPM_RESOURCE_CONTEXT().day),d,'checkpoint does not advance day');results.checkpoints.push({day:d,metrics:saved.metrics});
    if(d===28){await page.screenshot({path:path.join(OUT,'checkpoint-final-mobile.png'),fullPage:true});await page.reload();await today(28);await page.locator('[data-daily-open="program-checkpoint"]').click();await page.locator('[data-vitality-report]').waitFor();}
    await page.locator('[data-vitality-back]').first().click();await today(d);
@@ -269,25 +279,41 @@ async function runDomQa(){
    await w.SPM_VITALITY_REVIEW.setDay(d);await today(w,d);
    click(w,'[data-daily-open="program-checkpoint"]');await wait(()=>w.document.querySelector('[data-vitality-checkpoint], [data-vitality-report]'),'open checkpoint '+d,w);
    if(w.document.querySelector('[data-vitality-edit]'))click(w,'[data-vitality-edit]');
-   const values={firmness:'3',desire:d===14?'na':'4',confidence:'2',comfort:'2',sleep:'3',skill:'2'};
+   const values={firmness:d===14?'2':'3',desire:d===14?'na':'4',confidence:'2',comfort:'2',sleep:'3',skill:'2'};
    for(const pair of [['firmness','desire'],['confidence','comfort'],['sleep','skill']]){
-    for(const key of pair)click(w,'[data-vitality-score][data-key="'+key+'"][data-value="'+values[key]+'"]');click(w,'[data-vitality-forward]');
+    for(const key of pair)click(w,'[data-vitality-score][data-key="'+key+'"][data-value="'+values[key]+'"]');
+    if(pair[0]==='sleep')for(const [key,text] of [['reflection','Reconozco mis disparadores y todavía quiero trabajar la presión.'],['continuity','Continuaré la respiración antes de mi práctica.']]){
+     const input=w.document.querySelector('[data-vitality-'+key+']');input.value=text;input.dispatchEvent(new w.Event('input',{bubbles:true}));
+    }
+    click(w,'[data-vitality-forward]');
    }
    await wait(()=>w.document.querySelector('[data-vitality-report]'),'save checkpoint '+d,w);
    const c=w.SPM_RESOURCE_CONTEXT(),saved=(await w.SPM_DAILY_RECORDS.read(c.userId+':'+c.planId,d))['program-checkpoint'];
    assert.equal(saved.metrics.firmness,Number(values.firmness));assert.equal(saved.metrics.desire,d===14?null:4);assert.equal(c.day,d);
+   assert.equal(saved.reflection,'Reconozco mis disparadores y todavía quiero trabajar la presión.');
+   assert.equal(saved.continuity,'Continuaré la respiración antes de mi práctica.');
    assert.match(w.document.querySelector('[data-vitality-report]').textContent,/No evaluado en la práctica inicial/);
+   assert.match(w.document.querySelector('[data-vitality-report]').textContent,d===14?/Rigidez parcial/:/Firmeza que permite penetrar/);
+   assert.doesNotMatch(w.document.querySelector('[data-vitality-report]').textContent,/Rigidez incompleta|Rigidez insuficiente/);
    assert.doesNotMatch(w.document.querySelector('[data-vitality-report]').textContent,/Control eyaculatorio|no garantiza/i);click(w,'[data-vitality-back]');
   }
   const seed=w.__nativeStorage.getItem('spm_vitality_review_v1');assert.ok(seed);
   w=await boot('review','',seed);await today(w,28);assert.equal(w.document.querySelector('dialog.spm-vitality-welcome[open]'),null);
   const restored=await w.SPM_DAILY_RECORDS.readCheckpoints(w.SPM_RESOURCE_CONTEXT().userId+':'+w.SPM_RESOURCE_CONTEXT().planId);assert.deepEqual(Array.from(restored,x=>x.day_number),[14,28]);
   assert.equal(w.SPM_VITALITY_REVIEW.snapshot().state.daily[1].main.ehs,0,'primary baseline restored');
-  for(let d=1;d<=28;d++){await w.SPM_VITALITY_REVIEW.setDay(d);await today(w,d);const c=w.SPM_RESOURCE_CONTEXT(),p=w.SPM_AGENDA.resolve(c);assert.equal(p.ok,true);assert.ok(p.assignments.every(a=>!['ejaculation','ep-checkpoint'].includes(a.kind)));assert.ok(p.assignments.some(a=>a.kind==='desire'&&a.sourceDay===d));}
+  for(let d=1;d<=28;d++){
+   await w.SPM_VITALITY_REVIEW.setDay(d);await today(w,d);const c=w.SPM_RESOURCE_CONTEXT(),p=w.SPM_AGENDA.resolve(c);assert.equal(p.ok,true);assert.ok(p.assignments.every(a=>!['ejaculation','ep-checkpoint'].includes(a.kind)));assert.ok(p.assignments.some(a=>a.kind==='desire'&&a.sourceDay===d));
+   assert.equal(p.assignments.some(a=>/^de-confidence-(7|14|21|28)$/.test(a.id)),false);
+   if(p.assignments.some(a=>a.kind==='erection')&&d!==1)await wait(()=>w.document.querySelector('[data-daily-open="main"]')?.textContent==='Iniciar mi práctica','simple erection CTA day '+d,w);
+   if([18,26].includes(d)){
+    const movement=p.assignments.find(a=>a.tip?.category==='movement');assert.ok(movement?.tip?.image,'movement image day '+d);
+    assert.ok(w.document.querySelector('[data-activity="wellness-movement"] img'),'movement card image day '+d);
+   }
+  }
   const direct=await boot('review','?dia=14');await today(direct,14);assert.equal(direct.SPM_RESOURCE_CONTEXT().day,14);
   const live=await boot('live','?dia=28',seed);assert.equal(live.document.body.dataset.vitalityPhase,'login');assert.equal(live.SPM_VITALITY_REVIEW,undefined);assert.equal(live.SPM_RESOURCE_CONTEXT?.()??null,null);
   assert.deepEqual(logs,[],'DOM script errors');
-  console.log('PASS (DOM only): real source boot, approved welcome, visible28-day selector, one original erection baseline on day1, follow-up14/28 UI saves, exact zero vs NA vs unmeasured, persisted snapshot restore, all28 route days, direct day14 review and patient entry isolation.');
+  console.log('PASS (DOM only): real source boot, approved welcome, 28-day selector, original firmness baseline, consolidated14/28 reviews, descriptive firmness2/3 reports and reflection persistence, single erection CTA, movement images18/26, all28 route days, snapshot restore and patient entry isolation.');
  }catch(error){console.error('DOM QA diagnostics',JSON.stringify({logs,windows:doms.map(d=>({phase:d.window.document.body?.dataset.vitalityPhase,status:d.window.document.getElementById('vitality-status')?.textContent,context:d.window.SPM_RESOURCE_CONTEXT?.(),catalogs:Object.fromEntries(['SPM_DAILY_SUPPORT','SPM_DAILY_RESOURCES','SPM_WELLNESS_DAILY_TIP_V1','SPM_PROGRAM_CHECKPOINT','SPM_CONFIDENCE_TOUCH','SPM_CONNECTION','SPM_ERECTION_DAILY','SPM_ERECTION_10_SCHEDULE','SPM_PROGRAM_RECOVERY','SPM_ASSESSMENT_POLICY','ENGINE','SPM_VIDEO_LIBRARY'].map(k=>[k,d.window[k]?Object.keys(d.window[k]):null])),today:d.window.document.getElementById('spmDailySession')?.outerHTML.slice(0,3000),agenda:d.window.SPM_AGENDA?.resolve(d.window.SPM_RESOURCE_CONTEXT?.()),text:d.window.document.body?.textContent.slice(0,3500)}))},null,2));throw error;}
  finally{for(const dom of doms)dom.window.close();}
  function read(file){return fs.readFileSync(path.join(ROOT,file),'utf8');}

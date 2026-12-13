@@ -62,6 +62,20 @@ test('wrong product, plan, user, revision and day never mutate an existing snaps
   assert.deepEqual(s, original);
 });
 
+test('weekly reviews are consolidated into milestones while historical records remain unchanged', () => {
+  for (const day of [7, 14, 21, 28]) {
+    const id = 'de-confidence-' + day;
+    const historical = { confirmed: true, reflection: 'Reflexión histórica de prueba', measure: '2' };
+    const state = { ...initialState(), day, completed: Array.from({ length: day - 1 }, (_, i) => i + 1), daily: { [day]: { [id]: historical } } };
+    const s = snapshot(state), normalized = normalizeSnapshot(s, now);
+    assert.deepEqual(normalized.state.daily[day][id], historical, 'normalization preserves history');
+    assert.equal(assignments(s.state).some(a => a.id === id), false, 'retired card is not assigned');
+    assert.throws(() => advance(s, 'daily', { id, value: historical }), /invalid_activity/);
+    const checkpoints = assignments(s.state).filter(a => a.kind === 'program-checkpoint' && !a.reminder);
+    assert.equal(checkpoints.length, [14, 28].includes(day) ? 1 : 0, 'only two independent milestones');
+  }
+});
+
 test('prototype pollution and nested malicious module JSON are rejected', () => {
   const s = snapshot();
   for (const key of ['__proto__', 'prototype', 'constructor']) {

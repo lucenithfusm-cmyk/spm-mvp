@@ -5,6 +5,16 @@ const KEYS=['firmness','control','desire','confidence','comfort','sleep','skill'
 const LABELS=['Ausencia','Bajo','Aceptable','Satisfactorio','Sin dificultades'];
 // Exact descriptions from the approved Erección y firmeza day-one touch screen.
 const FIRMNESS=[['Sin respuesta','No hubo respuesta eréctil en la experiencia recordada.'],['Aumento de tamaño','Hubo aumento de tamaño, sin rigidez suficiente para considerarlo una erección.'],['Rigidez insuficiente','Apareció rigidez, pero no fue suficiente para la penetración.'],['Rigidez incompleta','La firmeza permitió penetración, aunque no fue completa.'],['Erección completa','La firmeza fue completa durante la experiencia que recuerdas.']];
+// Report language explains the selected ordinal level without changing the
+// approved question, assigning a percentage, or inferring that intercourse occurred.
+// Ordinal interpretation: https://pubmed.ncbi.nlm.nih.gov/18624971/
+const FIRMNESS_REPORT=[
+ {label:'Sin respuesta',meaning:'En la experiencia que recordaste no observaste una respuesta eréctil. Este registro describe ese momento y te ayuda a reconocer cómo responde tu cuerpo en distintas situaciones.',focus:'Continúa explorando estímulos agradables y momentos de calma con las prácticas de tu ruta. Registra lo que puedas observar, sin ponerte a prueba.'},
+ {label:'Aumento de tamaño',meaning:'Reconociste un aumento de tamaño como parte de tu respuesta sexual. En la experiencia que valoraste todavía no apareció rigidez.',focus:'Retoma las prácticas de respiración y atención a las sensaciones. Observa qué estímulos te resultan agradables y qué condiciones te ayudan a sentir comodidad.'},
+ {label:'Rigidez parcial',meaning:'Reconoces una respuesta eréctil con rigidez. En el nivel que elegiste, esa rigidez todavía no permite penetrar. Tu registro ayuda a identificar qué respuesta observas y qué quieres seguir desarrollando.',focus:'Retoma las prácticas de respiración, atención a las sensaciones y estímulos agradables que has entrenado. Observa qué facilita tu respuesta y qué aumenta la presión.'},
+ {label:'Firmeza que permite penetrar',meaning:'Tu valoración describe una erección con firmeza que permite la penetración. Es una capacidad funcional que puedes reconocer en la experiencia que valoraste.',focus:'Continúa con las prácticas que te ayudan a mantener la atención en las sensaciones y a sostener una experiencia cómoda, sin convertir la firmeza en un examen.'},
+ {label:'Erección completa',meaning:'En la experiencia que valoraste reconoces una erección completamente firme y rígida. Este registro permite identificar las condiciones que acompañaron esa respuesta.',focus:'Conserva las prácticas que favorecen tu comodidad, tu atención y el disfrute. Puedes seguir registrando cómo te resultan en diferentes momentos.'}
+];
 const eligible=c=>c?.productKey==='vitality'&&c?.primary==='erection';
 const score=v=>Number.isInteger(v)&&v>=0&&v<=4;
 const milestone=d=>d>=14&&d<28?14:d===28?28:null;
@@ -47,11 +57,44 @@ function evolution(rows,m){
  return {improved,steady,lower,comparable:pairs.length,summary};
 }
 function closingMarkup(){return '<section class="vitality-checkpoint-card vitality-continuity"><h3>El entrenamiento continúa contigo</h3><p>'+finalText+'</p></section>';}
-function format(record,key,day){if(day===1){if(key!=='firmness')return 'No evaluado en la práctica inicial';if(!validBaseline(record))return 'Sin registro';if(record.firmnessStatus==='omitted')return 'Valoración omitida';if(record.firmnessStatus==='not_evaluable')return 'No evaluable';return record.metrics.firmness+' · '+FIRMNESS[record.metrics.firmness][0];}if(!valid(record))return 'Sin registro';const value=record.metrics[key];return value===null?'No evaluable':value+' · '+(key==='firmness'?FIRMNESS[value][0]:LABELS[value]);}
+function format(record,key,day){if(day===1){if(key!=='firmness')return 'No evaluado en la práctica inicial';if(!validBaseline(record))return 'Sin registro';if(record.firmnessStatus==='omitted')return 'Valoración omitida';if(record.firmnessStatus==='not_evaluable')return 'No evaluable';return record.metrics.firmness+' · '+FIRMNESS_REPORT[record.metrics.firmness].label;}if(!valid(record))return 'Sin registro';const value=record.metrics[key];return value===null?'No evaluable':value+' · '+(key==='firmness'?FIRMNESS_REPORT[value].label:LABELS[value]);}
+function firmnessMarkup(record,day){
+ if(!validRow(record,day)||!score(record.metrics?.firmness))return '';
+ const value=record.metrics.firmness,description=FIRMNESS_REPORT[value];
+ return '<section class="vitality-checkpoint-card" data-vitality-firmness-report><h3>Qué significa tu valoración de firmeza</h3><p><strong>'+value+' · '+esc(description.label)+'</strong></p><p>'+esc(description.meaning)+'</p><h4>Tu siguiente foco de práctica</h4><p>'+esc(description.focus)+'</p></section>';
+}
+const WEEK_ONE_CHOICES=['He notado algún avance','Identifiqué mejor mis disparadores','Me sentí más tranquilo y en control','Aún hay aspectos por reforzar'];
+const WEEK_THREE_LABELS=['Cambios, ausencia de cambios o dudas','Lo que sigue generando presión o dificultad','Lo que quieres mantener o ajustar'];
+const WEEKLY_DAYS=[7,14,21,28];
+function weeklyFromPractice(record,day){
+ const contentId=[7,21].includes(day)?'confidence:day:'+day:'confidence:erection:'+day+':de-confidence-'+day;
+ if(!WEEKLY_DAYS.includes(day)||!record||Array.isArray(record)||record.confirmed!==true||record.completed!==true||record.activityStatus!=='completed'||record.activityKind!=='confidence'||record.scheduleVersion!=='spm-20261203-v4'||record.assignmentId!=='spm-20261203-v4:erection-desire:'+day+':de-confidence-'+day||record.contentId!==contentId||record.contentVersion!=='20261128'||record.scheduledDay!==day)return null;
+ if([14,28].includes(day))return typeof record.reflection==='string'&&record.reflection.trim()&&record.reflection.length<=2000?{vitalityWeeklyHistoryVersion:1,day,reflection:record.reflection}:null;
+ const answers=record.answers;if(!answers||Array.isArray(answers)||typeof answers!=='object')return null;
+ if(day===7)return WEEK_ONE_CHOICES.includes(answers.semana)&&score(answers.progreso)?{vitalityWeeklyHistoryVersion:1,day:7,reflection:answers.semana,progress:answers.progreso}:null;
+ const notes=answers.notes;
+ if(!notes||Array.isArray(notes)||typeof notes!=='object'||Object.keys(notes).some(key=>!['0','1','2'].includes(key)||typeof notes[key]!=='string'||notes[key].length>250)||!Object.values(notes).some(value=>value.trim()))return null;
+ return {vitalityWeeklyHistoryVersion:1,day:21,notes:Object.fromEntries(Object.entries(notes).map(([key,value])=>[key,value]))};
+}
+function weeklyMarkup(rows,throughDay){
+ const available=(Array.isArray(rows)?rows:[]).filter(row=>row?.vitalityWeeklyHistoryVersion===1&&WEEKLY_DAYS.includes(row.day)&&row.day<=throughDay&&
+  (row.day===7?WEEK_ONE_CHOICES.includes(row.reflection)&&score(row.progress):row.day!==21?typeof row.reflection==='string'&&row.reflection.trim()&&row.reflection.length<=2000:row.notes&&typeof row.notes==='object'&&!Array.isArray(row.notes)&&Object.keys(row.notes).every(key=>['0','1','2'].includes(key)&&typeof row.notes[key]==='string'&&row.notes[key].length<=250)&&Object.values(row.notes).some(value=>value.trim())));
+ if(!available.length)return '';
+ return '<section class="vitality-checkpoint-card" data-vitality-weekly-history><h3>Reflexiones que ya guardaste</h3><p>Estas son tus respuestas registradas durante el recorrido. Puedes tenerlas presentes al revisar qué quieres mantener o ajustar.</p>'+available.map(row=>'<section><h4>Semana '+row.day/7+' · Día '+row.day+'</h4>'+(row.day===7?'<p>'+esc(row.reflection)+'</p><p>Tu percepción de progreso en ese momento: '+row.progress+' de 4.</p>':row.day!==21?'<p>'+esc(row.reflection)+'</p>':WEEK_THREE_LABELS.map((label,index)=>row.notes[index]?.trim()?'<p><strong>'+label+':</strong> '+esc(row.notes[index])+'</p>':'').join(''))+'</section>').join('')+'</section>';
+}
+function reflectionPrompts(m){return m===28?{
+ heading:'Integra lo aprendido en tus semanas 3 y 4',
+ reflection:'¿Qué cambios, ausencia de cambios o dudas reconoces en tu confianza y tu respuesta sexual? ¿Qué sigue generando presión o dificultad?',
+ continuity:'¿Qué quieres mantener o ajustar en tu siguiente práctica y en qué momento lo harás?'
+ }:{heading:'Revisa tus dos primeras semanas',
+ reflection:'¿Qué cambios, ausencia de cambios o dudas has notado en tu confianza y tu respuesta sexual? ¿Reconoces mejor tus disparadores, momentos de tranquilidad o aspectos por reforzar?',
+ continuity:'¿Qué práctica quieres mantener o retomar, qué ajuste harás y cuándo la realizarás durante las próximas dos semanas?'
+ };}
 function report(rows,day,completed=false,options={}){
  const history=options.history===true;
  if(!Number.isInteger(day)||day<1||day>28)return '';
  const m=history?(day>=28?28:day>=14?14:1):milestone(day);if(m===null)return '';
+ const weekly=weeklyMarkup(rows?.weekly,history?day:m);
  // A review can revisit an earlier day. Never expose a future response or
  // compare a legacy scale as a Vitality answer in that earlier context.
  rows=Object.fromEntries([1,14,28].filter(d=>d<=day&&validRow(rows?.[d],d)&&rows[d].submittedDay<=day).map(d=>[d,rows[d]]));
@@ -63,11 +106,15 @@ function report(rows,day,completed=false,options={}){
  const availability=history?'<ul class="vitality-checkpoint-availability">'+[1,14,28].map(d=>'<li>Día '+d+': '+(d>day?'aún no corresponde.':d===1?(rows[d]?'evaluación inicial guardada en «Reconoce tu punto de partida».':'sin registro de la práctica inicial.'):(rows[d]?'seguimiento guardado.':'sin seguimiento guardado.'))+'</li>').join('')+'</ul>':'';
  const summary=history&&!rows[m]?(m===1?'La evaluación inicial se toma del registro de «Reconoce tu punto de partida».':'Todavía no hay un seguimiento guardado para esta etapa. Los registros disponibles aparecen en la tabla.'):evolution(rows,m).summary;
  const attention=rows[1]?.attentionPracticeOutcome?'<p>Registro de atención del día 1: '+esc(ATTENTION_LABELS[rows[1].attentionPracticeOutcome])+'.</p>':'';
- return '<section data-vitality-report class="vitality-checkpoint"><header class="vitality-checkpoint-card"><small>SPM VITALITY · DÍA '+(history?day:m)+'</small><h2>'+heading+'</h2><p>'+intro+'</p></header><section class="vitality-checkpoint-card"><h3>Tu informe de evolución</h3><p>'+esc(summary)+'</p>'+availability+comparison+'<p class="vitality-checkpoint-note">Firmeza: escala SCPM 0–4. La evaluación inicial proviene de «Reconoce tu punto de partida»; los otros aspectos se registran en los seguimientos. No evaluable y valoración omitida son distintos de cero.</p>'+attention+late+(current?.reflection?'<h3>Lo que reconoces de tu proceso</h3><p>'+esc(current.reflection)+'</p>':'')+(current?.continuity?'<h3>Lo que quieres seguir practicando</h3><p>'+esc(current.continuity)+'</p>':'')+'</section>'+(!history&&m===28?closingMarkup():'')+'</section>';
+ return '<section data-vitality-report class="vitality-checkpoint"><header class="vitality-checkpoint-card"><small>SPM VITALITY · DÍA '+(history?day:m)+'</small><h2>'+heading+'</h2><p>'+intro+'</p></header><section class="vitality-checkpoint-card"><h3>Tu informe de evolución</h3><p>'+esc(summary)+'</p>'+availability+comparison+'<p class="vitality-checkpoint-note">Firmeza: escala SCPM 0–4. La evaluación inicial proviene de «Reconoce tu punto de partida»; los otros aspectos se registran en los seguimientos. No evaluable y valoración omitida son distintos de cero.</p>'+attention+late+(current?.reflection?'<h3>Lo que reconoces de tu proceso</h3><p>'+esc(current.reflection)+'</p>':'')+(current?.continuity?'<h3>Lo que quieres seguir practicando</h3><p>'+esc(current.continuity)+'</p>':'')+'</section>'+firmnessMarkup(current,m)+weekly+(!history&&m===28?closingMarkup():'')+'</section>';
 }
 const historyReport=(rows,day)=>report(rows,day,false,{history:true});
-function selectActivities(rows,c,original){const selected=typeof original==='function'?original(rows,c):rows;return eligible(c)&&Number(c.day)===1?(Array.isArray(selected)?selected:rows).filter(a=>a.kind!=='program-checkpoint'):selected;}
-const api={FIELDS,KEYS,LABELS,FIRMNESS,eligible,score,milestone,title,valid,baselineFromPractice,validBaseline,createRecord,evolution,report,historyReport,selectActivities,closingMarkup,finalText};
+function selectActivities(rows,c,original){
+ const selected=typeof original==='function'?original(rows,c):rows;if(!eligible(c))return selected;
+ const day=Number(c.day);
+ return (Array.isArray(selected)?selected:rows).filter(a=>!(day===1&&a.kind==='program-checkpoint')&&!(WEEKLY_DAYS.includes(day)&&a.kind==='confidence'&&a.id==='de-confidence-'+day&&Number(a.sourceDay)===day));
+}
+const api={FIELDS,KEYS,LABELS,FIRMNESS,FIRMNESS_REPORT,eligible,score,milestone,title,valid,baselineFromPractice,validBaseline,weeklyFromPractice,weeklyMarkup,reflectionPrompts,createRecord,evolution,report,historyReport,selectActivities,closingMarkup,finalText};
 if(typeof module==='object'&&module.exports){module.exports=api;return;}
 if(root.SPM_VITALITY_CHECKPOINT)return;
 const ctx=()=>root.SPM_RESOURCE_CONTEXT?.();
@@ -85,8 +132,11 @@ async function readRows(captured,day){
   }
  }else for(const d of [14,28].filter(d=>d<=day)){const stored=await root.SPM_DAILY_RECORDS.read(captured,d);if(stored['program-checkpoint'])rows[d]=stored['program-checkpoint'];}
  if(day>=1&&typeof root.SPM_DAILY_RECORDS?.read==='function'){
-  const initial=await root.SPM_DAILY_RECORDS.read(captured,1),baseline=baselineFromPractice(initial?.main);
-  if(baseline)rows[1]=baseline;
+  const days=[1,...WEEKLY_DAYS.filter(d=>d<=day)];
+  const stored=await Promise.all(days.map(d=>root.SPM_DAILY_RECORDS.read(captured,d)));
+  const baseline=baselineFromPractice(stored[0]?.main);if(baseline)rows[1]=baseline;
+  const weekly=days.slice(1).map((d,index)=>weeklyFromPractice(stored[index+1]?.['de-confidence-'+d],d)).filter(Boolean);
+  if(weekly.length)rows.weekly=weekly;
  }
  return rows;
 }
@@ -94,7 +144,7 @@ const complete=c=>c?.cycleStatus==='completed'||c?.completed?.includes(28)===tru
 const guides=[
  'Piensa en una experiencia reciente para registrar tu firmeza con la escala SCPM de cero a cuatro. Elige la descripción que corresponde a lo que observaste. Si no pudiste valorarla, marca No evaluable. Después registra tu interés o deseo sexual durante los últimos siete días. No necesitas realizar una prueba nueva para responder.',
  'Piensa en los últimos siete días. Registra tu confianza y tu comodidad durante la intimidad con la escala de cero a cuatro: cero, ausencia; uno, bajo; dos, aceptable; tres, satisfactorio; cuatro, sin dificultades. Si no pudiste observar un aspecto, elige No evaluable.',
- 'Revisa tu descanso y la claridad que tienes sobre cómo practicar. Elige una respuesta de cero a cuatro o No evaluable. Si quieres, escribe lo que te ha resultado útil y qué deseas seguir practicando. Guarda al terminar para conservar este registro en tu informe.'
+ 'Revisa tu descanso y la claridad que tienes sobre cómo practicar. Elige una respuesta de cero a cuatro o No evaluable. Las reflexiones son opcionales. Guarda al terminar para conservar este registro en tu informe.'
 ];
 function question([key,label],draft){
  const firmness=key==='firmness';
@@ -129,10 +179,10 @@ async function open(activity,edit=false){
  }
  function render(){
   if(!current())return;stop();
-  const fields=FIELDS.slice(step*2,step*2+2);
+  const fields=FIELDS.slice(step*2,step*2+2),prompts=reflectionPrompts(m);
   const greeting=step===0?(m===14?'<h3>¡Vas por buen camino!</h3><p>Has llegado a la mitad de tu recorrido. Revisa cómo te encuentras y qué quieres seguir trabajando.</p>':m===28?'<h3>¡Felicitaciones por llegar al día 28!</h3><p>Observa tu recorrido y elige las prácticas que quieres llevar a tu vida diaria.</p>':'<p>Reconoce cómo te encuentras al comenzar. Este registro te permitirá observar tu evolución.</p>'):'';
-  const audio=root.SPM_CHECKPOINT_AUDIO?.markup({text:guides[step],label:'Escuchar guía de este paso'})||'';
-  host.innerHTML='<section class="vitality-checkpoint" data-vitality-checkpoint data-vitality-step="'+step+'"><header class="vitality-checkpoint-card"><small>SPM VITALITY · DÍA '+m+'</small><h2>'+title(m)+'</h2>'+greeting+'<div class="vitality-checkpoint-progress" aria-label="Paso '+(step+1)+' de 3">'+[0,1,2].map(i=>'<i class="'+(i<=step?'on':'')+'"></i>').join('')+'</div><small>Paso '+(step+1)+' de 3</small>'+audio+'</header><section class="vitality-checkpoint-card">'+fields.map(field=>question(field,draft)).join('')+(step===2?'<label class="vitality-note">¿Qué te ha resultado útil o qué deseas recordar? <span>Opcional</span><textarea data-vitality-reflection maxlength="2000" rows="3">'+esc(draft.reflection)+'</textarea></label><label class="vitality-note">¿Qué práctica quieres continuar y en qué momento? <span>Opcional</span><textarea data-vitality-continuity maxlength="2000" rows="3">'+esc(draft.continuity)+'</textarea></label>':'')+'<p role="status" data-vitality-status aria-live="polite"></p><div class="vitality-checkpoint-actions"><button type="button" class="btn sec" data-vitality-prev>'+(step===0?'Volver a Hoy':'Anterior')+'</button><button type="button" class="btn pri" data-vitality-forward>'+(step<2?'Continuar':m===28?'Guardar y ver mi informe':'Guardar mi seguimiento')+'</button></div>'+(m===28?'<button type="button" class="btn sec vitality-checkpoint-skip" data-vitality-show-report>Ver informe con mis registros disponibles</button>':'')+'</section></section>';
+  const audio=root.SPM_CHECKPOINT_AUDIO?.markup({text:guides[step]+(step===2?' '+prompts.reflection+' '+prompts.continuity:''),label:'Escuchar guía de este paso'})||'';
+  host.innerHTML='<section class="vitality-checkpoint" data-vitality-checkpoint data-vitality-step="'+step+'"><header class="vitality-checkpoint-card"><small>SPM VITALITY · DÍA '+m+'</small><h2>'+title(m)+'</h2>'+greeting+'<div class="vitality-checkpoint-progress" aria-label="Paso '+(step+1)+' de 3">'+[0,1,2].map(i=>'<i class="'+(i<=step?'on':'')+'"></i>').join('')+'</div><small>Paso '+(step+1)+' de 3</small>'+audio+'</header><section class="vitality-checkpoint-card">'+fields.map(field=>question(field,draft)).join('')+(step===2?'<h3>'+esc(prompts.heading)+'</h3><label class="vitality-note">'+esc(prompts.reflection)+' <span>Opcional</span><textarea data-vitality-reflection maxlength="2000" rows="3">'+esc(draft.reflection)+'</textarea></label><label class="vitality-note">'+esc(prompts.continuity)+' <span>Opcional</span><textarea data-vitality-continuity maxlength="2000" rows="3">'+esc(draft.continuity)+'</textarea></label>':'')+'<p role="status" data-vitality-status aria-live="polite"></p><div class="vitality-checkpoint-actions"><button type="button" class="btn sec" data-vitality-prev>'+(step===0?'Volver a Hoy':'Anterior')+'</button><button type="button" class="btn pri" data-vitality-forward>'+(step<2?'Continuar':m===28?'Guardar y ver mi informe':'Guardar mi seguimiento')+'</button></div>'+(m===28?'<button type="button" class="btn sec vitality-checkpoint-skip" data-vitality-show-report>Ver informe con mis registros disponibles</button>':'')+'</section></section>';
   const status=message=>{const node=host.querySelector('[data-vitality-status]');if(node)node.textContent=message;};
   const notes=()=>{if(step===2){draft.reflection=host.querySelector('[data-vitality-reflection]').value;draft.continuity=host.querySelector('[data-vitality-continuity]').value;}};
   host.querySelectorAll('[data-vitality-score]').forEach(button=>button.onclick=()=>{
@@ -169,7 +219,7 @@ function assignment(c,original){if(eligible(c)&&Number(c.day)===1)return null;co
 function install(){
  // The approved agenda exposes this selector before hydrating its manifest.
  // Delegate the existing Control selector, then remove only Vitality's retired
- // day-one support so hydrate() never tries to load the removed assignment.
+ // day-one support and weekly evaluations before hydrate() resolves the agenda.
  const selector=root.SPM_CONTROL_CHECKPOINT;
  if(!selector?.vitalitySelectionAdapter)root.SPM_CONTROL_CHECKPOINT={...selector,vitalitySelectionAdapter:true,selectActivities:(rows,c)=>selectActivities(rows,c,selector?.selectActivities?.bind(selector))};
  const original=root.SPM_PROGRAM_CHECKPOINT;if(!original||original.vitalityAdapter)return !!original?.vitalityAdapter;

@@ -8,6 +8,7 @@ const welcome=require('../premium-v2/vitality/welcome.js');
 const make=(day,value=2)=>checkpoint.createRecord(day,{metrics:Object.fromEntries(checkpoint.FIELDS.map(([key])=>[key,value])),reflection:'',continuity:''});
 const practice=(value=0,outcome='maintained')=>({source:'erection-practice-v1',erectionPracticeVersion:1,day:1,confirmed:true,anxiety:null,confidence:null,ehs:typeof value==='number'?value:null,ehsEvaluable:value==='omitted'?null:value!=='na',ehsOmitted:value==='omitted',ehsStatus:value==='omitted'?'omitted':value==='na'?'not_evaluable':'recorded',attentionPracticeOutcome:outcome,attentionPracticeCompleted:outcome!=='omitted',completionAccepted:true,activityStatus:outcome==='omitted'?'omitted':'completed',completed:outcome!=='omitted'});
 const baseline=(value=0,outcome='maintained')=>checkpoint.baselineFromPractice(practice(value,outcome));
+const weeklyPractice=(day)=>({confirmed:true,completed:true,activityStatus:'completed',activityKind:'confidence',scheduleVersion:'spm-20261203-v4',assignmentId:'spm-20261203-v4:erection-desire:'+day+':de-confidence-'+day,contentId:[7,21].includes(day)?'confidence:day:'+day:'confidence:erection:'+day+':de-confidence-'+day,contentVersion:'20261128',scheduledDay:day,...(day===7?{answers:{semana:'Identifiqué mejor mis disparadores',progreso:0}}:day===21?{answers:{notes:{0:'No he identificado cambios',1:'Me presiono cuando comparo',2:'Volver a mis sensaciones'}}}:{reflection:'Reflexión real de la semana '+day/7,measure:'Una medida antigua que no se convierte en puntuación'})});
 
 test('Vitality milestones use existing seven-key storage without inventing EP data',()=>{
  for(const day of [14,15,27,28]){
@@ -46,7 +47,7 @@ test('initial firmness comes only from the approved practice without inventing o
  assert.equal(omittedAttention.metrics.firmness,3);
  assert.equal(omittedAttention.attentionPracticeOutcome,'omitted');
  const html=checkpoint.report({1:omittedAttention,14:make(14,4)},14);
- assert.match(html,/3 · Rigidez incompleta/);
+ assert.match(html,/3 · Firmeza que permite penetrar/);
  assert.match(html,/Preferí omitir la práctica/);
  assert.match(html,/No evaluado en la práctica inicial/);
  assert.equal(checkpoint.evolution({1:omittedAttention,14:make(14,4)},14).comparable,1);
@@ -86,6 +87,55 @@ test('report uses Vitality dimensions and approved continuity tone',()=>{
  assert.match(escaped,/&lt;script&gt;/);assert.match(escaped,/A &amp; B/);assert.doesNotMatch(escaped,/<script>/);
 });
 
+test('firmness reports describe function and next focus without changing the approved ordinal question',()=>{
+ assert.equal(checkpoint.FIRMNESS[2][0],'Rigidez insuficiente');
+ assert.equal(checkpoint.FIRMNESS[3][0],'Rigidez incompleta');
+ for(const day of [14,28]){
+  const grade3=checkpoint.report({1:baseline(2),[day]:make(day,3)},day);
+  assert.match(grade3,/3 · Firmeza que permite penetrar/);
+  assert.match(grade3,/Tu valoración describe una erección con firmeza que permite la penetración/);
+  assert.match(grade3,/Tu siguiente foco de práctica/);
+  assert.doesNotMatch(grade3,/Rigidez incompleta|Rigidez insuficiente|60|80|%|has penetrado/);
+  const grade2=checkpoint.report({1:baseline(3),[day]:make(day,2)},day);
+  assert.match(grade2,/2 · Rigidez parcial/);
+  assert.match(grade2,/Reconoces una respuesta eréctil con rigidez/);
+  assert.match(grade2,/todavía no permite penetrar/);
+  assert.match(grade2,/respiración, atención a las sensaciones/);
+  assert.doesNotMatch(grade2,/Rigidez incompleta|Rigidez insuficiente|%/);
+  const unavailable=checkpoint.report({1:baseline(3),[day]:make(day,null)},day);
+  assert.doesNotMatch(unavailable,/data-vitality-firmness-report/,'a prior score cannot substitute the unmeasured current score');
+ }
+});
+
+test('weekly reflections remain real dated history, separate from clinical metric comparisons',()=>{
+ const raw=[7,14,21,28].map(weeklyPractice),before=JSON.stringify(raw);
+ raw[2].answers.notes[0]='<script>Not an improvement</script>';
+ const weekly=raw.map((record,index)=>checkpoint.weeklyFromPractice(record,[7,14,21,28][index]));
+ assert.equal(weekly.length,4);assert.ok(weekly.every(Boolean));
+ assert.equal(weekly[0].progress,0);assert.equal(weekly[1].measure,undefined);
+ assert.ok(weekly.every(row=>!Object.hasOwn(row,'metrics')));
+ const mid=checkpoint.report({14:make(14,2),weekly},14);
+ assert.match(mid,/Semana 1 · Día 7/);assert.match(mid,/Semana 2 · Día 14/);
+ assert.match(mid,/percepción de progreso en ese momento: 0 de 4/);
+ assert.doesNotMatch(mid,/Semana 3|Semana 4|Una medida antigua/);
+ const final=checkpoint.report({14:make(14,2),28:make(28,3),weekly},28);
+ assert.match(final,/Semana 3 · Día 21/);assert.match(final,/Semana 4 · Día 28/);
+ assert.match(final,/&lt;script&gt;Not an improvement&lt;\/script&gt;/);assert.doesNotMatch(final,/<script>|Una medida antigua/);
+ assert.equal(checkpoint.evolution({14:make(14,2),28:make(28,3),weekly},28).comparable,0,'weekly progress never invents baseline firmness');
+ assert.doesNotMatch(checkpoint.report({},28),/Reflexiones que ya guardaste/);
+ raw[2].answers.notes[0]='No he identificado cambios';assert.equal(JSON.stringify(raw),before);
+ for(const day of [7,14,21,28]){
+  const original=weeklyPractice(day);
+  for(const patch of [{confirmed:false},{completed:false},{activityStatus:'omitted'},{scheduledDay:day+1},{assignmentId:'another-plan-route'},{contentId:'confidence:another-content'},{contentVersion:'different'}])assert.equal(checkpoint.weeklyFromPractice({...original,...patch},day),null);
+ }
+ assert.equal(checkpoint.weeklyFromPractice({...weeklyPractice(7),answers:{semana:'Inventado',progreso:4}},7),null);
+ assert.equal(checkpoint.weeklyFromPractice({...weeklyPractice(21),answers:{notes:{0:'x'.repeat(251)}}},21),null);
+ assert.equal(checkpoint.weeklyFromPractice({...weeklyPractice(14),reflection:'',measure:'4'} ,14),null);
+ assert.match(checkpoint.reflectionPrompts(14).reflection,/disparadores/);
+ assert.match(checkpoint.reflectionPrompts(28).reflection,/ausencia de cambios|dudas/);
+ assert.match(checkpoint.reflectionPrompts(28).continuity,/mantener o ajustar/);
+});
+
 test('checkpoint adapter preserves other products and immutable original APIs',()=>{
  let context={productKey:'vitality',primary:'erection',userId:'u',planId:'v',day:14};
  const calls=[];
@@ -119,6 +169,16 @@ test('checkpoint adapter preserves other products and immutable original APIs',(
  assert.equal(root.SPM_CONTROL_CHECKPOINT.open(),'original-control-open');
  assert.deepEqual(root.SPM_CONTROL_CHECKPOINT.selectActivities(selected,{...context,day:14}),selected);
  assert.deepEqual(root.SPM_CONTROL_CHECKPOINT.selectActivities(selected,{...context,day:28}),selected);
+ for(const day of [7,14,21,28]){
+  const weekly={id:'de-confidence-'+day,kind:'confidence',sourceDay:day};
+  const other={...weekly,id:'other-confidence'},differentSource={...weekly,sourceDay:11};
+  assert.deepEqual(root.SPM_CONTROL_CHECKPOINT.selectActivities([...selected,weekly,other,differentSource],{...context,day}),[...selected,other,differentSource]);
+  assert.deepEqual(root.SPM_CONTROL_CHECKPOINT.selectActivities([...selected,weekly],{...context,day,productKey:'elite'}),[...selected,weekly]);
+ }
+ for(const day of [11,25]){
+  const confidence={id:'de-confidence-'+day,kind:'confidence',sourceDay:day};
+  assert.deepEqual(root.SPM_CONTROL_CHECKPOINT.selectActivities([...selected,confidence],{...context,day}),[...selected,confidence]);
+ }
  for(const productKey of ['control','elite']){
   context={...context,productKey,primary:productKey==='control'?'ejaculation':'erection'};
   assert.equal(root.SPM_PROGRAM_CHECKPOINT.open('a',true),'original-open');
@@ -144,7 +204,7 @@ test('readRows ignores the retired day-one support even when it conflicts with t
  const rows=await root.SPM_VITALITY_CHECKPOINT.readRows('actual-user:actual-plan',14);
  assert.equal(rows[1].metrics.firmness,0);assert.equal(rows[1].metrics.desire,undefined);
  assert.equal(rows[14].metrics.firmness,2);
- assert.deepEqual(reads,[['checkpoints','actual-user:actual-plan'],['daily','actual-user:actual-plan',1]]);
+ assert.deepEqual(reads,[['checkpoints','actual-user:actual-plan'],['daily','actual-user:actual-plan',1],['daily','actual-user:actual-plan',7],['daily','actual-user:actual-plan',14]]);
  const html=root.SPM_VITALITY_CHECKPOINT.historyReport(rows,14);
  assert.match(html,/0 · Sin respuesta/);assert.doesNotMatch(html,/4 · Erección completa/);
  root.SPM_DAILY_RECORDS.read=async()=>({'program-checkpoint':old});

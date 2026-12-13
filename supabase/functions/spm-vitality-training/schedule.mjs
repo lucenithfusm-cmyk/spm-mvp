@@ -501,20 +501,6 @@ export default {
       "optional": false
     },
     {
-      "id": "de-confidence-7",
-      "kind": "confidence",
-      "assignmentId": "spm-20261203-v4:erection-desire:7:de-confidence-7",
-      "contentId": "confidence:day:7",
-      "contentVersion": "20261128",
-      "scheduleVersion": "spm-20261203-v4",
-      "scheduledDay": 7,
-      "sourceDay": 7,
-      "sourceActivityId": "de-confidence-7",
-      "condition": null,
-      "required": true,
-      "optional": false
-    },
-    {
       "id": "conexion-satisfaccion",
       "kind": "connection",
       "assignmentId": "spm-20261203-v4:erection-desire:7:conexion-satisfaccion",
@@ -1045,20 +1031,6 @@ export default {
       "condition": null,
       "required": true,
       "optional": false
-    },
-    {
-      "id": "de-confidence-14",
-      "kind": "confidence",
-      "assignmentId": "spm-20261203-v4:erection-desire:14:de-confidence-14",
-      "contentId": "confidence:erection:14:de-confidence-14",
-      "contentVersion": "20261128",
-      "scheduleVersion": "spm-20261203-v4",
-      "scheduledDay": 14,
-      "sourceDay": 14,
-      "sourceActivityId": "de-confidence-14",
-      "condition": null,
-      "required": false,
-      "optional": true
     },
     {
       "id": "program-checkpoint",
@@ -1669,20 +1641,6 @@ export default {
       "interaction": "review"
     },
     {
-      "id": "de-confidence-21",
-      "kind": "confidence",
-      "assignmentId": "spm-20261203-v4:erection-desire:21:de-confidence-21",
-      "contentId": "confidence:day:21",
-      "contentVersion": "20261128",
-      "scheduleVersion": "spm-20261203-v4",
-      "scheduledDay": 21,
-      "sourceDay": 21,
-      "sourceActivityId": "de-confidence-21",
-      "condition": null,
-      "required": true,
-      "optional": false
-    },
-    {
       "id": "wellness-sleep",
       "kind": "wellness",
       "assignmentId": "spm-20261203-v4:erection-desire:21:wellness-sleep",
@@ -2258,20 +2216,6 @@ export default {
       "condition": null,
       "required": true,
       "optional": false
-    },
-    {
-      "id": "de-confidence-28",
-      "kind": "confidence",
-      "assignmentId": "spm-20261203-v4:erection-desire:28:de-confidence-28",
-      "contentId": "confidence:erection:28:de-confidence-28",
-      "contentVersion": "20261128",
-      "scheduleVersion": "spm-20261203-v4",
-      "scheduledDay": 28,
-      "sourceDay": 28,
-      "sourceActivityId": "de-confidence-28",
-      "condition": null,
-      "required": false,
-      "optional": true
     },
     {
       "id": "program-checkpoint",

@@ -8,9 +8,10 @@ const {execFileSync}=require('node:child_process');
 const ROOT=path.resolve(__dirname,'..');
 const APPROVED='2e35361e867f5fd2aa35d8040203cb7bb89e618e';
 const read=p=>fs.readFileSync(path.join(ROOT,p),'utf8');
-function route(){
+function route({adaptVitality=true}={}){
  const h=require('./helpers/agenda-harness.cjs')();
- for(const p of ['premium-v2/agenda-pelvic8-20261129.js','premium-v2/agenda-focal-sequence-20261203.js','premium-v2/vitality/checkpoint.js'])vm.runInContext(read(p),h.context,{filename:p});
+ const scripts=['premium-v2/agenda-pelvic8-20261129.js','premium-v2/agenda-focal-sequence-20261203.js',...(adaptVitality?['premium-v2/vitality/checkpoint.js']:[])];
+ for(const p of scripts)vm.runInContext(read(p),h.context,{filename:p});
  const c=h.makeContext('erection',1,{productKey:'vitality',secondary:'desire',motives:['erection','desire','confidence'],scheduleVersion:'spm-20261203-v4'});
  h.setContext(c);return {h,c};
 }
@@ -38,12 +39,29 @@ test('Vitality uses the complete approved mixed route without EP or duplicate pr
  assert.deepEqual(days(a=>a.kind==='desire'),Array.from({length:28},(_,i)=>i+1));
  assert.deepEqual(days(a=>a.kind==='pelvic'&&a.pelvicIntent==='daily-relax'),[3,5,10,12,17,21,24,26]);
  assert.deepEqual(days(a=>a.kind==='sensate'),[4,8,12,15,17]);
+ assert.deepEqual(days(a=>a.kind==='confidence'||a.contentId?.startsWith('confidence:')),[11,25],'confidence practices remain; weekly evaluations are integrated into the two milestones');
  assert.deepEqual(rows.flatMap(r=>r.list.filter(a=>a.kind==='pelvic'&&a.pelvicIntent==='daily-relax').map(a=>a.pelvicSession)),[1,2,3,4,5,6,7,8]);
  const focalII=rows.flatMap(r=>r.list.filter(a=>a.kind==='desire'&&a.sourceDay===19).map(a=>({day:r.day,sourceDay:a.sourceDay})));
  assert.deepEqual(focalII,[{day:19,sourceDay:19}]);
  assert.equal(rows[0].list.some(a=>a.kind==='program-checkpoint'),false,'day 1 has no duplicate assessment card');
  assert.equal(rows[0].list.filter(a=>a.kind==='erection'&&a.id==='main').length,1,'day 1 keeps the approved initial assessment in Firmeza');
- for(const day of [14,28])assert.ok(rows[day-1].list.some(a=>a.kind==='program-checkpoint'),`checkpoint ${day}`);
+ for(const day of [7,14,21,28])assert.equal(rows[day-1].list.some(a=>a.kind==='confidence'||a.id==='de-confidence-'+day),false,`day ${day}: no separate weekly confidence evaluation`);
+ for(const day of [14,28])assert.equal(rows[day-1].list.filter(a=>a.kind==='program-checkpoint').length,1,`day ${day}: one integrated evaluation`);
+ assert.equal(rows[6].list.some(a=>a.kind==='program-checkpoint'),false,'day 7 does not gain a replacement evaluation');
+ const reminder=rows[20].list.filter(a=>a.kind==='program-checkpoint');
+ assert.ok(reminder.length<=1,'day 21 can only remind an outstanding intermediate evaluation');
+ for(const item of reminder)assert.equal(item.contentId,'checkpoint:14','day 21 does not introduce a third evaluation');
+});
+test('consolidating Vitality weekly evaluations preserves the central and Control agendas',()=>{
+ const adapted=route(),original=route({adaptVitality:false});
+ for(const product of [{productKey:'elite',primary:'erection',secondary:'desire',motives:['erection','desire','confidence']},{productKey:'control',primary:'ejaculation',secondary:null,motives:['ejaculation']}]){
+  for(const day of [1,7,14,21,28]){
+   const c={...adapted.c,...product,day},before=original.h.window.SPM_AGENDA.resolve(c),after=adapted.h.window.SPM_AGENDA.resolve(c);
+   assert.equal(before.ok,true,`${product.productKey} day ${day}: reference resolves`);
+   assert.equal(after.ok,true,`${product.productKey} day ${day}: adapted resolves`);
+   assert.deepEqual(JSON.parse(JSON.stringify(after.assignments)),JSON.parse(JSON.stringify(before.assignments)),`${product.productKey} day ${day}: approved assignments remain intact`);
+  }
+ }
 });
 test('unknown pelvic readiness does not become automatic eligibility in Vitality',()=>{
  const {h,c}=route();
