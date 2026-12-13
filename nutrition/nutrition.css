@@ -1,0 +1,29 @@
+*{box-sizing:border-box}
+:root{--ink:#092e32;--deep:#062529;--ivory:#fbf8ef;--gold:#e7c588;--muted:#c5dad5;--copper:#805a28}
+html{scroll-behavior:smooth}body{margin:0;background:var(--ivory);color:var(--ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.55}
+[hidden]{display:none!important}button,input{font:inherit}a{color:inherit;text-underline-offset:.28em}p,figure,h1,h2,h3{margin:0}h1,h2,h3,.brand,.price,figcaption{font-family:Georgia,"Times New Roman",serif;font-weight:400;line-height:1.08}
+.frame{width:min(1120px,90%);margin:auto}.bar{display:flex;align-items:center;justify-content:space-between;gap:1em;padding:20px 0;font-size:.9rem}
+header,footer,.story,#result{background:var(--deep);color:var(--ivory)}header .bar{border-bottom:1px solid #e7c58843}
+.brand{font-size:2rem;letter-spacing:.025em;text-decoration:none}.brand span{display:block;text-transform:uppercase;font:600 .54rem system-ui;letter-spacing:.19em;color:var(--gold)}.bar a:not(.brand){font-weight:500;color:var(--muted)}
+.hero{background:radial-gradient(ellipse at 76% 28%,#1a4b4a,var(--deep) 71%);color:var(--ivory)}
+.grid{display:grid;grid-template-columns:1.06fr 1fr;column-gap:6%;grid-template-rows:auto auto;padding:clamp(40px,6vw,84px) 0}
+.intro{align-self:end}.offer{align-self:start}.book{grid-area:1/2/3/3;align-self:center}
+img{width:100%;height:auto;display:block}.book img{border-radius:50% 50% 8px 8px;border:1px solid #e7c58873;box-shadow:0 22px 50px #00141566}
+.label{font-size:.77rem;color:var(--gold);font-weight:650;text-transform:uppercase;letter-spacing:.17em;margin-bottom:16px}
+h1{font-size:clamp(2.55rem,4.45vw,4.1rem);letter-spacing:-.036em;text-wrap:balance}em{color:var(--gold)}
+.lead,.story p:not(.price),#detail{font-size:clamp(1rem,1.44vw,1.16rem);color:var(--muted);margin-top:20px;max-width:55ch}
+.price{font-size:2.45rem;margin:24px 0 6px}.price small{font:600 .96rem system-ui;letter-spacing:.09em}.meta,.note,.notice{font-size:.9rem;color:var(--muted)}.note{margin-top:13px}.notice{color:var(--gold);max-width:46ch}
+button{margin-top:20px;border:0;padding:16px 34px;min-height:54px;background:var(--gold);color:var(--deep);font-weight:720;cursor:pointer;border-radius:7px;font-size:1.05rem;transition:background .18s}
+button:hover{background:#f3d79e}button:disabled{opacity:.65;cursor:wait}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #55bfc6;outline-offset:4px}
+.inside,.retrieve,.story,.receipt{padding-block:clamp(52px,6vw,84px)}
+.inside .label{color:var(--copper)}h2{font-size:clamp(2.1rem,3.6vw,3.15rem);letter-spacing:-.02em;text-wrap:balance}
+.columns,.plates{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin-top:38px}
+article{border-top:1px solid #bfa474;padding-top:24px}h3{font-size:1.9rem}article p,.retrieve p{color:#375654;margin-top:13px}
+.plates img{aspect-ratio:2/1;border-radius:8px;object-fit:cover}figcaption{font-size:1.21rem;margin-top:15px;line-height:1.35}
+.story,.receipt{text-align:center}.story p,#detail,.notice:not(.offer .notice){margin-inline:auto}.story .note{font-size:.9rem!important}
+.receipt{max-width:780px}#result:focus{outline:none}.under{display:block;margin-top:25px;font-size:.94rem;color:var(--muted)}
+.retrieve{max-width:730px}form{margin-top:25px}form div{display:flex;gap:10px}label{display:block;font-size:.93rem;font-weight:650;margin-bottom:7px}
+input{min-width:0;flex:1;padding:14px;border-radius:6px;border:1px solid #7d948e;background:white;color:var(--ink)}
+form button{margin:0;background:var(--ink);color:white}form button:hover{background:#184b4c}#feedback{font-weight:600}
+@media(max-width:760px){.grid{display:flex;flex-direction:column;text-align:center;padding:32px 0 40px}.intro,.offer{width:100%}.book{width:min(60%,270px);margin-top:22px}.book img{border-radius:9px}.lead{font-size:.965rem;margin:16px auto 0}.price{margin-top:18px;font-size:2.12rem}.bar{font-size:.81rem;padding:15px 0}.brand{font-size:1.7rem}.label{font-size:.69rem;margin-bottom:12px}h1{font-size:clamp(2.12rem,8vw,3.1rem)}.columns,.plates{grid-template-columns:1fr;gap:22px}article{padding-top:18px}article p{margin-top:8px}.notice{margin:auto}.buy{width:min(100%,340px);margin-top:14px}form div{flex-direction:column}footer .bar{flex-wrap:wrap}.note{font-size:.84rem}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button{transition:none}}
