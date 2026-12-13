@@ -92,13 +92,12 @@ async function runBrowserQa(){
   await pf.locator('[data-action="guide-toggle"]').click();
   assert.match(await pf.locator('[data-action="guide-toggle"]').innerText(),/Pausar/);
   await pf.locator('[data-action="guide-end"]').click();
-  await pf.locator('[data-action="choose:outcome:release"]').click();
+  await pf.locator('[data-action="choose:outcome:difficult"]').click();
   await pf.locator('[data-action="choose:voluntaryControl:unsure"]').click();
   await pf.locator('[data-action="save"]').click();
-  await pf.getByRole('heading',{name:'Práctica registrada'}).waitFor();
-  await pf.locator('[data-action="leave"]').click();await today(3);
+  await page.locator('.spm-pf-modal[open]').waitFor({state:'detached'});await today(3);
   const savedPF=await page.evaluate(async()=>{const c=SPM_RESOURCE_CONTEXT();return (await SPM_DAILY_RECORDS.read(c.userId+':'+c.planId,3))['pelvic-daily-lab'];});
-  assert.equal(savedPF?.completed,true,'PF final daily write');assert.equal(savedPF?.scheduledDay,3);assert.equal(savedPF?.scheduleVersion,'spm-20261203-v4');
+  assert.equal(savedPF?.completed,true,'PF final daily write');assert.equal(savedPF?.scheduledDay,3);assert.equal(savedPF?.scheduleVersion,'spm-20261203-v4');assert.equal(savedPF?.pelvicResult.fullRelease,false);assert.equal(savedPF?.pelvicResult.weekly.voluntaryControl,'unsure');assert.equal(await page.locator('[data-pelvic-confirm]').count(),0);
   await page.reload();await today(3);
   const persistedPF=await page.evaluate(async()=>{const c=SPM_RESOURCE_CONTEXT();return (await SPM_DAILY_RECORDS.read(c.userId+':'+c.planId,3))['pelvic-daily-lab'];});
   assert.deepEqual(persistedPF,savedPF);results.modules.push('pelvic-session1-pause-resume-save-reload');
@@ -184,6 +183,61 @@ async function runDomQa(){
  const click=(w,selector)=>{const el=w.document.querySelector(selector);assert.ok(el,'Missing '+selector);el.click();};
  const today=async(w,d)=>wait(()=>w.SPM_RESOURCE_CONTEXT?.()?.day===d&&w.document.querySelector('#spmDailySession [data-daily-open]'),'today '+d,w);
  try{
+  if(process.argv.includes('--pelvic')){
+   const openPf=async w=>{
+    click(w,'[data-daily-open="pelvic-daily-lab"]');
+    await wait(()=>w.document.querySelector('.spm-pf-modal iframe')?.contentDocument?.querySelector('[data-pf-session="1"]'),'original PF session1',w);
+    return w.document.querySelector('.spm-pf-modal iframe').contentWindow;
+   };
+   const completePf=async(w,pf,pause=false)=>{
+    for(let i=0;i<2;i++)click(pf,'[data-action="next"]');
+    click(pf,'[data-action="choose:awareness:unsure"]');click(pf,'[data-action="next"]');
+    if(pause){
+     click(pf,'[data-action="guide-toggle"]');await wait(()=>pf.document.querySelector('#clock')?.textContent!=='00:00','PF running timer',w);
+     click(pf,'[data-action="guide-toggle"]');assert.match(pf.document.querySelector('[data-action="guide-toggle"]').textContent,/Continuar/);
+     click(pf,'[data-action="guide-toggle"]');assert.match(pf.document.querySelector('[data-action="guide-toggle"]').textContent,/Pausar/);
+    }
+    click(pf,'[data-action="guide-end"]');click(pf,'[data-action="choose:outcome:difficult"]');click(pf,'[data-action="choose:voluntaryControl:unsure"]');
+   };
+   const w=await boot('review','?dia=3');await today(w,3);
+   await openPf(w);click(w,'[data-pf-close]');await wait(()=>!w.document.querySelector('.spm-pf-modal[open]'),'PF exit without completion',w);
+   assert.equal(w.SPM_VITALITY_REVIEW.snapshot().state.daily[3]?.['pelvic-daily-lab'],undefined);
+   await today(w,3);const pf=await openPf(w);await completePf(w,pf,true);
+   let releaseWrite,dailyStarted=false;const gate=new Promise(resolve=>{releaseWrite=resolve;});
+   const saveDaily=w.SPM_DAILY_RECORDS.save;
+   w.SPM_DAILY_RECORDS.save=async function(...args){
+    assert.equal(w.SPM_VITALITY_REVIEW.snapshot().state.modules.PELVIC['pf-results'].length,1,'module saved before daily write');dailyStarted=true;await gate;return saveDaily.apply(this,args);
+   };
+   click(pf,'[data-action="save"]');
+   await wait(()=>dailyStarted,'PF daily write starts',w);
+   assert.equal(w.document.querySelector('.spm-pf-modal').open,true,'modal stays open while saving');
+   click(w,'[data-pf-close]');await new Promise(resolve=>setTimeout(resolve,30));
+   assert.equal(w.document.querySelector('.spm-pf-modal').open,true,'close waits for final persistence');
+   assert.equal(w.SPM_VITALITY_REVIEW.snapshot().state.daily[3]?.['pelvic-daily-lab'],undefined);releaseWrite();
+   await wait(()=>w.SPM_VITALITY_REVIEW.snapshot().state.daily[3]?.['pelvic-daily-lab']?.completed===true,'PF final action saves daily record',w);
+   await wait(()=>!w.document.querySelector('.spm-pf-modal[open]'),'PF closes after successful persistence',w);
+   const snap=w.SPM_VITALITY_REVIEW.snapshot(),record=snap.state.daily[3]['pelvic-daily-lab'];
+   assert.equal(record.confirmed,true);assert.equal(record.pelvicResult.fullRelease,false);assert.equal(record.pelvicResult.weekly.voluntaryControl,'unsure');assert.equal(record.pelvicResult.weekly.recognition,'unsure');
+   assert.equal(snap.state.modules.PELVIC['pf-results'].length,1);assert.equal(snap.state.day,3);assert.equal(w.document.querySelector('[data-pelvic-confirm]'),null);
+   const restored=await boot('review','',w.__nativeStorage.getItem('spm_vitality_review_v1'));await today(restored,3);
+   assert.equal(JSON.stringify(restored.SPM_VITALITY_REVIEW.snapshot().state.daily[3]['pelvic-daily-lab']),JSON.stringify(record));
+   for(const name of ['SPM_PELVIC_RECORDS','SPM_DAILY_RECORDS']){
+    const retry=await boot('review','?dia=3');await today(retry,3);const frame=await openPf(retry);await completePf(retry,frame);
+    const save=retry[name].save;let attempts=0;
+    retry[name].save=async function(...args){attempts++;if(attempts===1)throw Error('QA: simulated write interruption');return save.apply(this,args);};
+    click(frame,'[data-action="save"]');
+    await wait(()=>retry.document.querySelector('[data-pf-status]')?.dataset.error==='true','PF retry after '+name+' interruption',retry);
+    assert.equal(retry.document.querySelector('.spm-pf-modal').open,true);
+    assert.equal(retry.SPM_VITALITY_REVIEW.snapshot().state.daily[3]?.['pelvic-daily-lab'],undefined,'failed write never completes today');
+    click(retry,'[data-pf-retry]');
+    await wait(()=>retry.SPM_VITALITY_REVIEW.snapshot().state.daily[3]?.['pelvic-daily-lab']?.completed===true,'PF retry reaches actual policy '+name,retry);
+    await wait(()=>!retry.document.querySelector('.spm-pf-modal[open]'),'PF closes after retry '+name,retry);
+    assert.equal(attempts,2);assert.equal(retry.SPM_VITALITY_REVIEW.snapshot().state.modules.PELVIC['pf-results'].length,1,'retry never duplicates PF result');
+    assert.equal(retry.SPM_RESOURCE_CONTEXT().day,3);assert.equal(retry.document.querySelector('[data-pelvic-confirm]'),null);
+   }
+   assert.deepEqual(logs,[],'DOM script errors');
+   console.log('PASS (DOM integration): original PF session1 iframe, exit without completion, unsure recognition, timer pause/resume, difficult release, unsure control, final save through actual Vitality module and daily policy, delayed-write close guard, automatic return, snapshot reload, module/daily failure and retry without duplicate results.');return;
+  }
   let w=await boot();assert.equal(w.document.body.dataset.vitalityPhase,'welcome');click(w,'[data-vitality-welcome-start]');await today(w,1);
   for(const d of [1,14,28]){
    if(d!==1){await w.SPM_VITALITY_REVIEW.setDay(d);await today(w,d);}
