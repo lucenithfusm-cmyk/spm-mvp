@@ -101,7 +101,7 @@ function showLab(){
   getContext:()=>({day:openDay,sourceDay,pelvicSession,origin,intent,activityId,restriction:token===generation&&sameContext()?effectiveRestriction():'review'}),
   onResult:r=>token===generation&&receiveResult(r),
  };
- const frame=document.createElement('iframe');frame.title='Pelvic Floor Lab · Conciencia y relajación';frame.allow='autoplay';frame.src=pelvicSession?'pelvic-floor-lab/session-v3.html?v=20261201-pelvic-review3':'pelvic-floor-lab/index.html?v=20261120-audio-fullscreen1';
+ const frame=document.createElement('iframe');frame.title='Pelvic Floor Lab · Conciencia y relajación';frame.allow='autoplay';frame.src=pelvicSession?'pelvic-floor-lab/session-v3.html?v=20261203-pelvic-training4':'pelvic-floor-lab/index.html?v=20261120-audio-fullscreen1';
  modal.querySelector('[data-pf-body]').replaceChildren(frame);
 }
 async function open(opts={}){if(await load({...opts,intent:opts.origin==='dailyPlan'?'daily-relax':'library'}))showLab();}

@@ -24,3 +24,63 @@
 .breath-visual img{display:block;margin:0 auto 10px;max-height:48dvh}
 
 .practice-cue{margin-top:12px;padding:14px;border:1px solid #32575a;border-radius:14px}.practice-cue button{margin-top:8px}
+
+/* Unified premium experience for the eight encounters; all controls remain in document flow. */
+:root{background:#091f28;color:#f4f2e9;color-scheme:dark}
+body{background:radial-gradient(ellipse at 50% -20%,#23454b 0%,#102e37 36%,#091f28 78%);min-height:100dvh}
+main{max-width:660px;gap:12px;padding:max(18px,env(safe-area-inset-top)) clamp(18px,5vw,36px) max(28px,env(safe-area-inset-bottom))}
+.session-header{padding:4px 0 12px;border-bottom:1px solid #35515a}
+.session-brand>span{border-radius:12px;width:42px;height:42px;background:#152f38;color:#d9bb82;letter-spacing:.04em;font-size:.85rem}
+.session-brand small{color:#a8c3be;letter-spacing:.02em}
+h1{font-size:clamp(1.55rem,5.5vw,2.3rem);font-weight:700;letter-spacing:-.035em;line-height:1.13;margin:.25em 0}
+h2{font-size:1.08rem;font-weight:650;line-height:1.35;margin:14px 0 8px}
+p{color:#dce8e3;line-height:1.6}
+.session-goal{border:1px solid #3c565c;border-radius:16px;padding:12px 15px;background:#132e38}
+.session-goal .intro-kicker{margin:0 0 4px;font-size:.69rem;letter-spacing:.09em}
+.session-goal p:last-child{color:#e9e6d8;font-size:.97rem;margin:0}
+.activity-lead{color:#dce8e3;font-size:1rem;margin:0 0 3px}
+.visual,.visual[data-approved-visual]{width:100%;max-height:38dvh;object-fit:contain;border-radius:18px;border:1px solid #38545a;background:#102b33;margin:0 auto}
+button{border-radius:12px;border:1px solid #47656a;background:#183741;padding:12px 15px;line-height:1.35;font-weight:550;text-align:center;min-height:48px}
+button[aria-pressed=true]{border-color:#d8b77f;background:#31534f;color:#fffdf4;box-shadow:none}
+.gold{background:#c5a46c;border:1px solid #e1c68e;color:#10252b;font-weight:720}
+.listen{box-shadow:none}
+.listen:before{content:"";display:inline-block;width:13px;height:13px;margin-right:10px;background:currentColor;clip-path:polygon(0 31%,30% 31%,70% 0,70% 100%,30% 69%,0 69%);vertical-align:-1px}
+.status:empty{display:none}
+.note{font-size:.78rem;color:#b7cfc9;line-height:1.45}
+details{border-bottom:1px solid #35515a;padding:0 0 6px}
+details summary{font-size:.9rem;font-weight:600;color:#d7bc8c}
+.practice-panel:empty{display:none}
+.practice-panel{display:grid;gap:10px}
+.practice-panel>.note{margin:0}
+.practice-panel .choices{gap:9px}
+.choices button{text-align:left}
+.practice-cue{background:#102d36;border-color:#42635f;padding:14px;border-radius:14px}
+.nav{position:static;margin-top:auto;padding-top:14px;border-top:1px solid #35515a;gap:10px}
+.posture img{height:clamp(100px,25vw,170px);border-radius:10px}
+.breath-visual img{max-height:38dvh}
+.guide-clock strong{color:#e2c388}
+@media(max-width:360px){main{padding-inline:14px}.session-header{gap:8px}.session-brand{gap:7px}.session-brand>span{width:34px;height:34px}.session-week{font-size:.7rem}}
+
+/* Training first: differentiated exercise stage, not a series of questionnaires. */
+.active-practice{display:grid;gap:14px;margin:8px 0;padding:18px 15px;border:1px solid #59716b;border-radius:20px;background:linear-gradient(155deg,#173a42,#0c2630);box-shadow:0 12px 30px #06182055}
+.practice-kicker{font-size:.7rem;font-weight:750;letter-spacing:.08em;color:#dcc18e;text-transform:uppercase;margin:0}
+.active-practice>h2{font-size:1.32rem;line-height:1.2;margin:0;color:#f4f2e9}
+.practice-track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.practice-track button{padding:8px 4px;font-size:clamp(.69rem,2.8vw,.87rem);line-height:1.25;min-width:0;overflow-wrap:anywhere;background:#102d37;border-color:#46616a}
+.practice-track button[aria-pressed=true]{border-color:#d5b67c;color:#f7e9c5;background:#304b4a}
+.practice-focus{display:grid;grid-template-columns:auto 1fr;align-items:start;gap:12px;padding:16px 12px;border-radius:14px;background:#102b35;border:1px solid #43646a}
+.focus-number{font-size:2.25rem;line-height:1;font-weight:650;font-variant-numeric:tabular-nums;color:#c5a46c;padding:4px 0}
+.practice-focus h2{margin:6px 0;font-size:1.2rem}
+.practice-focus p:last-child{line-height:1.55;font-size:1rem}
+.active-practice[data-session="2"] .practice-focus,.active-practice[data-session="4"] .practice-focus{background:#14373d;border-color:#60877f}
+.active-practice[data-session="3"] .practice-focus{border-left:4px solid #80a49c}
+.active-practice[data-session="5"] .practice-focus,.active-practice[data-session="7"] .practice-focus{border-left:4px solid #c5a46c}
+.active-practice[data-session="6"] .practice-focus{background:#223d40;border-color:#8da99e}
+.active-practice[data-session="8"] .practice-focus{background:#293b3b;border-color:#c5a46c}
+.active-practice .guide-clock{margin:0;gap:8px}
+.active-practice .guide-clock span{font-size:.73rem}
+.active-practice .guide-clock strong{font-size:1.5rem}
+.start-practice{width:100%;font-size:1.05rem;min-height:54px}
+.stop-practice{background:transparent;border-color:#6d8a87;font-size:.84rem;color:#e3e9e6;min-height:44px}
+.active-practice .pair>button{min-width:0;flex:1}
+@media(max-width:360px){.active-practice{padding:12px 9px}.practice-focus{gap:8px;padding:12px 8px}.focus-number{font-size:1.85rem}}
