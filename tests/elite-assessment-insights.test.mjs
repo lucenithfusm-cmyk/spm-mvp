@@ -19,11 +19,34 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
 const copy = value => JSON.parse(JSON.stringify(value));
 
 function installInsights(w, currentScript = '/premium-v2/evaluation-refresh-v1.js?v=20261214') {
-  const script = currentScript ? w.document.createElement('script') : null;
-  if (script) script.src = currentScript;
+  const manifest = [...w.document.scripts].find(script => /\/spm-insight-audio-v1\.js(?:\?|$)/.test(script.src));
+  if (manifest) w.eval(read('premium-v2/assets/spm-insight-audio-v1.js'));
+  const entryScript = [...w.document.scripts].find(script => /\/evaluation-refresh-v1\.js(?:\?|$)/.test(script.src));
+  const script = currentScript ? entryScript || w.document.createElement('script') : null;
+  if (script && !entryScript) script.src = currentScript;
   Object.defineProperty(w.document, 'currentScript', { configurable: true, value: script });
   w.eval(source);
   delete w.document.currentScript;
+}
+
+function installMedia(w) {
+  const states = new WeakMap(), plays = [], pauses = [];
+  let inSubmit = false;
+  const state = media => {
+    if (!states.has(media)) states.set(media, { paused: true });
+    return states.get(media);
+  };
+  Object.defineProperty(w.HTMLMediaElement.prototype, 'paused', { configurable: true, get() { return state(this).paused; } });
+  w.HTMLMediaElement.prototype.load = function () { state(this).paused = true; };
+  w.HTMLMediaElement.prototype.pause = function () { state(this).paused = true; pauses.push(this); this.dispatchEvent(new w.Event('pause')); };
+  w.HTMLMediaElement.prototype.play = function () {
+    state(this).paused = false;
+    plays.push({ media: this, src: this.src, inSubmit });
+    this.dispatchEvent(new w.Event('play'));
+    this.dispatchEvent(new w.Event('playing'));
+    return Promise.resolve();
+  };
+  return { plays, pauses, submit(fn) { inSubmit = true; try { return fn(); } finally { inSubmit = false; } } };
 }
 
 function harness({ draft = null, oldLanguage = 'en' } = {}) {
@@ -32,6 +55,8 @@ function harness({ draft = null, oldLanguage = 'en' } = {}) {
   });
   const w = dom.window, $ = selector => w.document.querySelector(selector);
   const calls = [], destinations = [], scrolls = [], voices = [];
+  assert.equal($('script[data-spm-insight-audio]')?.dataset.spmInsightAudio, 'recorded-autoplay', 'The real Elite entry must enable its recorded audio mode');
+  const media = installMedia(w);
   let canceled = 0;
   w.scrollTo = options => scrolls.push(options);
   w.localStorage.setItem('spm_lang', oldLanguage);
@@ -50,7 +75,7 @@ function harness({ draft = null, oldLanguage = 'en' } = {}) {
   });
   const submit = () => {
     const form = $('form'); assert.ok(form);
-    form.dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
+    media.submit(() => form.dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })));
   };
   function start(motives = ['erection', 'ejaculation']) {
     submit(); assert.equal(controller.getState().stage, 'age');
@@ -79,7 +104,7 @@ function harness({ draft = null, oldLanguage = 'en' } = {}) {
       assert.ok(++guard < 60); answer(); submit(); if ($('.spmRefresh')) closeInsight();
     }
   };
-  return { w, $, controller, calls, destinations, scrolls, voices, canceled: () => canceled,
+  return { w, $, controller, calls, destinations, scrolls, voices, media, canceled: () => canceled,
     submit, start, answer, closeInsight, snapshot, draftNow, complete,
     close() { controller.destroy(); dom.window.close(); } };
 }
@@ -111,10 +136,19 @@ test('approved four insights interrupt exactly four valid unique advances, then 
         const before = h.controller.getState();
         h.submit(); h.$('[data-action="back"]').click();
         assert.deepEqual(h.controller.getState(), before, 'Double submit and a background back action must not move the pending question');
+        assert.match(h.media.plays.at(-1).src, new RegExp(`/premium-v2/assets/audio/insight-${n}-es\\.mp3(?:\\?|$)`));
+        assert.equal(h.media.plays.at(-1).inSubmit, true, 'Playback is requested before the actual assessment submit handler returns');
+        assert.equal(h.voices.length, 0, 'Elite uses the approved recording, never the device voice');
         if (n === 1) {
-          assert.equal(h.voices.length, 0, 'No automatic audio');
+          assert.equal(h.media.plays.length, 1, 'The first recording starts automatically when its insight opens');
+          await settle();
+          h.$('.spmPoster').click();
+          assert.equal(h.controller.getState().questionId, q.id, 'Tapping the poster cannot dismiss the insight');
+          assert.equal(h.controller.getState().insightPending, true);
           h.$('.spmInsightListen').click();
-          assert.equal(h.voices.length, 1); assert.equal(h.voices[0].lang, 'es-CO');
+          assert.equal(h.media.plays[0].media.paused, true);
+          h.$('.spmInsightListen').click();
+          assert.equal(h.media.plays.length, 2, 'The audio button restarts the same recording after stopping it');
           assert.equal(h.controller.getState().questionId, q.id, 'Audio never advances');
         }
         h.closeInsight();
@@ -125,6 +159,7 @@ test('approved four insights interrupt exactly four valid unique advances, then 
       assert.equal(h.scrolls.at(-1).top, 0, 'The next question returns to the visible start of the page');
     }
     assert.deepEqual(moments, [{ n: 1, at: 4 }, { n: 2, at: 8 }, { n: 3, at: 12 }, { n: 4, at: 16 }]);
+    assert.equal(new Set(h.media.plays.map(play => play.media)).size, 1, 'The four insights reuse one audio element');
     assert.ok(advances > 29, 'The real conditional health branch was included');
     assert.equal(h.controller.getState().stage, 'review');
     assert.equal(h.calls.length, 0);
@@ -159,6 +194,8 @@ test('reloading an open insight restores that exact overlay, and back does not c
   const resumed = harness({ draft: saved });
   try {
     assert.equal(resumed.$('.spmPosterWrap').dataset.insight, '1');
+    assert.equal(resumed.media.plays.length, 1, 'Restoring an open insight attempts its own recording');
+    assert.match(resumed.media.plays[0].src, /insight-1-es\.mp3/);
     assert.equal(resumed.controller.getState().questionId, pendingId);
     assert.deepEqual(resumed.controller.getState().answers, saved.answers);
     resumed.closeInsight();
@@ -202,13 +239,14 @@ test('clear cancels an open overlay and audio, resets cadence, and invalidates i
   try {
     h.start(['desire']);
     for (let n = 1; n <= 4; n++) { h.answer(); h.submit(); }
-    h.$('.spmInsightListen').click();
+    const audio = h.media.plays.at(-1).media;
     const oldContinue = h.$('.spmPosterContinue');
     h.$('[data-action="clear"]').click();
     assert.equal(h.controller.getState().stage, 'intro');
     assert.equal(h.$('.spmRefresh'), null);
     assert.equal(h.$('[data-elite-assessment]').inert, false);
-    assert.ok(h.canceled() > 0);
+    assert.ok(h.media.pauses.includes(audio));
+    assert.equal(audio.paused, true);
     assert.deepEqual(h.controller.getState().answers, {});
     assert.deepEqual(h.draftNow().insights, { version: 1, answered: [], seen: [] });
     oldContinue.click();
