@@ -22,7 +22,11 @@ const assessment = JSON.parse(JSON.stringify(engineContext.window.ENGINE.assessm
 const base = 'https://spm.example/premium-v2/elite/';
 const settle = () => new Promise(resolve => setImmediate(resolve));
 const response = (data, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => data });
-const page = name => new JSDOM(fs.readFileSync(new URL(`../premium-v2/elite/${name}`, import.meta.url), 'utf8'), { url: base + name });
+const page = name => {
+  const dom = new JSDOM(fs.readFileSync(new URL(`../premium-v2/elite/${name}`, import.meta.url), 'utf8'), { url: base + name });
+  dom.window.scrollTo = () => {};
+  return dom;
+};
 function answersFor(motives, overrides = {}) {
   const answers = {};
   for (const question of policy.queue(assessment.questions, motives)) {
@@ -65,10 +69,14 @@ test('uses every approved prompt, option and response scale without local scorin
 test('entry requires adulthood and permits multiple motives before one-question steps', () => {
   const { window } = page('evaluacion.html');
   const controller = mountAssessment(window.document.querySelector('[data-elite-assessment]'), { assessment, policy });
+  assert.equal(window.document.querySelector('h1').textContent, 'Conócete. Entrena. Avanza a tu ritmo.');
+  assert.ok(window.document.querySelector('.spmGuestEntryPhoto img').src.endsWith('/premium-v2/assets/commercial-cinema/spm-new-beginning-v1.webp'));
   submit(window);
-  assert.equal(controller.getState().stage, 'intro');
+  assert.equal(controller.getState().stage, 'age');
+  window.document.querySelector('[data-age="0"]').click();
   assert.match(window.document.querySelector('[role="alert"]').textContent, /18 años/);
-  change(window, '[name="adult"]'); submit(window);
+  window.document.querySelector('[data-age="1"]').click();
+  assert.deepEqual([...window.document.querySelectorAll('.motiveGrid label b')].map(element => element.textContent), MOTIVE_DEFINITIONS.map(([, text]) => text));
   change(window, '[name="motive"][value="erection"]');
   change(window, '[name="motive"][value="ejaculation"]');
   change(window, '[name="motive"][value="confidence"]'); submit(window);
@@ -127,7 +135,7 @@ test('full public path transmits only after consent, uses server result and navi
     fetch: async (url, init) => { calls.push({ url, init }); return response({ assessmentId: 'server-assessment', expiresAt: '2030-01-01T00:00:00Z', report: reportFor(['confidence']) }); },
     navigate: url => destinations.push(url)
   });
-  change(window, '[name="adult"]'); submit(window);
+  submit(window); window.document.querySelector('[data-age="1"]').click();
   change(window, '[name="motive"][value="confidence"]'); submit(window);
   while (controller.getState().stage === 'question') {
     const question = assessment.questions.find(item => item.id === controller.getState().questionId);
@@ -313,7 +321,7 @@ test('review examples create all five valid local scenarios with visible fiction
       fetch: (...args) => { requests.push(args); throw new Error('Examples must remain local'); },
       navigate: url => destinations.push(url)
     });
-    assert.ok(window.document.querySelector('[name="adult"]'), 'manual questionnaire remains available');
+    assert.ok(window.document.querySelector('[data-form="intro"]'), 'manual questionnaire remains available');
     assert.equal(window.document.querySelectorAll('[data-elite-example]').length, 5);
     assert.match(window.document.querySelector('[data-elite-review-examples]').textContent, /casos son ficticios/);
     window.document.querySelector(`[data-elite-example="${key}"]`).click(); await settle();
