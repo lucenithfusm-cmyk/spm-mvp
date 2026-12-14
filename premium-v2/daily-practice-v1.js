@@ -3,7 +3,7 @@
 // Today owns the daily entry; the original calendars and full resources remain in Library.
 const $=s=>document?.querySelector(s),ctx=()=>window.SPM_RESOURCE_CONTEXT?.();
 const scopeOf=c=>c?`${c.userId}:${c.planId}`:'';
-const calendarProduct=c=>['control','vitality'].includes(c?.productKey);
+const calendarProduct=c=>['control','vitality','elite'].includes(c?.productKey);
 const directErection=(c,a)=>window.SPM_ERECTION_PRACTICE?.supports(c,a)===true;
 const pelvicIntent=a=>a?.pelvicIntent||(a?.pelvicPreference==='lab'?'daily-relax':'scheduled');
 const recordedGuide=a=>a?.guide||(a?.kind==='pelvic'&&pelvicIntent(a)==='scheduled'?window.SPM_PELVIC_GUIDANCE?.definition('scheduled'):null);
@@ -678,7 +678,7 @@ function showClosingAdvice(c,day){
  const nextInfo=waiting?'<section class="spm-daily-work" data-control-next-day><h3>¡Día '+day+' completado!</h3><p>Tu siguiente jornada, el día '+(day+1)+', estará disponible desde las 00:00'+(dateLabel?' del '+esc(dateLabel):' del día siguiente')+'. Pon en práctica lo que aprendiste hoy. Puedes seguir explorando tu biblioteca.</p></section>':'';
  card.id='spmDailyClosing';card.className='spm-daily-work';card.innerHTML=`<span class="stepBadge">${day===28?'RECORRIDO DE 28 JORNADAS · CERRADO':`DÍA ${day} · CERRADO`}</span>${final?window.SPM_PROGRAM_CHECKPOINT.closingMarkup():''}<h3>${esc(advice.title)}</h3>${window.SPM_PRACTICE_AUDIO?.button(advice.text+' '+advice.individual,'Escuchar consejo')||''}<p>${esc(advice.text)}</p><p>${esc(advice.individual)}</p>${nextInfo}<div class="spm-daily-actions">${final?'<button type="button" class="btn pri" data-closing-report>Ver mi informe final →</button>':''}<button type="button" class="btn ${final?'sec':'pri'}" data-closing-next>${day===28?'Volver a mi programa':waiting?'Consultar mi próxima jornada':'Volver a mi ruta'} →</button>${waiting?'<button type="button" class="btn sec" data-closing-library>Explorar biblioteca</button>':''}</div>`;
  host.appendChild(card);host.dataset.continuation='true';$('#spmDailyWorkspace')?.replaceChildren();window.SPM_CHECKPOINT_AUDIO?.bind(card);
- card.querySelector('[data-closing-next]').onclick=async e=>{if(!waiting){open();return;}const b=e.currentTarget;b.disabled=true;try{await (ctx()?.productKey==='vitality'?window.SPM_VITALITY_CALENDAR:window.SPM_CONTROL_CALENDAR)?.refresh();open();}catch{status('No pudimos actualizar la jornada. Reintenta cuando tengas conexión.',true);}finally{b.disabled=false;}};
+ card.querySelector('[data-closing-next]').onclick=async e=>{if(!waiting){open();return;}const b=e.currentTarget;b.disabled=true;try{await (ctx()?.productKey==='elite'?window.SPM_ELITE_CALENDAR:ctx()?.productKey==='vitality'?window.SPM_VITALITY_CALENDAR:window.SPM_CONTROL_CALENDAR)?.refresh();open();}catch{status('No pudimos actualizar la jornada. Reintenta cuando tengas conexión.',true);}finally{b.disabled=false;}};
  card.querySelector('[data-closing-library]')?.addEventListener('click',()=>library());
  card.querySelector('[data-closing-report]')?.addEventListener('click',()=>{open({focus:false});launch('program-checkpoint');});focus(card);
 }

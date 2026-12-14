@@ -1,5 +1,21 @@
 (()=>{
 'use strict';
+
+// Elite can assign this approved technique alongside another primary area.
+// Its route slot is authoritative; other products retain the original main slot.
+function eliteSlot(c,d=Number(c?.day)){
+ if(c?.productKey!=='elite')return null;
+ const a=window.SPM_ELITE_AGENDA?.assignment?.(d,'ep-main');
+ return a?.kind==='ejaculation'&&a.id==='ep-main'&&a.sourceDay===d&&a.scheduledDay===d&&a.scheduleVersion==='spm-20261203-v4'&&a.routeVersion==='spm-elite-20261214-v1'?a:null;
+}
+function dailyProfile(c){return c?.productKey==='elite'?!!eliteSlot(c):c?.primary==='ejaculation';}
+function dailyKey(c,d=Number(c?.day)){return c?.productKey==='elite'?eliteSlot(c,d)?.id:'main';}
+function assignedFor(c){
+ const a=window.SPM_DAILY_PRACTICE?.assignments?.(c)?.find(a=>a.id===dailyKey(c)&&a.kind==='ejaculation');
+ return c?.productKey==='elite'&&a?.assignmentId!==eliteSlot(c)?.assignmentId?null:a;
+}
+function recordFor(rows,d){return rows?.[dailyKey(window.SPM_RESOURCE_CONTEXT?.(),d)];}
+
 if(window.SPM_COMBINED_V1)return;
 const host=document.createElement('div');host.id='spmCombinedV1';host.hidden=true;
 const shadow=host.attachShadow({mode:'open'});
@@ -148,21 +164,21 @@ async function saveRecord(){
  if(!sessionStarted){status.textContent='Confirma que realizaste la práctica desde la pantalla guiada. Puedes registrar tu experiencia aunque no hayas completado ningún ciclo.';return;}
  if(!historyReady){status.textContent='No pudimos comprobar tus registros. Regresa a Hoy y vuelve a entrar para reintentar.';return;}
  const c=window.SPM_RESOURCE_CONTEXT?.(),captured=c?.userId+':'+c?.planId;
- if(!c||captured!==scope||Number(c.day)!==day||c.primary!=='ejaculation'||c.safety!=='none'||c.flags?.length||c.checkins?.some(x=>x.new_safety_flag===true)||window.SPM_DAILY_PRACTICE?.restricted?.(c,'main')){
+ if(!c||captured!==scope||Number(c.day)!==day||!dailyProfile(c)||c.safety!=='none'||c.flags?.length||c.checkins?.some(x=>x.new_safety_flag===true)||window.SPM_DAILY_PRACTICE?.restricted?.(c,dailyKey(c))){
   status.textContent='La sesión o la indicación de seguridad cambió. Regresa a Hoy.';return;
  }
- const assigned=window.SPM_DAILY_PRACTICE?.assignments?.(c)?.find(a=>a.id==='main'&&a.kind==='ejaculation');
+ const assigned=assignedFor(c);
  if(!assigned||!window.SPM_DAILY_PRACTICE?.saveActivity){status.textContent='La práctica no está asignada o no puede guardarse.';return;}
  const record={day,week:meta.week,session:meta.session,tech:'combined',stops,seconds:Math.floor(elapsed),arousal,feeling:values.feeling,difficulty:values.difficulty,discomfort:values.discomfort,progressPerceived:values.progress,notes:$('#notes').value.trim(),date:new Date().toISOString()};
  busy=true;button.disabled=true;status.textContent='Guardando tu experiencia…';
  try{
-  const remote=await window.SPM_DAILY_RECORDS.read(scope,day);
+  const remote=await window.SPM_DAILY_RECORDS.read(scope,day),savedRecord=recordFor(remote,day);
   if(host.hidden||scope!==captured||Number(window.SPM_RESOURCE_CONTEXT?.()?.day)!==day)throw Error('La sesión cambió');
-  if(remote?.main?.completed===true){
-   priorRecord=remote.main;button.disabled=true;button.textContent='Registro previo conservado';
+  if(savedRecord?.completed===true){
+   priorRecord=savedRecord;button.disabled=true;button.textContent='Registro previo conservado';
    status.textContent='Ya había una práctica guardada este día; se conserva sin sobreescribirla.';return;
   }
-  await window.SPM_DAILY_PRACTICE.saveActivity('main',record,scope,day);
+  await window.SPM_DAILY_PRACTICE.saveActivity(assigned.id,record,scope,day);
   if(host.hidden||scope!==captured)return;
   sessionSaved=true;recordFeeling=record.feeling;recordDifficulty=record.difficulty;recordDiscomfort=record.discomfort;recordProgress=record.progressPerceived;recordNotes=record.notes;
   stored=stored.filter(r=>r.day!==day);stored.push({...record,completed:true});
@@ -184,8 +200,8 @@ async function loadHistory(token){
   const previous=await Promise.allSettled(dates.filter(d=>d!==day).map(async d=>({day:d,result:await window.SPM_DAILY_RECORDS.read(captured,d)})));
   const entries=[{day,result:today},...previous.filter(r=>r.status==='fulfilled').map(r=>r.value)];
   if(token!==epoch||host.hidden||captured!==scope)return;
-  stored=entries.map(x=>({day:x.day,...x.result?.main})).filter(r=>r.completed===true&&['startstop','squeeze','combined'].includes(r.tech));
-  const current=entries.find(x=>x.day===day)?.result?.main;
+  stored=entries.map(x=>({day:x.day,...recordFor(x.result,x.day)})).filter(r=>r.completed===true&&['startstop','squeeze','combined'].includes(r.tech));
+  const current=recordFor(entries.find(x=>x.day===day)?.result,day);
   priorRecord=current?.completed===true&&current.tech!=='combined'?current:null;
   const mine=current?.completed===true&&current.tech==='combined'?current:null;
   if(mine&&!sessionStarted){
@@ -201,10 +217,10 @@ async function loadHistory(token){
 function open(targetDay=15,opts={}){
  const d=Number(targetDay);if(!SCHEDULE[d])return false;
  const c=window.SPM_RESOURCE_CONTEXT?.();
- const wantsDaily=opts.origin==='dailyPlan'||opts.origin!=='library'&&c?.primary==='ejaculation'&&Number(c.day)===d;
+ const wantsDaily=opts.origin==='dailyPlan'||opts.origin!=='library'&&dailyProfile(c)&&Number(c.day)===d;
  if(wantsDaily){
-  if(!c||Number(c.day)!==d||c.primary!=='ejaculation'||c.safety!=='none'||c.flags?.length||c.checkins?.some(x=>x.new_safety_flag===true)||window.SPM_DAILY_PRACTICE?.restricted?.(c,'main'))return false;
-  const assigned=window.SPM_DAILY_PRACTICE?.assignments?.(c)?.find(a=>a.id==='main'&&a.kind==='ejaculation');if(!assigned)return false;
+  if(!c||Number(c.day)!==d||!dailyProfile(c)||c.safety!=='none'||c.flags?.length||c.checkins?.some(x=>x.new_safety_flag===true)||window.SPM_DAILY_PRACTICE?.restricted?.(c,dailyKey(c)))return false;
+  const assigned=assignedFor(c);if(!assigned)return false;
  }
  if(!host.hidden)close(false);
  step=0;arousal=5;running=false;elapsed=0;startedAt=startMark=0;stops=0;sessionSaved=false;voiceActive=false;sessionStarted=false;recordFeeling='';recordDifficulty='';recordDiscomfort='';recordProgress='';recordNotes='';busy=false;priorRecord=null;clearCue();
@@ -219,7 +235,7 @@ function close(returnToDay=true){
  return true;
 }
 window.addEventListener('spm:session-change',()=>{if(!host.hidden)close(false)});
-window.addEventListener('spm:resourcecontext',()=>{if(host.hidden||origin!=='dailyPlan')return;const c=window.SPM_RESOURCE_CONTEXT?.();if(!c||scope!==c.userId+':'+c.planId||Number(c.day)!==day||c.primary!=='ejaculation')close(false)});
+window.addEventListener('spm:resourcecontext',()=>{if(host.hidden||origin!=='dailyPlan')return;const c=window.SPM_RESOURCE_CONTEXT?.();if(!c||scope!==c.userId+':'+c.planId||Number(c.day)!==day||!dailyProfile(c))close(false)});
 window.SPM_COMBINED_V1={open,close,scheduledDays:[15,17,19,26]};
 
 })();
