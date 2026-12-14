@@ -140,43 +140,55 @@ export function mountAssessment(container, options = {}) {
   const state = {
     adult: saved?.adult === true, motives,
     answers: relevantAnswers(assessment.questions, motives, saved?.answers, policy),
-    stage: saved?.adult === true && ['motives', 'question', 'review'].includes(saved?.stage) ? saved.stage : 'intro',
+    stage: saved?.stage === 'age' ? 'age' : saved?.adult === true && ['motives', 'question', 'review'].includes(saved?.stage) ? saved.stage : 'intro',
     questionId: typeof saved?.questionId === 'string' ? saved.questionId : null,
-    editing: false, consent: false, submitting: false, error: '', destroyed: false
+    editing: saved?.stage === 'question' && saved?.editing === true, consent: false, submitting: false, error: '', destroyed: false,
+    insightPending: false, insightQuestionId: null
   };
+  const insightFlow = options.insights ?? window.SPM_INSIGHT_FLOW;
+  const insights = ['advance', 'snapshot', 'restore', 'reset'].every(key => typeof insightFlow?.[key] === 'function') ? insightFlow : null;
+  const previousLanguage = window.SPM_LANG, hadLanguage = Object.hasOwn(window, 'SPM_LANG');
+  const assessmentLanguage = document.documentElement.lang || 'es';
+  if (insights) window.SPM_LANG = assessmentLanguage;
 
   const visibleQuestions = () => policy.queue(assessment.questions, state.motives).filter(question => policy.visible(question, state.answers));
   const missing = () => policy.missing(assessment.questions, state.motives, state.answers);
-  const save = () => writeJSON(storage, draftKey, { version: 1, adult: state.adult, motives: state.motives, answers: state.answers, stage: state.stage, questionId: state.questionId });
+  const save = () => writeJSON(storage, draftKey, { version: 1, adult: state.adult, motives: state.motives, answers: state.answers, stage: state.stage, questionId: state.questionId, editing: state.editing,
+    ...(insights ? { insights: insights.snapshot(), insightQuestionId: state.insightQuestionId } : {}) });
   const currentQuestion = () => visibleQuestions().find(question => question.id === state.questionId) ?? visibleQuestions()[0];
   const errorMarkup = () => `<p class="funnel-notice funnel-notice--error" id="assessment-error" role="alert"${state.error ? '' : ' hidden'}>${escape(state.error)}</p>`;
-  const secondaryButton = (action, label) => `<button class="funnel-button funnel-button--secondary" type="button" data-action="${action}">${label}</button>`;
+  const secondaryButton = (action, label) => `<button class="funnel-button funnel-button--secondary btn sec" type="button" data-action="${action}">${label}</button>`;
   const clearButton = () => '<button class="funnel-text-button" type="button" data-action="clear">Borrar mis respuestas</button>';
 
   function introMarkup() {
-    return `<section class="funnel-card funnel-intro" aria-labelledby="assessment-title">
-      <p class="funnel-eyebrow">EVALUACIÓN GRATUITA · SPM ELITE</p>
-      <h1 id="assessment-title" tabindex="-1">Empecemos por conocerte.</h1>
-      <p class="funnel-lead">Cuéntanos qué deseas mejorar. Tus respuestas nos ayudarán a identificar tus prioridades de entrenamiento y las áreas que pueden apoyarlas.</p>
-      <ul class="funnel-benefits"><li>Puedes elegir varias áreas de interés.</li><li>Responde a tu ritmo, sin crear una cuenta.</li><li>Al finalizar encontrarás tu informe inicial en la página de SPM Elite.</li></ul>
-      <form data-form="intro" novalidate>
-        <label class="funnel-check"><input type="checkbox" name="adult"${state.adult ? ' checked' : ''}> <span>Tengo 18 años o más.</span></label>
-        ${errorMarkup()}
-        <button class="funnel-button funnel-button--primary" type="submit">Comenzar mi evaluación gratuita</button>
-      </form>
-      <p class="funnel-small">Tu avance se conserva durante esta sesión del navegador. Puedes borrarlo con «Borrar mis respuestas».</p>
-      ${clearButton()}
+    return `<section class="spmGuestLanding spmGuestLandingFocused" aria-labelledby="assessment-title">
+      <div class="spmGuestIntro"><h1 id="assessment-title" tabindex="-1">Conócete. Entrena. Avanza a tu ritmo.</h1>
+        <p class="spmGuestLead">Responde unas preguntas y descubre por dónde empezar tu bienestar sexual.</p>
+        <form data-form="intro" novalidate>${errorMarkup()}<button class="spmGuestButton funnel-button funnel-button--primary" type="submit">EMPEZAR MI EVALUACIÓN GRATUITA</button></form>
+        <div class="spmGuestFacts"><span>Gratis</span><span>Sin registro</span><span>En pocos minutos</span></div>
+        <p class="spmGuestPrivacyStatement"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>Tu evaluación es privada.</p>
+      </div><figure class="spmGuestHero spmGuestEntryPhoto"><img src="/premium-v2/assets/commercial-cinema/spm-new-beginning-v1.webp" width="1586" height="992" fetchpriority="high" alt="Un hombre adulto, solo y tranquilo, mira hacia la luz desde una terraza."></figure>
+    </section><footer class="spmGuestEntryFooter"><span>Para mayores de 18 años. Orientación educativa.</span>${Object.keys(state.answers).length ? clearButton() : ''}</footer>`;
+  }
+
+  function ageMarkup() {
+    return `<section class="funnel-card card elite-age" aria-labelledby="age-title">
+      <span class="stepBadge">Paso 1 • Comencemos</span><h1 id="age-title" tabindex="-1">Empieza a comprender tu respuesta.</h1>
+      <p class="micro">Al completar esta evaluación recibirás una orientación inicial para reconocer tus prioridades y descubrir por dónde empezar.</p>
+      <h2>¿Tienes 18 años o más?</h2><form data-form="age" novalidate><div class="ageChoices">
+        <button class="choice" data-age="1" type="button"><b>Sí, tengo 18 años o más</b></button><button class="choice" data-age="0" type="button"><b>No</b></button>
+      </div>${errorMarkup()}</form><div class="funnel-navigation actions">${secondaryButton('intro', 'Atrás')}</div>
     </section>`;
   }
 
   function motivesMarkup() {
-    return `<section class="funnel-card" aria-labelledby="motives-title">
-      <p class="funnel-eyebrow">TUS ÁREAS DE INTERÉS</p>
-      <h1 id="motives-title" tabindex="-1">¿Qué te gustaría mejorar?</h1>
-      <p>Selecciona todas las opciones que representen lo que buscas.</p>
-      <form data-form="motives" novalidate><fieldset class="funnel-options"><legend class="visually-hidden">Selecciona tus áreas de interés</legend>
-        ${MOTIVE_DEFINITIONS.map(([key, label]) => `<label class="funnel-option"><input type="checkbox" name="motive" value="${key}"${state.motives.includes(key) ? ' checked' : ''}><span>${escape(label)}</span></label>`).join('')}
-      </fieldset>${errorMarkup()}<div class="funnel-navigation">${secondaryButton('intro', 'Atrás')}<button class="funnel-button funnel-button--primary" type="submit">Continuar</button></div></form>
+    return `<section class="funnel-card card elite-motives" aria-labelledby="motives-title">
+      <span class="stepBadge">Paso 2 • tu objetivo</span>
+      <h1 id="motives-title" tabindex="-1">¿Qué quieres mejorar en este momento?</h1>
+      <p class="micro">Elige lo que más te interesa trabajar. Puedes marcar más de una.</p>
+      <form data-form="motives" novalidate><fieldset class="funnel-options motiveGrid"><legend class="visually-hidden">Selecciona tus áreas de interés</legend>
+        ${MOTIVE_DEFINITIONS.map(([key, label]) => `<label class="funnel-option choice"><input type="checkbox" name="motive" value="${key}"${state.motives.includes(key) ? ' checked' : ''}><b>${escape(label)}</b></label>`).join('')}
+      </fieldset>${errorMarkup()}<div class="funnel-navigation actions">${secondaryButton('age', 'Atrás')}<button class="funnel-button funnel-button--primary btn pri" type="submit">Continuar</button></div></form>
       ${clearButton()}
     </section>`;
   }
@@ -187,14 +199,14 @@ export function mountAssessment(container, options = {}) {
     state.questionId = question.id;
     const questions = visibleQuestions(), index = questions.findIndex(item => item.id === question.id), value = state.answers[question.id];
     const fields = question.type === 'text'
-      ? `<label class="visually-hidden" for="assessment-answer">${escape(question.prompt_es)}</label><textarea id="assessment-answer" name="answer" rows="4" maxlength="2000" placeholder="${escape(question.placeholder_es ?? '')}" autocomplete="off" required>${escape(value ?? '')}</textarea><p class="funnel-small">Máximo 2.000 caracteres.</p>`
-      : `<div class="funnel-options">${questionOptions(question, assessment).map((option, optionIndex) => `<label class="funnel-option"><input type="radio" name="answer" value="${optionIndex}"${value === option.value ? ' checked' : ''} required><span>${escape(option.label)}</span></label>`).join('')}</div>`;
-    return `<section class="funnel-card" data-question-id="${escape(question.id)}">
+      ? `<label class="visually-hidden" for="assessment-answer">${escape(question.prompt_es)}</label><textarea class="assessmentText" id="assessment-answer" name="answer" rows="4" maxlength="2000" placeholder="${escape(question.placeholder_es ?? '')}" autocomplete="off" required>${escape(value ?? '')}</textarea><p class="funnel-small">Máximo 2.000 caracteres.</p>`
+      : `<div class="funnel-options opts ${question.type.startsWith('scale5') ? 'scale' : question.type === 'boolean' ? 'binary' : 'single'}">${questionOptions(question, assessment).map((option, optionIndex) => `<label class="funnel-option opt"><input type="radio" name="answer" value="${optionIndex}"${value === option.value ? ' checked' : ''} required><span>${escape(option.label)}</span></label>`).join('')}</div>`;
+    return `<section class="funnel-card card elite-question" data-question-id="${escape(question.id)}">
+      <div class="stepHead"><div><span class="stepBadge">Tu evaluación</span><h2>Preguntas según las áreas que elegiste.</h2></div></div>
       <div class="funnel-progress"><p id="assessment-progress-label">Pregunta ${index + 1} de ${questions.length}</p><progress max="${questions.length}" value="${index + 1}" aria-labelledby="assessment-progress-label"></progress></div>
-      <p class="funnel-eyebrow">${escape(SECTION_LABELS[question.section] ?? 'Tu evaluación')}</p>
-      <form data-form="question" novalidate><fieldset class="funnel-question"><legend tabindex="-1">${escape(question.prompt_es)}</legend>${fields}</fieldset>
+      <form data-form="question" novalidate><fieldset class="funnel-question"><legend class="qtitle" tabindex="-1">${escape(question.prompt_es)}</legend>${fields}</fieldset>
         ${errorMarkup()}
-        <div class="funnel-navigation">${secondaryButton('back', 'Atrás')}<button class="funnel-button funnel-button--primary" type="submit">${state.editing ? 'Confirmar cambio' : index === questions.length - 1 ? 'Revisar mis respuestas' : 'Siguiente'}</button></div>
+        <div class="funnel-navigation actions">${secondaryButton('back', 'Atrás')}<button class="funnel-button funnel-button--primary btn pri" type="submit">${state.editing ? 'Confirmar cambio' : index === questions.length - 1 ? 'Revisar mis respuestas' : 'Siguiente'}</button></div>
       </form>
       <div class="funnel-quiet-actions">${secondaryButton('motives', 'Cambiar áreas de interés')}${clearButton()}</div>
     </section>`;
@@ -203,7 +215,7 @@ export function mountAssessment(container, options = {}) {
   function reviewMarkup() {
     const questions = visibleQuestions();
     const groups = [...new Set(questions.map(question => question.section))];
-    return `<section class="funnel-card" aria-labelledby="review-title">
+    return `<section class="funnel-card card" aria-labelledby="review-title">
       <p class="funnel-eyebrow">ANTES DE VER TU INFORME</p>
       <h1 id="review-title" tabindex="-1">Revisa tus respuestas.</h1>
       <p>Puedes cambiar cualquier respuesta antes de continuar.</p>
@@ -211,7 +223,7 @@ export function mountAssessment(container, options = {}) {
       <form data-form="submit" novalidate>
         <div class="funnel-consent"><p id="consent-purpose">Usaremos tus respuestas para preparar tu informe y tu ruta SPM.</p><label class="funnel-check"><input type="checkbox" name="consent" aria-describedby="consent-purpose"${state.consent ? ' checked' : ''}><span>Autorizo el uso de mis respuestas para esta evaluación y mi programa SPM.</span></label><p class="funnel-small"><a href="https://spmdigitalwellness.lovable.app/privacidad" target="_blank" rel="noopener noreferrer">Consulta nuestra política de privacidad</a>.</p></div>
         ${errorMarkup()}
-        <div class="funnel-navigation">${secondaryButton('back', 'Atrás')}<button class="funnel-button funnel-button--primary" type="submit"${state.submitting ? ' disabled aria-busy="true"' : ''}>${state.submitting ? 'Preparando tu informe' : 'Ver mi informe inicial SPM'}</button></div>
+        <div class="funnel-navigation actions">${secondaryButton('back', 'Atrás')}<button class="funnel-button funnel-button--primary btn pri" type="submit"${state.submitting ? ' disabled aria-busy="true"' : ''}>${state.submitting ? 'Preparando tu informe' : 'Ver mi informe inicial SPM'}</button></div>
       </form>
       <p class="funnel-small">${mode === 'review' ? 'Revisión: estas respuestas permanecen en esta sesión del navegador y no activan una compra.' : 'Al continuar se enviarán tus respuestas para elaborar tu informe. No necesitas crear una cuenta.'}</p>
       <div class="funnel-quiet-actions">${secondaryButton('motives', 'Cambiar áreas de interés')}${clearButton()}</div>
@@ -220,9 +232,50 @@ export function mountAssessment(container, options = {}) {
 
   function render(focus = false) {
     if (state.destroyed) return;
-    container.innerHTML = state.stage === 'intro' ? introMarkup() : state.stage === 'motives' ? motivesMarkup() : state.stage === 'review' ? reviewMarkup() : questionMarkup();
+    container.dataset.eliteStage = state.stage;
+    container.innerHTML = state.stage === 'intro' ? introMarkup() : state.stage === 'age' ? ageMarkup() : state.stage === 'motives' ? motivesMarkup() : state.stage === 'review' ? reviewMarkup() : questionMarkup();
     save();
-    if (focus) container.querySelector('h1, legend[tabindex]')?.focus({ preventScroll: true });
+    if (focus) {
+      container.querySelector('h1, legend[tabindex]')?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+  }
+
+  function validInsightSnapshot(snapshot) {
+    const validIds = new Set(visibleQuestions().filter(question => policy.valid(question, state.answers[question.id])).map(question => question.id));
+    return { version: 1,
+      answered: [...new Set(snapshot?.version === 1 && Array.isArray(snapshot.answered) ? snapshot.answered.filter(id => validIds.has(id)) : [])],
+      seen: [...new Set(snapshot?.version === 1 && Array.isArray(snapshot.seen) ? snapshot.seen.filter(n => [1, 2, 3, 4].includes(n)) : [])] };
+  }
+
+  function syncInsightAnswers() {
+    if (!insights) return;
+    const before = insights.snapshot(), next = validInsightSnapshot(before);
+    if (JSON.stringify(before) !== JSON.stringify(next)) insights.restore(next);
+  }
+
+  function resetInsights() {
+    insights?.reset(); state.insightPending = false; state.insightQuestionId = null; container.inert = false;
+  }
+
+  function advanceQuestion(question) {
+    const questionId = question.id;
+    const advance = () => {
+      if (state.destroyed) return;
+      state.insightPending = false; state.insightQuestionId = null; container.inert = false;
+      if (state.stage !== 'question' || currentQuestion()?.id !== questionId) return;
+      const questions = visibleQuestions(), index = questions.findIndex(item => item.id === questionId);
+      if (state.editing) { state.editing = false; state.questionId = missing()[0]?.id; state.stage = state.questionId ? 'question' : 'review'; }
+      else if (index < questions.length - 1) state.questionId = questions[index + 1].id;
+      else { state.stage = 'review'; state.consent = false; }
+      state.error = ''; render(true);
+    };
+    if (!insights) { advance(); return; }
+    state.insightPending = true; state.insightQuestionId = questionId; container.inert = true;
+    insights.advance(questionId, advance);
+    // The flow records an answered ID before opening its overlay. Save both
+    // pieces here; closing the overlay marks it seen before advance/render.
+    save();
   }
 
   function setError(message) {
@@ -242,6 +295,7 @@ export function mountAssessment(container, options = {}) {
       if (choice) state.answers[question.id] = choice.value;
     }
     state.answers = relevantAnswers(assessment.questions, state.motives, state.answers, policy);
+    syncInsightAnswers();
     state.consent = false;
     const questions = visibleQuestions(), index = questions.findIndex(item => item.id === question.id);
     const label = container.querySelector('#assessment-progress-label'), progress = container.querySelector('progress');
@@ -252,32 +306,39 @@ export function mountAssessment(container, options = {}) {
 
   function change(event) {
     const target = event.target;
-    if (state.submitting) return;
-    if (target.name === 'adult') { state.adult = target.checked; setError(''); save(); }
+    if (state.submitting || state.insightPending || state.destroyed) return;
     if (target.name === 'consent') { state.consent = target.checked; setError(''); }
     if (target.name === 'motive') {
       state.motives = [...container.querySelectorAll('input[name="motive"]:checked')].map(input => input.value).filter(key => knownMotives.has(key));
       state.answers = relevantAnswers(assessment.questions, state.motives, state.answers, policy);
+      syncInsightAnswers();
       state.consent = false; setError(''); save();
     }
     if (target.name === 'answer' && target.type !== 'textarea') syncQuestion(target);
   }
 
   function input(event) {
-    if (event.target.tagName === 'TEXTAREA' && !state.submitting) syncQuestion(event.target);
+    if (event.target.tagName === 'TEXTAREA' && !state.submitting && !state.insightPending && !state.destroyed) syncQuestion(event.target);
   }
 
   function click(event) {
     const button = event.target.closest('button');
-    if (!button || !container.contains(button) || state.submitting) return;
-    if (button.dataset.editQuestion) {
+    if (!button || !container.contains(button) || state.submitting || state.destroyed) return;
+    if (state.insightPending && button.dataset.action !== 'clear') return;
+    if (button.dataset.age !== undefined) {
+      if (state.stage !== 'age') return;
+      state.adult = button.dataset.age === '1';
+      if (!state.adult) { setError('Para realizar esta evaluación debes tener 18 años o más.'); save(); return; }
+      state.stage = 'motives'; state.consent = false;
+    } else if (button.dataset.editQuestion) {
       if (!visibleQuestions().some(question => question.id === button.dataset.editQuestion)) return;
       state.questionId = button.dataset.editQuestion; state.stage = 'question'; state.editing = true; state.consent = false;
     } else if (button.dataset.action === 'clear') {
+      resetInsights();
       state.adult = false; state.motives = []; state.answers = {}; state.stage = 'intro'; state.questionId = null; state.consent = false; state.editing = false;
       remove(storage, draftKey);
       if (mode === 'review') remove(storage, ELITE_REVIEW_KEY);
-    } else if (button.dataset.action === 'intro' || button.dataset.action === 'motives') {
+    } else if (['intro', 'age', 'motives'].includes(button.dataset.action)) {
       state.stage = button.dataset.action; state.consent = false; state.editing = false;
     } else if (button.dataset.action === 'back') {
       if (state.stage === 'review' || state.editing) {
@@ -296,9 +357,12 @@ export function mountAssessment(container, options = {}) {
     const form = event.target.closest('form[data-form]');
     if (!form || !container.contains(form)) return;
     event.preventDefault();
-    if (state.submitting) return;
+    if (state.submitting || state.insightPending || state.destroyed) return;
     const action = form.dataset.form;
     if (action === 'intro') {
+      state.stage = state.adult ? 'motives' : 'age'; state.error = ''; render(true); return;
+    }
+    if (action === 'age') {
       if (!state.adult) return setError('Para realizar esta evaluación debes tener 18 años o más.');
       state.stage = 'motives'; state.error = ''; render(true); return;
     }
@@ -311,14 +375,10 @@ export function mountAssessment(container, options = {}) {
     if (action === 'question') {
       const question = currentQuestion();
       if (!policy.valid(question, state.answers[question.id])) return setError(question.type === 'text' ? 'Escribe tu respuesta para continuar.' : 'Selecciona una respuesta para continuar.');
-      const questions = visibleQuestions(), index = questions.findIndex(item => item.id === question.id);
-      if (state.editing) { state.editing = false; state.questionId = missing()[0]?.id; state.stage = state.questionId ? 'question' : 'review'; }
-      else if (index < questions.length - 1) state.questionId = questions[index + 1].id;
-      else { state.stage = 'review'; state.consent = false; }
-      state.error = ''; render(true); return;
+      state.error = ''; advanceQuestion(question); return;
     }
     if (action !== 'submit') return;
-    if (!state.adult || !state.motives.length) { state.stage = !state.adult ? 'intro' : 'motives'; render(true); return; }
+    if (!state.adult || !state.motives.length) { state.stage = !state.adult ? 'age' : 'motives'; render(true); return; }
     const pending = missing();
     if (pending.length) { state.questionId = pending[0].id; state.stage = 'question'; state.error = 'Completa esta respuesta para preparar tu informe.'; render(true); return; }
     if (!state.consent) return setError('Confirma el uso de tus respuestas para preparar tu informe.');
@@ -356,7 +416,7 @@ export function mountAssessment(container, options = {}) {
   async function selectExample(event) {
     const button = event.target.closest('[data-elite-example]');
     const scenario = button && REVIEW_EXAMPLES[button.dataset.eliteExample];
-    if (!examplePanel || !scenario || !examplePanel.contains(button) || state.submitting || state.destroyed) return;
+    if (!examplePanel || !scenario || !examplePanel.contains(button) || state.submitting || state.insightPending || state.destroyed) return;
     state.submitting = true;
     const buttons = [...examplePanel.querySelectorAll('[data-elite-example]')];
     const status = examplePanel.querySelector('[data-review-example-status]');
@@ -379,17 +439,27 @@ export function mountAssessment(container, options = {}) {
     }
   }
 
-  if (state.stage !== 'intro' && !state.motives.length) state.stage = 'motives';
+  if (!['intro', 'age'].includes(state.stage) && !state.motives.length) state.stage = 'motives';
   if (state.stage === 'review' && missing().length) { state.stage = 'question'; state.questionId = missing()[0].id; }
+  // Old drafts have no interlude state. Keep their answers and exact position;
+  // new validated advances begin tracking the restored presentation.
+  insights?.restore(validInsightSnapshot(saved?.insights));
   container.addEventListener('change', change);
   container.addEventListener('input', input);
   container.addEventListener('click', click);
   container.addEventListener('submit', submit);
   examplePanel?.addEventListener('click', selectExample);
   render();
+  const pendingQuestion = currentQuestion();
+  if (insights && state.stage === 'question' && saved?.insightQuestionId === pendingQuestion?.id
+      && saved?.insights?.answered?.includes(pendingQuestion.id) && policy.valid(pendingQuestion, state.answers[pendingQuestion.id])) advanceQuestion(pendingQuestion);
   return {
-    getState: () => ({ stage: state.stage, motives: [...state.motives], answers: { ...state.answers }, questionId: state.questionId, submitting: state.submitting }),
-    destroy() { state.destroyed = true; container.removeEventListener('change', change); container.removeEventListener('input', input); container.removeEventListener('click', click); container.removeEventListener('submit', submit); examplePanel?.removeEventListener('click', selectExample); }
+    getState: () => ({ stage: state.stage, motives: [...state.motives], answers: { ...state.answers }, questionId: state.questionId, submitting: state.submitting, insightPending: state.insightPending }),
+    destroy() {
+      state.destroyed = true; resetInsights();
+      if (insights && window.SPM_LANG === assessmentLanguage) { if (hadLanguage) window.SPM_LANG = previousLanguage; else delete window.SPM_LANG; }
+      container.removeEventListener('change', change); container.removeEventListener('input', input); container.removeEventListener('click', click); container.removeEventListener('submit', submit); examplePanel?.removeEventListener('click', selectExample);
+    }
   };
 }
 
