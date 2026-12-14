@@ -118,7 +118,7 @@ test('incomplete and urgent reports suppress conversion while retaining orientat
 test('full report renders authorized projection details and only explicitly supplied export actions', () => {
   const report = complete();
   const { window } = domFor(completeReportMarkup(report, { onDownload() {}, onPrint() {}, onContinue() {} }));
-  assert.deepEqual([...window.document.querySelectorAll('button')].map(button => button.dataset.reportAction), ['download', 'print', 'continue']);
+  assert.deepEqual([...window.document.querySelectorAll('button')].map(button => button.dataset.reportAction), ['continue', 'download', 'print']);
   assert.ok(window.document.querySelector('.spm-elite-report__findings').textContent.includes('Tu firmeza actual'));
   assert.ok(window.document.querySelector('.spm-elite-report__baseline').textContent.includes('¿Cómo describes tu firmeza?'));
   assert.ok(!window.document.body.textContent.includes('initial-assessment'));
@@ -127,6 +127,42 @@ test('full report renders authorized projection details and only explicitly supp
   assert.throws(() => completeReportMarkup(initial()), /complete/);
   assert.throws(() => initialReportMarkup(report), /initial/);
   window.close(); noActionsWindow.close();
+});
+
+test('complete report presents the route before labelled collapsible details and keeps all source observations', () => {
+  const report = complete(), source = JSON.stringify(report);
+  const { window } = domFor(completeReportMarkup(report, { onContinue() {} }));
+  const document = window.document, details = [...document.querySelectorAll('details.spm-elite-report__details')];
+  assert.equal(details.length, 2);
+  assert.deepEqual(details.map(detail => detail.querySelector('summary').textContent), ['Tu evaluación en detalle', 'Tu punto de partida']);
+  assert.ok(details.every(detail => !detail.open));
+  assert.ok(document.querySelector('.spm-elite-report__next').compareDocumentPosition(details[0]) & window.Node.DOCUMENT_POSITION_FOLLOWING);
+  assert.ok(document.querySelector('.spm-elite-report__priorities').compareDocumentPosition(details[0]) & window.Node.DOCUMENT_POSITION_FOLLOWING);
+  assert.match(details[0].textContent, /Tu firmeza actual/);
+  assert.match(details[0].textContent, /Tu respuesta: 3/);
+  assert.match(details[1].textContent, /¿Cómo describes tu firmeza\?/);
+  details[0].querySelector('summary').click();
+  assert.equal(details[0].open, true);
+  assert.equal(JSON.stringify(report), source, 'presentation does not change the report model');
+  window.close();
+});
+
+test('print and downloadable markup include every complete-report detail, then restore the reading view', () => {
+  const { window } = domFor('');
+  const mounted = mountCompleteReport(window.document.getElementById('report'), complete());
+  const details = [...mounted.element.querySelectorAll('details.spm-elite-report__details')];
+  details[0].open = true;
+  window.dispatchEvent(new window.Event('beforeprint'));
+  window.dispatchEvent(new window.Event('beforeprint'));
+  assert.ok(details.every(detail => detail.open));
+  window.dispatchEvent(new window.Event('afterprint'));
+  assert.deepEqual(details.map(detail => detail.open), [true, false]);
+  mounted.destroy();
+  window.dispatchEvent(new window.Event('beforeprint'));
+  assert.deepEqual(details.map(detail => detail.open), [true, false], 'destroy removes print listeners');
+  const exported = domFor(completeReportMarkup(complete(), { expandedDetails:true }));
+  assert.equal(exported.window.document.querySelectorAll('details[open]').length, 2);
+  window.close(); exported.window.close();
 });
 
 test('initial action invokes the supplied continuation once while pending and cleanup removes listeners', async () => {

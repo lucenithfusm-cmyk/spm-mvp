@@ -92,31 +92,31 @@ function mainSections(report, ctx) {
     + cardSection(report.supportAreas, { ...ctx, title: text(titles.supportAreas, 'Áreas de apoyo'), name: 'support', className: 'spm-elite-report__support' });
 }
 
-function findingsMarkup(report, ctx) {
+function findingsMarkup(report, ctx, options) {
   const findings = list(report.findings);
   if (!findings.length) return '';
   const id = `${ctx.idPrefix}-findings`;
-  return `<section class="spm-elite-report__section spm-elite-report__findings" aria-labelledby="${id}">
-    ${heading(ctx.sectionLevel, 'Tu evaluación en detalle', id)}
+  return `<details class="spm-elite-report__section spm-elite-report__details spm-elite-report__findings" aria-labelledby="${id}"${options.expandedDetails === true ? ' open' : ''}>
+    <summary>${heading(ctx.sectionLevel, 'Tu evaluación en detalle', id)}</summary>
     ${findings.map(group => `<section class="spm-elite-report__finding-group">
       ${heading(ctx.cardLevel, group.title, '')}
       <dl>${list(group.items).map(item => `<div><dt>${escapeText(item.title)}</dt><dd>${escapeText(item.text)}</dd>${item.responseLabel ? `<dd class="spm-elite-report__response">Tu respuesta: ${escapeText(item.responseLabel)}</dd>` : ''}</div>`).join('')}</dl>
     </section>`).join('')}
-  </section>`;
+  </details>`;
 }
 
-function baselineMarkup(report, ctx) {
+function baselineMarkup(report, ctx, options) {
   const dimensions = list(report.baseline?.dimensions).filter(item => list(item.observations).length);
   if (!dimensions.length) return '';
   const id = `${ctx.idPrefix}-baseline`;
-  return `<section class="spm-elite-report__section spm-elite-report__baseline" aria-labelledby="${id}">
-    ${heading(ctx.sectionLevel, 'Tu punto de partida', id)}
+  return `<details class="spm-elite-report__section spm-elite-report__details spm-elite-report__baseline" aria-labelledby="${id}"${options.expandedDetails === true ? ' open' : ''}>
+    <summary>${heading(ctx.sectionLevel, 'Tu punto de partida', id)}</summary>
     <p>Tus respuestas iniciales servirán como referencia para observar tu evolución durante el programa.</p>
     ${dimensions.map(dimension => `<section class="spm-elite-report__finding-group">
       ${heading(ctx.cardLevel, dimension.title, '')}
       <dl>${list(dimension.observations).map(observation => `<div><dt>${escapeText(observation.question)}</dt><dd>${escapeText(observation.responseLabel)}</dd></div>`).join('')}</dl>
     </section>`).join('')}
-  </section>`;
+  </details>`;
 }
 
 function wrapReport(report, ctx, inner) {
@@ -151,7 +151,7 @@ export function completeReportMarkup(report, options = {}) {
     hasCallback(options.onPrint) ? actionButton('print', 'Imprimir mi informe', options.onPrint, 'spm-elite-report__button--secondary') : ''
   ].join('');
   const actions = exportActions ? `<div class="spm-elite-report__actions" role="group" aria-label="Acciones de tu informe completo">${exportActions}</div>` : '';
-  return wrapReport(report, ctx, mainSections(report, ctx) + safetyMarkup(report.safety, ctx) + findingsMarkup(report, ctx) + baselineMarkup(report, ctx) + actions + nextStepMarkup(report, ctx, options));
+  return wrapReport(report, ctx, mainSections(report, ctx) + safetyMarkup(report.safety, ctx) + nextStepMarkup(report, ctx, options) + findingsMarkup(report, ctx, options) + baselineMarkup(report, ctx, options) + actions);
 }
 
 function mountReport(container, report, options, markup) {
@@ -168,6 +168,26 @@ function mountReport(container, report, options, markup) {
   }
   const cleanups = [];
   let destroyed = false;
+  if (report.kind === 'complete') {
+    const view = container.ownerDocument.defaultView;
+    let beforePrintState = null;
+    const expandForPrint = () => {
+      if (beforePrintState) return;
+      beforePrintState = [...element.querySelectorAll('details.spm-elite-report__details')].map(detail => ({ detail, open:detail.open }));
+      beforePrintState.forEach(({ detail }) => { detail.open = true; });
+    };
+    const restoreAfterPrint = () => {
+      beforePrintState?.forEach(({ detail, open }) => { detail.open = open; });
+      beforePrintState = null;
+    };
+    view?.addEventListener('beforeprint', expandForPrint);
+    view?.addEventListener('afterprint', restoreAfterPrint);
+    cleanups.push(() => {
+      view?.removeEventListener('beforeprint', expandForPrint);
+      view?.removeEventListener('afterprint', restoreAfterPrint);
+      restoreAfterPrint();
+    });
+  }
   for (const button of element.querySelectorAll('[data-report-action]')) {
     const action = button.dataset.reportAction;
     const callback = callbacks[action];

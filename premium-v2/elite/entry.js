@@ -195,18 +195,24 @@ function renderCoach() {
  $('elite-guidance').hidden = !display;
  $('elite-guidance').innerHTML = display ? `<h2>${esc(guide.title)}</h2><p>${esc(guide.text)}</p><small>Orientación de tu registro del día ${Number(guide.sourceDay)}.</small>` : '';
 }
-async function showToday() {
+async function showToday({ focusHeading = false } = {}) {
  try {
   if (welcomeSave) await welcomeSave; if (!snap) throw Error('No se recuperó tu sesión.');
   root.SPM_ELITE_AGENDA.install(snap.state.assessmentData.route); root.SPM_DAILY_PRACTICE.open({ focus:false }); await serial;
   $('elite-loading').hidden = true; $('elite-login').hidden = true; $('elite-retry').hidden = true; phase('today'); activateShell();
   root.SPM_ELITE_ADAPTER.updateToday(); renderCoach(); status(''); installUI();
+  if (focusHeading) root.requestAnimationFrame(() => {
+   if (document.body.dataset.elitePhase !== 'today' || $('elite-program').hidden) return;
+   const heading = $('spmDailySession')?.querySelector('h2');
+   if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll:true }); heading.scrollIntoView({ behavior:'auto', block:'start' }); }
+   else root.scrollTo(0, 0);
+  });
  } catch (error) { lock(error); }
 }
 async function exportFullReport(report) {
  const { completeReportMarkup } = await import('/premium-v2/elite/report-view.mjs');
- const css = 'body{max-width:850px;margin:32px auto;padding:0 24px;font:16px/1.6 system-ui;color:#153c35}h1,h2,h3,h4{line-height:1.3}section{margin:24px 0}li{margin:10px 0}dd{margin:4px 0 16px}button,.spm-elite-report__next,.spm-elite-report__status{display:none}';
- const html = '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mi informe completo SPM Elite</title><style>' + css + '</style>' + completeReportMarkup(report, { titleLevel:1, idPrefix:'mi-informe' }) + '</html>';
+ const css = 'body{max-width:850px;margin:32px auto;padding:0 24px;font:16px/1.6 system-ui;color:#153c35}h1,h2,h3,h4{line-height:1.3}section{margin:24px 0}li{margin:10px 0}dd{margin:4px 0 16px}button,.spm-elite-report__status{display:none}';
+ const html = '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mi informe completo SPM Elite</title><style>' + css + '</style>' + completeReportMarkup(report, { titleLevel:1, idPrefix:'mi-informe', expandedDetails:true }) + '</html>';
  const url = URL.createObjectURL(new Blob([html], { type:'text/html;charset=utf-8' })), anchor = document.createElement('a');
  anchor.href = url; anchor.download = 'mi-informe-spm-elite.html'; document.body.append(anchor); anchor.click(); anchor.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -226,7 +232,7 @@ async function showFullReport() {
    reportMount?.destroy();
    const display = { ...fullReport, ...(review ? { badge:reviewExampleLabel ? 'Informe completo · Respuestas de ejemplo' : 'Informe completo · Revisión' } : {}), nextStep:{ ...fullReport.nextStep, buttonLabel:'Comenzar mi ruta' } };
    reportMount = mountCompleteReport($('elite-full-report'), display, {
-    idPrefix:'elite-complete', onContinue:() => showToday(),
+    idPrefix:'elite-complete', onContinue:() => showToday({ focusHeading:true }),
     onDownload:async () => { assert(captured); await exportFullReport(display); },
     onPrint:() => { assert(captured); root.print(); }
    });

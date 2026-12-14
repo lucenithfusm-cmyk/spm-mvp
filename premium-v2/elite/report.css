@@ -100,6 +100,11 @@
 .spm-elite-report__safety--urgent { border-color: #e5b6a8; background: #3b302d; }
 .spm-elite-report__safety ul { margin-bottom: 0; padding-left: 22px; }
 .spm-elite-report__safety li + li { margin-top: 10px; }
+.spm-elite-report__details { padding: 18px 20px; border: 1px solid #527568; border-radius: 16px; background: #102e2a; }
+.spm-elite-report__details > summary { min-height: 30px; color: var(--elite-report-gold); cursor: pointer; }
+.spm-elite-report__details > summary > h2, .spm-elite-report__details > summary > h3, .spm-elite-report__details > summary > h4 { display: inline; margin: 0; font-size: 1.1rem; }
+.spm-elite-report__details[open] > summary { margin-bottom: 18px; }
+.spm-elite-report__details > summary:focus-visible { outline: 3px solid #e4c58e; outline-offset: 5px; border-radius: 4px; }
 .spm-elite-report__finding-group { padding: 18px 0; border-bottom: 1px solid #527568; }
 .spm-elite-report__finding-group:last-child { border-bottom: 0; }
 .spm-elite-report__finding-group > h3, .spm-elite-report__finding-group > h4, .spm-elite-report__finding-group > h5 { font-size: 1.05rem; }
@@ -118,7 +123,9 @@
   .spm-elite-report--complete { color: #153c35; background: white; border: 0; padding: 0; max-width: none; }
   .spm-elite-report--complete h1, .spm-elite-report--complete h2, .spm-elite-report--complete h3, .spm-elite-report--complete h4, .spm-elite-report--complete h5,
   .spm-elite-report--complete p, .spm-elite-report--complete dd { color: #153c35; }
-  .spm-elite-report--complete .spm-elite-report__card, .spm-elite-report--complete .spm-elite-report__badge, .spm-elite-report--complete .spm-elite-report__safety { background: white; color: #153c35; border-color: #638477; }
-  .spm-elite-report--complete .spm-elite-report__actions, .spm-elite-report--complete .spm-elite-report__next, .spm-elite-report--complete .spm-elite-report__status { display: none !important; }
+  .spm-elite-report--complete .spm-elite-report__card, .spm-elite-report--complete .spm-elite-report__badge, .spm-elite-report--complete .spm-elite-report__safety, .spm-elite-report--complete .spm-elite-report__next { background: white; color: #153c35; border-color: #638477; }
+  .spm-elite-report--complete .spm-elite-report__details { padding: 0; border: 0; background: white; }
+  .spm-elite-report--complete .spm-elite-report__details > summary { list-style: none; }
+  .spm-elite-report--complete .spm-elite-report__actions, .spm-elite-report--complete .spm-elite-report__button, .spm-elite-report--complete .spm-elite-report__status { display: none !important; }
   .spm-elite-report--complete .spm-elite-report__card, .spm-elite-report--complete dl > div { break-inside: avoid; }
 }

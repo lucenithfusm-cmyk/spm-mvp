@@ -190,7 +190,8 @@ async function runDOM() {
   w.requestAnimationFrame = callback => { const id = w.setTimeout(() => { frames.delete(id); callback(w.performance.now()); }, 16); frames.add(id); return id; };
   w.cancelAnimationFrame = id => { frames.delete(id); cancelFrame(id); };
   w.matchMedia = () => ({ matches:false, addEventListener() {}, removeEventListener() {} });
-  w.scrollTo = () => {}; w.HTMLElement.prototype.scrollIntoView = () => {};
+  const scrollTargets = [];
+  w.scrollTo = () => {}; w.HTMLElement.prototype.scrollIntoView = function() { scrollTargets.push(this); };
   w.HTMLDialogElement.prototype.showModal = function() { this.open = true; };
   w.HTMLDialogElement.prototype.close = function() { this.open = false; };
   w.HTMLMediaElement.prototype.play = () => Promise.resolve(); w.HTMLMediaElement.prototype.pause = () => {}; w.HTMLMediaElement.prototype.load = () => {};
@@ -247,6 +248,12 @@ async function runDOM() {
    assert.equal(w.document.querySelector('#elite-program').hidden, true);
    w.document.querySelector('[data-report-action="continue"]').click();
    await wait(() => w.document.body.dataset.elitePhase === 'today' && w.document.querySelector('[data-daily-open]'), 'Today loads');
+   await wait(() => w.document.activeElement === w.document.querySelector('#spmDailySession h2'), 'report continuation focuses Today heading');
+   assert.equal(scrollTargets.at(-1), w.document.querySelector('#spmDailySession h2'), 'report continuation scrolls once to Today heading');
+   w.document.querySelector('[data-elite-tab="tienda"]').click();
+   assert.equal(w.document.querySelector('[data-product="elite"]').textContent, 'Continuar mi entrenamiento →');
+   w.document.querySelector('[data-product="elite"]').click();
+   assert.equal(w.document.querySelector('#elite-program').hidden, false, 'owned Elite returns to the current program instead of opening a new evaluation');
    const baseline = JSON.stringify(w.SPM_RESOURCE_CONTEXT().assessmentData);
    const resolved = [];
    for (let day = 1; day <= 28; day++) {
