@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a3032"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>SPM Elite · SPM Digital Wellness</title>
+<link rel="icon" href="/spm-app/icons/spm-192.png">
+<link rel="stylesheet" href="/elite/pago.css">
+<script src="/elite/pago.js" defer></script>
+</head>
+<body>
+<header><img width="42" height="42" src="/spm-app/icons/spm-192.png" alt=""><span>SPM Digital Wellness</span></header>
+<main>
+<section class="intro">
+ <p class="eyebrow">Programa digital &nbsp; / &nbsp; 28 días</p>
+ <h1>SPM <em>Elite</em></h1>
+ <p class="lead">Un recorrido que integra tus prioridades de entrenamiento.</p>
+ <ul><li>Evaluación inicial gratuita</li><li>Informe completo al ingresar</li><li>Prácticas y seguimiento durante 28 días</li></ul>
+</section>
+<section class="panel" aria-label="Compra y activación">
+ <div id="offer" hidden>
+  <span class="eyebrow">Tu programa completo</span>
+  <p class="price"><span id="price"></span> <small>COP</small></p>
+  <p class="once">Pago único · incluye tu informe completo y tu recorrido</p>
+  <button id="buy" type="button">Pagar con Wompi <span aria-hidden="true">→</span></button>
+  <p>Usa un correo al que tengas acceso. Cuando Wompi apruebe tu pago, allí recibirás el código para activar Elite.</p>
+  <button class="link" id="paid" type="button">Ya pagué, verificar mi compra</button>
+ </div>
+ <div id="activation" hidden>
+  <span class="eyebrow">Pago aprobado</span><h2>Activa tu programa</h2>
+  <p>Revisa el correo que usaste en Wompi, incluida la carpeta de spam. El código vence en 10 minutos.</p>
+  <form id="form" method="post">
+   <label for="code">Código de 8 dígitos</label>
+   <input id="code" inputmode="numeric" required pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code">
+   <label for="password">Contraseña SPM</label>
+   <input id="password" type="password" minlength="8" maxlength="128" required autocomplete="current-password" aria-describedby="hint">
+   <p id="hint">Crea una contraseña de 8 caracteres o más. Si ya tienes cuenta SPM con ese correo, usa tu contraseña actual.</p>
+   <button>Activar y entrar a Elite →</button>
+  </form>
+  <button type="button" class="link" id="resend">Pedir otro código</button>
+ </div>
+ <div id="notice" hidden><h2 id="heading"></h2><p id="detail"></p><button id="retry" type="button">Volver a verificar</button></div>
+ <p id="message" role="status" aria-live="polite">Conectando con SPM…</p>
+ <noscript>Activa JavaScript para continuar con tu compra.</noscript>
+ <div class="access"><a id="login" href="/premium-v2/elite/index.html">Entrar a mi programa</a></div>
+</section>
+</main>
+<footer>SPM Digital Wellness <span>·</span> <a href="mailto:spm.sexology@gmail.com">Soporte de acceso</a></footer>
+</body></html>

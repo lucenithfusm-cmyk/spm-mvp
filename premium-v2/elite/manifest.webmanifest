@@ -1,0 +1,27 @@
+{
+  "id": "/spm-app/elite",
+  "name": "SPM Elite",
+  "short_name": "SPM Elite",
+  "description": "Tu evaluación, tu recorrido de 28 días y tu evolución con SPM Elite",
+  "lang": "es",
+  "start_url": "/premium-v2/elite/index.html",
+  "scope": "/premium-v2/elite/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#10342f",
+  "theme_color": "#10372f",
+  "icons": [
+    {
+      "src": "/spm-app/icons/spm-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/spm-app/icons/spm-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

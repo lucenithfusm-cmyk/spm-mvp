@@ -1,5 +1,21 @@
 (()=>{
 'use strict';
+
+// Elite can assign this approved technique alongside another primary area.
+// Its route slot is authoritative; other products retain the original main slot.
+function eliteSlot(c,d=Number(c?.day)){
+ if(c?.productKey!=='elite')return null;
+ const a=window.SPM_ELITE_AGENDA?.assignment?.(d,'ep-main');
+ return a?.kind==='ejaculation'&&a.id==='ep-main'&&a.sourceDay===d&&a.scheduledDay===d&&a.scheduleVersion==='spm-20261203-v4'&&a.routeVersion==='spm-elite-20261214-v1'?a:null;
+}
+function dailyProfile(c){return c?.productKey==='elite'?!!eliteSlot(c):c?.primary==='ejaculation';}
+function dailyKey(c,d=Number(c?.day)){return c?.productKey==='elite'?eliteSlot(c,d)?.id:'main';}
+function assignedFor(c){
+ const a=window.SPM_DAILY_PRACTICE?.assignments?.(c)?.find(a=>a.id===dailyKey(c)&&a.kind==='ejaculation');
+ return c?.productKey==='elite'&&a?.assignmentId!==eliteSlot(c)?.assignmentId?null:a;
+}
+function recordFor(rows,d){return rows?.[dailyKey(window.SPM_RESOURCE_CONTEXT?.(),d)];}
+
 if(window.SPM_SQUEEZE_V1)return;
 const host=document.createElement('div');host.id='spmSqueezeV1';host.hidden=true;
 const shadow=host.attachShadow({mode:'open'});
@@ -44,19 +60,19 @@ async function saveRecord(){
  if(!sessionStarted){status.textContent='Inicia primero la práctica guiada. Puedes guardar aunque no hayas logrado una parada.';return}
  if(!historyReady){status.textContent='Es necesario recuperar los registros de tu programa antes de guardar. Cierra y vuelve a abrir para reintentar.';return}
  const ctx=window.SPM_RESOURCE_CONTEXT?.(),actual=ctx?.userId+':'+ctx?.planId;
- if(!ctx||actual!==scope||Number(ctx.day)!==day||ctx.primary!=='ejaculation'||window.SPM_DAILY_PRACTICE?.restricted?.(ctx,'main')){status.textContent='La sesión o su indicación de seguridad ha cambiado. Regresa a Hoy.';return}
- const assigned=window.SPM_DAILY_PRACTICE?.assignments?.(ctx)?.find(a=>a.id==='main'&&a.kind==='ejaculation');
+ if(!ctx||actual!==scope||Number(ctx.day)!==day||!dailyProfile(ctx)||window.SPM_DAILY_PRACTICE?.restricted?.(ctx,dailyKey(ctx))){status.textContent='La sesión o su indicación de seguridad ha cambiado. Regresa a Hoy.';return}
+ const assigned=assignedFor(ctx);
  if(!assigned||!window.SPM_DAILY_PRACTICE?.saveActivity){status.textContent='La práctica no está asignada en este día. Regresa a Hoy.';return}
  const record={day,week:meta.week,session:meta.session,tech:'squeeze',stops,seconds:Math.floor(elapsed),arousal,feeling,notes:$('#notes').value.trim(),...(meta.week===4?{difficulty:$('#difficulty').value,discomfort:$('#discomfort').value,progressPerceived:$('#progress').value}:{}),date:new Date().toISOString()};
  busy=true;button.disabled=true;status.textContent='Guardando tu sesión en SPM…';
  try{
-  const savedToday=await window.SPM_DAILY_RECORDS.read(scope,day);
-  if(savedToday?.main?.completed===true&&savedToday.main.tech!=='squeeze'){
-   priorRecord=savedToday.main;button.disabled=true;button.textContent='Registro anterior conservado';
+  const savedToday=await window.SPM_DAILY_RECORDS.read(scope,day),savedRecord=recordFor(savedToday,day);
+  if(savedRecord?.completed===true&&savedRecord.tech!=='squeeze'){
+   priorRecord=savedRecord;button.disabled=true;button.textContent='Registro anterior conservado';
    status.textContent='Ya existe una práctica previa en este día. Su registro se conserva sin modificaciones.';
    return;
   }
-  await window.SPM_DAILY_PRACTICE.saveActivity('main',record,scope,day);
+  await window.SPM_DAILY_PRACTICE.saveActivity(assigned.id,record,scope,day);
   if(host.hidden||scope!==actual)return;
   sessionSaved=true;recordFeeling=feeling;recordNotes=record.notes;recordDifficulty=record.difficulty||'';recordDiscomfort=record.discomfort||'';recordProgress=record.progressPerceived||'';stored=stored.filter(r=>r.day!==day);stored.push({...record,completed:true});
   button.textContent='✓ Sesión guardada';status.textContent='Guardada en tu programa de 28 días ✓';
@@ -72,8 +88,8 @@ async function loadHistory(token){
  try{
   const rows=await Promise.all(dates.map(async d=>({day:d,result:await window.SPM_DAILY_RECORDS.read(scopeCaptured,d)})));
   if(token!==epoch||host.hidden||scopeCaptured!==scope)return;
-  stored=rows.map(x=>({day:x.day,...x.result?.main})).filter(x=>x.completed===true&&['startstop','squeeze','combined'].includes(x.tech));
-  const originalToday=rows.find(x=>x.day===day)?.result?.main;
+  stored=rows.map(x=>({day:x.day,...recordFor(x.result,x.day)})).filter(x=>x.completed===true&&['startstop','squeeze','combined'].includes(x.tech));
+  const originalToday=recordFor(rows.find(x=>x.day===day)?.result,day);
   priorRecord=originalToday?.completed===true&&originalToday.tech!=='squeeze'?originalToday:null;
   const mine=stored.find(x=>x.day===day&&x.tech==='squeeze');
   if(mine&&!sessionStarted){sessionSaved=true;sessionStarted=true;stops=Number(mine.stops)||0;elapsed=Number(mine.seconds)||0;arousal=Number(mine.arousal)||5;recordFeeling=mine.feeling||'';recordNotes=mine.notes||'';recordDifficulty=mine.difficulty||'';recordDiscomfort=mine.discomfort||'';recordProgress=mine.progressPerceived||'';}
@@ -83,10 +99,10 @@ async function loadHistory(token){
 function open(targetDay=1,opts={}){
  const d=Number(targetDay);if(!SCHEDULE[d])return false;
  const c=window.SPM_RESOURCE_CONTEXT?.();
- const wantsDaily=opts.origin==='dailyPlan'||opts.origin!=='library'&&c?.primary==='ejaculation'&&Number(c.day)===d;
+ const wantsDaily=opts.origin==='dailyPlan'||opts.origin!=='library'&&dailyProfile(c)&&Number(c.day)===d;
  if(wantsDaily){
-  if(!c||Number(c.day)!==d||c.primary!=='ejaculation'||c.safety!=='none'||c.flags?.length||c.checkins?.some(x=>x.new_safety_flag===true)||window.SPM_DAILY_PRACTICE?.restricted?.(c,'main'))return false;
-  const assigned=window.SPM_DAILY_PRACTICE?.assignments?.(c)?.find(a=>a.id==='main'&&a.kind==='ejaculation');if(!assigned)return false;
+  if(!c||Number(c.day)!==d||!dailyProfile(c)||c.safety!=='none'||c.flags?.length||c.checkins?.some(x=>x.new_safety_flag===true)||window.SPM_DAILY_PRACTICE?.restricted?.(c,dailyKey(c)))return false;
+  const assigned=assignedFor(c);if(!assigned)return false;
  }
  if(!host.hidden)close(false);
  step=0;arousal=5;running=false;elapsed=0;startedAt=startMark=0;stops=0;sessionSaved=false;voiceActive=false;sessionStarted=false;recordFeeling='';recordNotes='';recordDifficulty='';recordDiscomfort='';recordProgress='';busy=false;priorRecord=null;
@@ -101,7 +117,7 @@ function close(returnToDay=true){
  return true;
 }
 window.addEventListener('spm:session-change',()=>{if(!host.hidden)close(false)});
-window.addEventListener('spm:resourcecontext',()=>{if(host.hidden||origin!=='dailyPlan')return;const c=window.SPM_RESOURCE_CONTEXT?.();if(!c||scope!==c.userId+':'+c.planId||Number(c.day)!==day||c.primary!=='ejaculation')close(false)});
+window.addEventListener('spm:resourcecontext',()=>{if(host.hidden||origin!=='dailyPlan')return;const c=window.SPM_RESOURCE_CONTEXT?.();if(!c||scope!==c.userId+':'+c.planId||Number(c.day)!==day||!dailyProfile(c))close(false)});
 window.SPM_SQUEEZE_V1={open,close,scheduledDays:[1,3,5,22]};
 
 })();
