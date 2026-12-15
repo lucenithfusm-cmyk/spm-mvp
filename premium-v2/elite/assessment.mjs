@@ -145,7 +145,7 @@ export function mountAssessment(container, options = {}) {
     editing: saved?.stage === 'question' && saved?.editing === true, consent: false, submitting: false, error: '', destroyed: false,
     insightPending: false, insightQuestionId: null
   };
-  const insightFlow = options.insights ?? window.SPM_INSIGHT_FLOW;
+  const insightFlow = options.insights ?? window.SPM_ELITE_INSIGHTS ?? window.SPM_INSIGHT_FLOW;
   const insights = ['advance', 'snapshot', 'restore', 'reset'].every(key => typeof insightFlow?.[key] === 'function') ? insightFlow : null;
   const previousLanguage = window.SPM_LANG, hadLanguage = Object.hasOwn(window, 'SPM_LANG');
   const assessmentLanguage = document.documentElement.lang || 'es';
@@ -202,8 +202,8 @@ export function mountAssessment(container, options = {}) {
       ? `<label class="visually-hidden" for="assessment-answer">${escape(question.prompt_es)}</label><textarea class="assessmentText" id="assessment-answer" name="answer" rows="4" maxlength="2000" placeholder="${escape(question.placeholder_es ?? '')}" autocomplete="off" required>${escape(value ?? '')}</textarea><p class="funnel-small">Máximo 2.000 caracteres.</p>`
       : `<div class="funnel-options opts ${question.type.startsWith('scale5') ? 'scale' : question.type === 'boolean' ? 'binary' : 'single'}">${questionOptions(question, assessment).map((option, optionIndex) => `<label class="funnel-option opt"><input type="radio" name="answer" value="${optionIndex}"${value === option.value ? ' checked' : ''} required><span>${escape(option.label)}</span></label>`).join('')}</div>`;
     return `<section class="funnel-card card elite-question" data-question-id="${escape(question.id)}">
-      <div class="stepHead"><div><span class="stepBadge">Tu evaluación</span><h2>Preguntas según las áreas que elegiste.</h2></div></div>
-      <div class="funnel-progress"><p id="assessment-progress-label">Pregunta ${index + 1} de ${questions.length}</p><progress max="${questions.length}" value="${index + 1}" aria-labelledby="assessment-progress-label"></progress></div>
+      
+      <div class="funnel-progress"><span id="assessment-progress-label" class="visually-hidden">Avance de mi evaluación</span><progress max="${questions.length}" value="${index + 1}" aria-labelledby="assessment-progress-label"></progress></div>
       <form data-form="question" novalidate><fieldset class="funnel-question"><legend class="qtitle" tabindex="-1">${escape(question.prompt_es)}</legend>${fields}</fieldset>
         ${errorMarkup()}
         <div class="funnel-navigation actions">${secondaryButton('back', 'Atrás')}<button class="funnel-button funnel-button--primary btn pri" type="submit">${state.editing ? 'Confirmar cambio' : index === questions.length - 1 ? 'Revisar mis respuestas' : 'Siguiente'}</button></div>
@@ -245,7 +245,7 @@ export function mountAssessment(container, options = {}) {
     const validIds = new Set(visibleQuestions().filter(question => policy.valid(question, state.answers[question.id])).map(question => question.id));
     return { version: 1,
       answered: [...new Set(snapshot?.version === 1 && Array.isArray(snapshot.answered) ? snapshot.answered.filter(id => validIds.has(id)) : [])],
-      seen: [...new Set(snapshot?.version === 1 && Array.isArray(snapshot.seen) ? snapshot.seen.filter(n => [1, 2, 3, 4].includes(n)) : [])] };
+      seen: [...new Set(snapshot?.version === 1 && Array.isArray(snapshot.seen) ? snapshot.seen.filter(n => [1, 2, 3, 4, 5, 6, 7, 8].includes(n)) : [])] };
   }
 
   function syncInsightAnswers() {
@@ -260,19 +260,23 @@ export function mountAssessment(container, options = {}) {
 
   function advanceQuestion(question) {
     const questionId = question.id;
+    const currentQueue = visibleQuestions();
+    const position = currentQueue.findIndex(item => item.id === questionId);
+    const isComplete = missing().length === 0;
     const advance = () => {
       if (state.destroyed) return;
       state.insightPending = false; state.insightQuestionId = null; container.inert = false;
       if (state.stage !== 'question' || currentQuestion()?.id !== questionId) return;
       const questions = visibleQuestions(), index = questions.findIndex(item => item.id === questionId);
       if (state.editing) { state.editing = false; state.questionId = missing()[0]?.id; state.stage = state.questionId ? 'question' : 'review'; }
+      else if (missing().length === 0) { state.stage = 'review'; state.consent = false; }
       else if (index < questions.length - 1) state.questionId = questions[index + 1].id;
       else { state.stage = 'review'; state.consent = false; }
       state.error = ''; render(true);
     };
     if (!insights) { advance(); return; }
     state.insightPending = true; state.insightQuestionId = questionId; container.inert = true;
-    insights.advance(questionId, advance);
+    insights.advance(questionId, advance, { total: currentQueue.length, position: position + 1, isLast: isComplete, editing: state.editing });
     // The flow records an answered ID before opening its overlay. Save both
     // pieces here; closing the overlay marks it seen before advance/render.
     save();
@@ -299,7 +303,7 @@ export function mountAssessment(container, options = {}) {
     state.consent = false;
     const questions = visibleQuestions(), index = questions.findIndex(item => item.id === question.id);
     const label = container.querySelector('#assessment-progress-label'), progress = container.querySelector('progress');
-    if (label) label.textContent = `Pregunta ${index + 1} de ${questions.length}`;
+    if (label) label.textContent = 'Avance de mi evaluación';
     if (progress) { progress.max = questions.length; progress.value = index + 1; }
     setError(''); save();
   }
