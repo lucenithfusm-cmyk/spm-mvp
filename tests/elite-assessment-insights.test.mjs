@@ -200,7 +200,12 @@ test('legacy drafts preserve their valid answers, but no old four-card audio is 
   assert.equal(h.overlay(),null);
   assert.deepEqual(h.snapshot(),{version:1,answered:[],seen:[]});
   h.submit();
+  assert.ok(h.overlay(), 'A completed old draft receives the final insight on its last validated Next');
+  assert.equal(h.controller.getState().stage,'question', 'The final insight must not advance automatically');
+  assert.match(h.overlay().querySelector('.spmEliteInsightTitle').textContent,/Ahora puedes avanzar con dirección/);
+  h.closeInsight();
   assert.equal(h.controller.getState().stage,'review');
+  assert.deepEqual(h.snapshot().seen,[8]);
  }finally{h.close();}
 });
 
