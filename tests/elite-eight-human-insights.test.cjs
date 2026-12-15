@@ -126,7 +126,7 @@ test('restored drafts avoid repetitions and replay Never advances by itself',()=
     assert.ok(overlay);
     overlay.querySelector('.spmEliteInsightListen').click();
     assert.ok(overlay.isConnected);
-    assert.deepEqual(h.flow.snapshot().seen,[1]);
+    assert.deepEqual(Array.from(h.flow.snapshot().seen),[1]);
     h.w.SPM_ELITE_INSIGHTS_PREVIEW.close();
     assert.equal(h.$('.spmEliteInsightOverlay'),null);
   } finally{h.close()}
