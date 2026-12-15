@@ -7,10 +7,6 @@ const { JSDOM } = require('jsdom');
 const root = path.join(__dirname, '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 const source = read('premium-v2/elite/elite-insights-v2.js');
-const urls = [
-  'https://cms-toolkit-artifacts.artlist.io/',
-  'https://storage.googleapis.com/',
-];
 
 function harness() {
   const dom = new JSDOM('<html lang="es"><head></head><body><main id="assessment"></main></body></html>', {
@@ -56,7 +52,7 @@ test('the two real Elite entry pages opt into the independent eight-insight cont
     assert.match(html,/elite-insights-v2\.js/);
     assert.match(html,/elite-insights-v2\.css/);
     assert.match(html,/assessment\.mjs\?v=20261215-eight-approved/);
-    assert.ok(urls.every(origin=>html.includes(origin)));
+    assert.doesNotMatch(html,/evaluation-refresh-v1\.js|spm-insight-audio-v1\.js/);
   }
   const assessment=read('premium-v2/elite/assessment.mjs');
   assert.match(assessment,/SPM_ELITE_INSIGHTS/);
@@ -75,8 +71,8 @@ test('full 42-answer assessment displays all eight insights, culminating at the 
         opened.push({number,at:i});
         assert.equal(result.completed,false, 'The insight interrupts, never advances automatically');
         assert.equal(h.starts.at(-1).inNext,true, 'Recorded MP3 playback starts synchronously inside Next gesture');
-        assert.match(h.starts.at(-1).url, /storage\.googleapis\.com\/adm--audio-playback/);
-        assert.match(result.overlay.querySelector('.spmEliteInsightImage').src, /^https:\/\/cms-toolkit-artifacts\.artlist\.io\//);
+        assert.match(h.starts.at(-1).url, /\/premium-v2\/elite\/assets\/insights\/elite-insight-\d+-deep\.mp3$/);
+        assert.match(result.overlay.querySelector('.spmEliteInsightImage').src, /\/premium-v2\/elite\/assets\/insights\/elite-insight-\d+\.png$/);
         assert.ok(result.overlay.querySelector('.spmEliteInsightLine').textContent.trim());
         result.overlay.querySelector('.spmEliteInsightImage').click();
         assert.equal(result.completed,false,'Tapping image must never submit the answer');
