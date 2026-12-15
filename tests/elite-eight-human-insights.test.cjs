@@ -88,7 +88,7 @@ test('full 42-answer assessment displays all eight insights, culminating at the 
     assert.equal(opened.at(-1).at,42);
     assert.ok(opened.at(-2).at>=35);
     assert.equal(new Set(h.starts.map(x=>x.media)).size,1,'Audio element reused for all eight');
-    assert.deepEqual(h.flow.snapshot().seen,[1,2,3,4,5,6,7,8]);
+    assert.deepEqual(Array.from(h.flow.snapshot().seen),[1,2,3,4,5,6,7,8]);
   } finally { h.close(); }
 });
 test('short and conditional questionnaires adapt without early final insight',()=>{
@@ -119,7 +119,7 @@ test('restored drafts avoid repetitions and replay Never advances by itself',()=
     h.flow.restore({version:1,answered:['a','b','c','d','e','f'],seen:[1]});
     const opened=h.respond('g',42,7,false);
     assert.equal(opened.completed,true);
-    assert.deepEqual(h.flow.snapshot().seen,[1]);
+    assert.deepEqual(Array.from(h.flow.snapshot().seen),[1]);
     // An explicit preview lets the reviewer hear the recording without advancing.
     h.w.SPM_ELITE_INSIGHTS_PREVIEW.open(4);
     const overlay=h.$('.spmEliteInsightOverlay');
