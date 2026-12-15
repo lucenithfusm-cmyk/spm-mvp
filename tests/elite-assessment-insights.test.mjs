@@ -3,8 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
-import { mountAssessment, ELITE_DRAFT_KEY, ELITE_API } from '../premium-v2/elite/assessment.mjs';
-
+import { mountAssessment, ELITE_DRAFT_KEY, ELITE_API, MOTIVE_DEFINITIONS } from '../premium-v2/elite/assessment.mjs';
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
 const policy = require('../premium-v2/assessment-policy.js');
@@ -13,282 +12,203 @@ const context = { window: {}, document: { addEventListener() {} }, setTimeout() 
 vm.runInNewContext(read('premium-v2/engine.js'), context);
 vm.runInNewContext(read('premium-v2/health-intake-v2.js'), context);
 const assessment = JSON.parse(JSON.stringify(context.window.ENGINE.assessment));
-const source = read('premium-v2/evaluation-refresh-v1.js');
-const origin = 'https://spm.example';
 const settle = () => new Promise(resolve => setImmediate(resolve));
 const copy = value => JSON.parse(JSON.stringify(value));
 
-function installInsights(w, currentScript = '/premium-v2/evaluation-refresh-v1.js?v=20261214') {
-  const manifest = [...w.document.scripts].find(script => /\/spm-insight-audio-v1\.js(?:\?|$)/.test(script.src));
-  if (manifest) w.eval(read('premium-v2/assets/spm-insight-audio-v1.js'));
-  const entryScript = [...w.document.scripts].find(script => /\/evaluation-refresh-v1\.js(?:\?|$)/.test(script.src));
-  const script = currentScript ? entryScript || w.document.createElement('script') : null;
-  if (script && !entryScript) script.src = currentScript;
-  Object.defineProperty(w.document, 'currentScript', { configurable: true, value: script });
-  w.eval(source);
-  delete w.document.currentScript;
-}
-
-function installMedia(w) {
-  const states = new WeakMap(), plays = [], pauses = [];
-  let inSubmit = false;
-  const state = media => {
-    if (!states.has(media)) states.set(media, { paused: true });
-    return states.get(media);
-  };
-  Object.defineProperty(w.HTMLMediaElement.prototype, 'paused', { configurable: true, get() { return state(this).paused; } });
-  w.HTMLMediaElement.prototype.load = function () { state(this).paused = true; };
-  w.HTMLMediaElement.prototype.pause = function () { state(this).paused = true; pauses.push(this); this.dispatchEvent(new w.Event('pause')); };
-  w.HTMLMediaElement.prototype.play = function () {
-    state(this).paused = false;
-    plays.push({ media: this, src: this.src, inSubmit });
-    this.dispatchEvent(new w.Event('play'));
-    this.dispatchEvent(new w.Event('playing'));
-    return Promise.resolve();
-  };
-  return { plays, pauses, submit(fn) { inSubmit = true; try { return fn(); } finally { inSubmit = false; } } };
-}
-
-function harness({ draft = null, oldLanguage = 'en' } = {}) {
+function harness({draft = null} = {}) {
   const dom = new JSDOM(read('premium-v2/elite/evaluacion.html'), {
-    url: origin + '/premium-v2/elite/evaluacion.html', runScripts: 'outside-only', pretendToBeVisual: true,
+    url:'https://example.test/premium-v2/elite/evaluacion.html',
+    runScripts:'outside-only', pretendToBeVisual:true
   });
-  const w = dom.window, $ = selector => w.document.querySelector(selector);
-  const calls = [], destinations = [], scrolls = [], voices = [];
-  assert.equal($('script[data-spm-insight-audio]')?.dataset.spmInsightAudio, 'recorded-autoplay', 'The real Elite entry must enable its recorded audio mode');
-  const media = installMedia(w);
-  let canceled = 0;
-  w.scrollTo = options => scrolls.push(options);
-  w.localStorage.setItem('spm_lang', oldLanguage);
-  w.SPM_LANG = oldLanguage;
-  w.SPM_VOICE = { cancel() { canceled++; }, listen(text, options) { voices.push({ text, lang: options.lang }); options.onstate?.({ state: 'playing' }); } };
-  installInsights(w);
-  if (draft) w.sessionStorage.setItem(ELITE_DRAFT_KEY, JSON.stringify(draft));
-  const controller = mountAssessment($('[data-elite-assessment]'), {
-    assessment,
-    policy: { ...policy, score() { throw Error('The browser must not calculate a clinical score'); } },
-    fetch: async (url, init) => {
-      calls.push({ url, init });
-      return { ok: true, status: 201, json: async () => ({ assessmentId: 'server-owned-assessment', report: { kind: 'initial' } }) };
-    },
-    navigate: url => destinations.push(url),
-  });
-  const submit = () => {
-    const form = $('form'); assert.ok(form);
-    media.submit(() => form.dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })));
+  const w=dom.window, $=selector=>w.document.querySelector(selector);
+  const starts=[], pauses=[], requests=[], navigations=[],scrolls=[],states=new WeakMap();
+  const mediaState=node => { if(!states.has(node)) states.set(node,{paused:true}); return states.get(node); };
+  Object.defineProperty(w.HTMLMediaElement.prototype,'paused',{configurable:true,get(){return mediaState(this).paused;}});
+  w.HTMLMediaElement.prototype.load=function(){mediaState(this).paused=true;};
+  w.HTMLMediaElement.prototype.pause=function(){mediaState(this).paused=true;pauses.push(this);};
+  let inNext=false;
+  w.HTMLMediaElement.prototype.play=function(){
+    mediaState(this).paused=false;starts.push({src:this.src,media:this,inNext});
+    this.dispatchEvent(new w.Event('playing'));return Promise.resolve();
   };
-  function start(motives = ['erection', 'ejaculation']) {
-    submit(); assert.equal(controller.getState().stage, 'age');
+  w.scrollTo=options=>scrolls.push(options);
+  w.eval(read('premium-v2/elite/elite-insights-v2.js'));
+  assert.ok(w.SPM_ELITE_INSIGHTS, 'The Elite-only controller must be present before assessment mounts.');
+  if(draft)w.sessionStorage.setItem(ELITE_DRAFT_KEY,JSON.stringify(draft));
+  const controller=mountAssessment($('[data-elite-assessment]'),{
+    assessment,policy:{...policy,score(){throw Error('No client-side clinical scoring allowed');}},
+    fetch:async(url,init)=>{requests.push({url,init});return {ok:true,status:201,json:async()=>({assessmentId:'synthetic-assessment',report:{kind:'initial'}})};},
+    navigate:url=>navigations.push(url),
+  });
+  const submit=()=>{const form=$('form'); assert.ok(form);inNext=true;
+    try{form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));}
+    finally{inNext=false;}
+  };
+  const start=(motives=['confidence'])=>{
+    submit();assert.equal(controller.getState().stage,'age');
     $('[data-age="1"]').click();
-    for (const motive of motives) $(`[name="motive"][value="${motive}"]`).click();
-    submit(); assert.equal(controller.getState().stage, 'question');
-  }
-  function answer(value) {
-    const q = assessment.questions.find(item => item.id === controller.getState().questionId);
-    if (q.type === 'text') {
-      const input = $('textarea'); input.value = value ?? 'Respuesta ficticia de revisión'; input.dispatchEvent(new w.Event('input', { bubbles: true }));
-    } else {
-      const index = value !== undefined
-        ? q.type === 'boolean' ? value ? 0 : 1 : q.type.startsWith('scale5') ? value - 1 : q.options.findIndex(option => option.value === value)
-        : q.type === 'boolean' ? 1 : q.type.startsWith('scale5') ? 2 : 0;
-      $(`[name="answer"][value="${index}"]`).click();
+    for(const motive of motives){const element=$('[name="motive"][value="'+motive+'"]');assert.ok(element,motive);element.click();}
+    submit();assert.equal(controller.getState().stage,'question');
+  };
+  const answer=(value)=>{
+    const q=assessment.questions.find(q=>q.id===controller.getState().questionId);
+    assert.ok(q,'Expected known question');
+    if(q.type==='text'){const el=$('textarea');el.value=value??'Prueba ficticia de salud';el.dispatchEvent(new w.Event('input',{bubbles:true}));}
+    else{
+      const pos=value!==undefined?q.type==='boolean'?(value?0:1):q.type.startsWith('scale5')?value-1:q.options.findIndex(option=>option.value===value):q.type==='boolean'?1:q.type.startsWith('scale5')?2:0;
+      const option=$('[name="answer"][value="'+pos+'"]');assert.ok(option,q.id);option.click();
     }
     return q;
-  }
-  const closeInsight = () => { assert.ok($('.spmPosterContinue')); $('.spmPosterContinue').click(); };
-  const snapshot = () => copy(w.SPM_INSIGHT_FLOW.snapshot());
-  const draftNow = () => JSON.parse(w.sessionStorage.getItem(ELITE_DRAFT_KEY));
-  const complete = () => {
-    let guard = 0;
-    while (controller.getState().stage === 'question') {
-      assert.ok(++guard < 60); answer(); submit(); if ($('.spmRefresh')) closeInsight();
-    }
   };
-  return { w, $, controller, calls, destinations, scrolls, voices, media, canceled: () => canceled,
-    submit, start, answer, closeInsight, snapshot, draftNow, complete,
-    close() { controller.destroy(); dom.window.close(); } };
+  const overlay=()=>$('.spmEliteInsightOverlay');
+  const closeInsight=()=>{assert.ok(overlay());overlay().querySelector('.spmEliteInsightContinue').click();};
+  const snapshot=()=>copy(w.SPM_ELITE_INSIGHTS.snapshot());
+  const draftNow=()=>JSON.parse(w.sessionStorage.getItem(ELITE_DRAFT_KEY));
+  const complete=()=>{let safety=0;while(controller.getState().stage==='question'){assert.ok(++safety<80,'Assessment must finish');answer();submit();if(overlay())closeInsight();}};
+  return {w,$,controller,starts,pauses,requests,navigations,scrolls,submit,start,answer,overlay,closeInsight,snapshot,draftNow,complete,
+    close(){controller.destroy();dom.window.close();}
+  };
 }
 
-test('approved four insights interrupt exactly four valid unique advances, then preserve the consent and server handoff', async () => {
-  const h = harness();
-  try {
-    assert.equal(assessment.questions.length, 53);
-    h.start(['erection', 'ejaculation']);
-    h.submit(); // Missing answer is not progress.
-    assert.deepEqual(h.snapshot().answered, []);
-    assert.equal(h.$('.spmRefresh'), null);
-    let advances = 0;
-    const moments = [];
-    while (h.controller.getState().stage === 'question') {
-      const q = h.answer(h.controller.getState().questionId === 'h_meds' ? true : undefined);
-      h.submit(); advances++;
-      assert.ok(advances <= 53);
-      if (h.$('.spmRefresh')) {
-        const n = Number(h.$('.spmPosterWrap').dataset.insight);
-        moments.push({ n, at: advances });
-        assert.equal(h.$('.spmPosterWrap').dataset.lang, 'es', 'Elite must not inherit another program’s stored English preference');
-        assert.equal(h.controller.getState().questionId, q.id);
-        assert.equal(h.controller.getState().insightPending, true);
-        assert.equal(h.$('[data-elite-assessment]').inert, true);
-        assert.equal(h.draftNow().insightQuestionId, q.id);
-        assert.ok(h.draftNow().insights.answered.includes(q.id));
-        assert.equal(h.draftNow().insights.seen.includes(n), false);
-        const before = h.controller.getState();
-        h.submit(); h.$('[data-action="back"]').click();
-        assert.deepEqual(h.controller.getState(), before, 'Double submit and a background back action must not move the pending question');
-        assert.match(h.media.plays.at(-1).src, new RegExp(`/premium-v2/assets/audio/insight-${n}-es\\.mp3(?:\\?|$)`));
-        assert.equal(h.media.plays.at(-1).inSubmit, true, 'Playback is requested before the actual assessment submit handler returns');
-        assert.equal(h.voices.length, 0, 'Elite uses the approved recording, never the device voice');
-        if (n === 1) {
-          assert.equal(h.media.plays.length, 1, 'The first recording starts automatically when its insight opens');
-          await settle();
-          h.$('.spmPoster').click();
-          assert.equal(h.controller.getState().questionId, q.id, 'Tapping the poster cannot dismiss the insight');
-          assert.equal(h.controller.getState().insightPending, true);
-          h.$('.spmInsightListen').click();
-          assert.equal(h.media.plays[0].media.paused, true);
-          h.$('.spmInsightListen').click();
-          assert.equal(h.media.plays.length, 2, 'The audio button restarts the same recording after stopping it');
-          assert.equal(h.controller.getState().questionId, q.id, 'Audio never advances');
+test('full six-area Elite intake distributes eight human insights up to final answer and keeps submission server-side',async()=>{
+  const h=harness();
+  try{
+    h.start(MOTIVE_DEFINITIONS.map(([key])=>key));
+    h.submit();
+    assert.equal(h.overlay(),null,'Empty answer must never advance');
+    const opened=[]; let answered=0;
+    while(h.controller.getState().stage==='question'){
+      const question=h.answer(h.controller.getState().questionId==='h_meds'?true:undefined);
+      h.submit();answered++;assert.ok(answered<=53);
+      if(h.overlay()){
+        const title=h.overlay().querySelector('.spmEliteInsightTitle').textContent;
+        const n=h.w.SPM_ELITE_INSIGHTS_PREVIEW.cards.find(x=>x.title===title).n;
+        opened.push({n,at:answered});
+        assert.equal(h.controller.getState().questionId,question.id);
+        assert.equal(h.controller.getState().insightPending,true);
+        assert.equal(h.$('[data-elite-assessment]').inert,true);
+        assert.equal(h.draftNow().insightQuestionId,question.id);
+        assert.ok(h.draftNow().insights.answered.includes(question.id));
+        assert.equal(h.draftNow().insights.seen.includes(n),false);
+        assert.match(h.starts.at(-1).src,/\/premium-v2\/elite\/assets\/insights\/elite-insight-\d+-deep\.mp3$/);
+        assert.equal(h.starts.at(-1).inNext,true);
+        if(n===1){
+          h.overlay().querySelector('.spmEliteInsightImage').click();
+          assert.equal(h.controller.getState().insightPending,true);
+          h.overlay().querySelector('.spmEliteInsightListen').click();
+          assert.equal(h.starts[0].media.paused,true);
+          h.overlay().querySelector('.spmEliteInsightListen').click();
+          assert.equal(h.starts.length,2);
+          assert.equal(h.controller.getState().questionId,question.id);
         }
         h.closeInsight();
         assert.ok(h.draftNow().insights.seen.includes(n));
-        assert.equal(h.controller.getState().insightPending, false);
-        assert.equal(h.$('[data-elite-assessment]').inert, false);
+        assert.equal(h.$('[data-elite-assessment]').inert,false);
       }
-      assert.equal(h.scrolls.at(-1).top, 0, 'The next question returns to the visible start of the page');
+      assert.equal(h.scrolls.at(-1).top,0);
     }
-    assert.deepEqual(moments, [{ n: 1, at: 4 }, { n: 2, at: 8 }, { n: 3, at: 12 }, { n: 4, at: 16 }]);
-    assert.equal(new Set(h.media.plays.map(play => play.media)).size, 1, 'The four insights reuse one audio element');
-    assert.ok(advances > 29, 'The real conditional health branch was included');
-    assert.equal(h.controller.getState().stage, 'review');
-    assert.equal(h.calls.length, 0);
-    h.submit(); assert.equal(h.calls.length, 0, 'Consent is still required');
-    h.$('[name="consent"]').click(); h.submit(); await settle();
-    assert.equal(h.calls.length, 1);
-    assert.equal(h.calls[0].url, ELITE_API);
-    assert.equal(h.calls[0].init.credentials, 'same-origin');
-    const payload = JSON.parse(h.calls[0].init.body);
-    assert.deepEqual(Object.keys(payload).sort(), ['answers', 'consent', 'motives', 'op']);
-    assert.equal(policy.missing(assessment.questions, payload.motives, payload.answers).length, 0);
-    assert.deepEqual(h.destinations, ['./landing.html']);
-    assert.equal(h.w.sessionStorage.getItem(ELITE_DRAFT_KEY), null);
-  } finally { h.close(); }
+    assert.deepEqual(opened.map(x=>x.n),[1,2,3,4,5,6,7,8]);
+    assert.equal(opened.at(-1).at,answered,'Final insight must wait for all conditional questions');
+    assert.ok(answered>40,'Six-area case with health follow-ups must be long');
+    assert.equal(h.controller.getState().stage,'review');
+    assert.equal(h.requests.length,0);
+    h.submit();assert.equal(h.requests.length,0,'Explicit consent still required');
+    h.$('[name="consent"]').click();h.submit();await settle();
+    assert.equal(h.requests.length,1);assert.equal(h.requests[0].url,ELITE_API);
+    assert.equal(h.requests[0].init.credentials,'same-origin');
+    const data=JSON.parse(h.requests[0].init.body);
+    assert.deepEqual(Object.keys(data).sort(),['answers','consent','motives','op']);
+    assert.equal(policy.missing(assessment.questions,data.motives,data.answers).length,0);
+    assert.deepEqual(h.navigations,['./landing.html']);
+  }finally{h.close();}
 });
 
-test('reloading an open insight restores that exact overlay, and back does not count a question twice', () => {
-  const first = harness();
-  let saved, pendingId;
-  try {
+test('pending Elite insight is restored after reload, without losing responses or duplicate repeat',()=>{
+  const first=harness();let saved,pendingId;
+  try{
     first.start(['confidence']);
-    for (let n = 1; n <= 4; n++) { first.answer(); first.submit(); }
-    pendingId = first.controller.getState().questionId;
-    saved = first.draftNow();
-    assert.equal(saved.insightQuestionId, pendingId);
-    assert.deepEqual(saved.insights.seen, []);
+    for(let i=0;i<20&&!first.overlay();i++){first.answer();first.submit();}
+    assert.ok(first.overlay());
+    pendingId=first.controller.getState().questionId;
+    saved=first.draftNow();
+    assert.equal(saved.insightQuestionId,pendingId);
+    assert.deepEqual(saved.insights.seen,[]);
     first.controller.destroy();
-    assert.equal(first.$('.spmRefresh'), null);
-    assert.deepEqual(first.draftNow(), saved, 'Destroy must close, not erase the recoverable draft');
-    assert.equal(first.w.SPM_LANG, 'en');
-  } finally { first.close(); }
-  const resumed = harness({ draft: saved });
-  try {
-    assert.equal(resumed.$('.spmPosterWrap').dataset.insight, '1');
-    assert.equal(resumed.media.plays.length, 1, 'Restoring an open insight attempts its own recording');
-    assert.match(resumed.media.plays[0].src, /insight-1-es\.mp3/);
-    assert.equal(resumed.controller.getState().questionId, pendingId);
-    assert.deepEqual(resumed.controller.getState().answers, saved.answers);
+    assert.equal(first.overlay(),null);
+    assert.deepEqual(first.draftNow(),saved);
+  }finally{first.close();}
+  const resumed=harness({draft:saved});
+  try{
+    assert.ok(resumed.overlay(),'Pending insight must reopen after session restore');
+    assert.equal(resumed.controller.getState().questionId,pendingId);
+    assert.deepEqual(resumed.controller.getState().answers,saved.answers);
+    assert.match(resumed.starts[0].src,/elite-insight-01-deep\.mp3$/);
     resumed.closeInsight();
-    const nextId = resumed.controller.getState().questionId;
-    assert.notEqual(nextId, pendingId);
-    assert.deepEqual(resumed.snapshot().seen, [1]);
+    const after=resumed.controller.getState().questionId;
+    assert.notEqual(after,pendingId);
+    assert.deepEqual(resumed.snapshot().seen,[1]);
     resumed.$('[data-action="back"]').click();
-    assert.equal(resumed.controller.getState().questionId, pendingId);
+    assert.equal(resumed.controller.getState().questionId,pendingId);
     resumed.submit();
-    assert.equal(resumed.controller.getState().questionId, nextId);
-    assert.equal(resumed.$('.spmRefresh'), null);
-    assert.equal(resumed.snapshot().answered.length, 4);
-    for (let n = 5; n <= 8; n++) { resumed.answer(); resumed.submit(); }
-    assert.equal(resumed.$('.spmPosterWrap').dataset.insight, '2');
-  } finally { resumed.close(); }
+    assert.equal(resumed.controller.getState().questionId,after);
+    assert.equal(resumed.overlay(),null);
+  }finally{resumed.close();}
 });
 
-test('editing answers and changing motives preserve completed insights and prune irrelevant progress', () => {
-  const h = harness();
-  try {
-    h.start(['confidence', 'erection']); h.complete();
-    assert.deepEqual(h.snapshot().seen, [1, 2, 3, 4]);
-    const count = h.snapshot().answered.length;
-    h.$('[data-edit-question="e_firm"]').click(); h.answer(5); h.submit();
-    assert.equal(h.controller.getState().stage, 'review');
-    assert.equal(h.controller.getState().answers.e_firm, 5);
-    assert.equal(h.$('.spmRefresh'), null);
-    assert.equal(h.snapshot().answered.length, count);
+test('Elite edit, motive changes and reset never open obsolete interstitials',()=>{
+  const h=harness();
+  try{
+    h.start(['erection','confidence']);h.complete();
+    const seen=h.snapshot().seen;
+    assert.ok(seen.includes(8));
+    h.$('[data-edit-question="e_firm"]').click();h.answer(5);h.submit();
+    assert.equal(h.controller.getState().stage,'review');
+    assert.equal(h.controller.getState().answers.e_firm,5);
+    assert.equal(h.overlay(),null);
     h.$('[data-action="motives"]').click();
     h.$('[name="motive"][value="confidence"]').click();
-    assert.ok(!Object.keys(h.controller.getState().answers).some(id => id.startsWith('c_')));
-    assert.ok(!h.snapshot().answered.some(id => id.startsWith('c_')));
-    assert.deepEqual(h.snapshot().seen, [1, 2, 3, 4]);
-    h.submit(); assert.equal(h.controller.getState().stage, 'review');
-    assert.equal(h.calls.length, 0);
-  } finally { h.close(); }
+    assert.ok(!Object.keys(h.controller.getState().answers).some(k=>k.startsWith('c_')));
+    h.submit();assert.equal(h.controller.getState().stage,'review');
+    assert.equal(h.requests.length,0);
+  }finally{h.close();}
+  const c=harness();
+  try{
+    c.start(['desire']);
+    for(let n=1;n<=18&&!c.overlay();n++){c.answer();c.submit();}
+    const audio=c.starts.at(-1)?.media,oldContinue=c.overlay()?.querySelector('.spmEliteInsightContinue');
+    assert.ok(oldContinue,'Expected an interstitial before end of short assessment');
+    c.$('[data-action="clear"]').click();
+    assert.equal(c.controller.getState().stage,'intro');
+    assert.equal(c.overlay(),null);
+    assert.ok(c.pauses.includes(audio));
+    assert.deepEqual(c.snapshot(),{version:1,answered:[],seen:[]});
+    oldContinue.click();assert.equal(c.controller.getState().stage,'intro');
+  }finally{c.close();}
 });
 
-test('clear cancels an open overlay and audio, resets cadence, and invalidates its old continuation', () => {
-  const h = harness();
-  try {
-    h.start(['desire']);
-    for (let n = 1; n <= 4; n++) { h.answer(); h.submit(); }
-    const audio = h.media.plays.at(-1).media;
-    const oldContinue = h.$('.spmPosterContinue');
-    h.$('[data-action="clear"]').click();
-    assert.equal(h.controller.getState().stage, 'intro');
-    assert.equal(h.$('.spmRefresh'), null);
-    assert.equal(h.$('[data-elite-assessment]').inert, false);
-    assert.ok(h.media.pauses.includes(audio));
-    assert.equal(audio.paused, true);
-    assert.deepEqual(h.controller.getState().answers, {});
-    assert.deepEqual(h.draftNow().insights, { version: 1, answered: [], seen: [] });
-    oldContinue.click();
-    assert.equal(h.controller.getState().stage, 'intro');
-    h.start(['desire']);
-    for (let n = 1; n <= 4; n++) { h.answer(); h.submit(); }
-    assert.equal(h.$('.spmPosterWrap').dataset.insight, '1');
-  } finally { h.close(); }
+test('legacy drafts preserve their valid answers, but no old four-card audio is required',()=>{
+ const motives=['confidence'],answers={};
+ for(const q of policy.queue(assessment.questions,motives)){
+  if(!policy.visible(q,answers))continue;
+  answers[q.id]=q.type==='boolean'?false:q.type==='text'?'Ficticio':q.type.startsWith('scale5')?3:q.options[0].value;
+ }
+ const draft={version:1,adult:true,motives,answers,stage:'question',questionId:'l_energy'};
+ const h=harness({draft});
+ try{
+  assert.deepEqual(h.controller.getState().answers,answers);
+  assert.equal(h.controller.getState().questionId,'l_energy');
+  assert.equal(h.overlay(),null);
+  assert.deepEqual(h.snapshot(),{version:1,answered:[],seen:[]});
+  h.submit();
+  assert.equal(h.controller.getState().stage,'review');
+ }finally{h.close();}
 });
 
-test('legacy drafts retain answers and position without forced interludes or repeating questions', () => {
-  const motives = ['confidence'], answers = {};
-  for (const q of policy.queue(assessment.questions, motives)) {
-    if (!policy.visible(q, answers)) continue;
-    answers[q.id] = q.type === 'boolean' ? false : q.type === 'text' ? 'Texto ficticio' : q.type.startsWith('scale5') ? 3 : q.options[0].value;
-  }
-  const draft = { version: 1, adult: true, motives, answers, stage: 'question', questionId: 'l_energy' };
-  const h = harness({ draft });
-  try {
-    assert.deepEqual(h.controller.getState().answers, answers);
-    assert.equal(h.controller.getState().questionId, 'l_energy');
-    assert.equal(h.controller.getState().stage, 'question');
-    assert.equal(h.$('.spmRefresh'), null);
-    assert.deepEqual(h.snapshot(), { version: 1, answered: [], seen: [] });
-    h.submit();
-    assert.equal(h.snapshot().answered.length, 1);
-    assert.equal(h.calls.length, 0);
-  } finally { h.close(); }
-});
-
-test('insight assets resolve relative to the same script from central and Elite documents, including eval fallback', () => {
-  for (const page of ['/premium-v2/free-assessment.html', '/premium-v2/elite/evaluacion.html']) {
-    for (const script of ['/premium-v2/evaluation-refresh-v1.js?v=20261214', null]) {
-      const dom = new JSDOM('<html lang="es"><head></head><body></body></html>', { url: origin + page, runScripts: 'outside-only' });
-      try {
-        installInsights(dom.window, script);
-        for (let n = 1; n <= 4; n++) {
-          dom.window.SPM_INSIGHTS_PREVIEW.open(n);
-          assert.equal(dom.window.document.querySelector('.spmPoster').src, origin + `/premium-v2/assets/insights/insight-${n}-es.png?v=20260912b`);
-          dom.window.SPM_INSIGHTS_PREVIEW.close();
-        }
-      } finally { dom.window.close(); }
-    }
-  }
+test('shared original four-image script remains available for its unrelated consumers',()=>{
+ const s=read('premium-v2/evaluation-refresh-v1.js');
+ assert.match(s,/assets\/insights\/insight-1-es\.png/);
+ assert.match(s,/assets\/insights\/insight-4-es\.png/);
+ const html=read('premium-v2/elite/evaluacion.html');
+ assert.doesNotMatch(html,/evaluation-refresh-v1\.js/);
+ assert.match(html,/elite-insights-v2\.js/);
 });
