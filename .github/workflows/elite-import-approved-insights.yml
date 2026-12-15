@@ -1,0 +1,66 @@
+name: Import approved Elite insight images and voice recordings
+on:
+  push:
+    branches: [feat/elite-eight-deep-insights-20261215]
+    paths: [.github/workflows/elite-import-approved-insights.yml]
+permissions:
+  contents: write
+jobs:
+  import-approved:
+    name: Mirror approved media to SPM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c # v4.2.2
+      - name: Download and verify eight approved assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, re, hashlib, urllib.request, urllib.parse, pathlib, struct
+          text=pathlib.Path("premium-v2/elite/elite-insights-v2.js").read_text()
+          m=re.search(r"const CARD_SET = (\[.*?\]);",text,re.S)
+          if not m: raise SystemExit("approved media manifest not found")
+          cards=json.loads(m.group(1))
+          if [card["n"] for card in cards] != list(range(1,9)):
+              raise SystemExit("expected eight ordered approved cards")
+          expected=["ab44ec03908bec47528e68de60010ab365f1cf57c84721958e9bc319bb4d433b","a2d7692a4f8ce02beaf0b4e020f133eb2909119170fbb3b5aa7d766d0ad7dd40","4162626abe1af1467ec562fc1a7020ac16adfbfac36328f90dfc53c1c2340503","348ea879ffe05baab222ef4769e367b47c0ee4a337d44abc2671a3fe971eb876","349a7efccef5915c051cd2ab784b5a4ab532715ce8b3bc7130d161d64e1a0efd","43ec9cf4e376f2012e1f397875312674a85d9fa4006b031230b32a06f2550b20","fff96dec340060058864a29cb968cea63a63dbb5b923d859894710f9c2191323","c62b0af3493db77cf6035ac12fda678535016d00601ab64200e3ee2f03259d92"]
+          output=pathlib.Path("premium-v2/elite/assets/insights")
+          output.mkdir(parents=True,exist_ok=True)
+          def fetch(url,host,mime):
+              u=urllib.parse.urlparse(url)
+              if u.scheme!="https" or u.hostname!=host:
+                  raise SystemExit("unexpected approved media origin: "+str(u.hostname))
+              req=urllib.request.Request(url,headers={"User-Agent":"SPM-Elite-approved-media-archiver/1.0"})
+              with urllib.request.urlopen(req,timeout=50) as response:
+                  content_type=response.headers.get("Content-Type","")
+                  if mime not in content_type: raise SystemExit("unexpected content type "+content_type)
+                  return response.read(10_000_000)
+          for i,card in enumerate(cards,1):
+              image=fetch(card["image"],"cms-toolkit-artifacts.artlist.io","image/")
+              if not image.startswith(b"\x89PNG\r\n\x1a\n") or not 20000 < len(image) < 5000000:
+                  raise SystemExit("invalid original image "+str(i))
+              w,h=struct.unpack(">II",image[16:24])
+              if w < 500 or h < 850: raise SystemExit("invalid image dimensions "+str((w,h)))
+              audio=fetch(card["audio"],"storage.googleapis.com","audio/")
+              if not audio.startswith((b"ID3",b"\xff\xfb",b"\xff\xf3")) or not 10000 < len(audio) < 1500000:
+                  raise SystemExit("invalid original MP3 "+str(i))
+              digest=hashlib.sha256(audio).hexdigest()
+              if digest != expected[i-1]: raise SystemExit("approved Deep audio checksum mismatch "+str(i))
+              im=output/f"elite-insight-{i:02d}.png"
+              mp=output/f"elite-insight-{i:02d}-deep.mp3"
+              im.write_bytes(image);mp.write_bytes(audio)
+              print(f"Approved insight {i}: image {w}x{h}, {len(image)} bytes, Deep audio SHA256 {digest[:16]}")
+          PY
+      - name: Commit approved files to current review branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add premium-v2/elite/assets/insights/elite-insight-*.png premium-v2/elite/assets/insights/elite-insight-*-deep.mp3
+          if git diff --cached --quiet; then
+            echo "Already imported"
+            exit 0
+          fi
+          git commit -m "Archive eight approved Elite images and Deep audio locally"
+          git push
