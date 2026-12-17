@@ -1,0 +1,26 @@
+body.elite-funnel:not(.elite-assessment) {
+  background: radial-gradient(ellipse at 10% 0, #164840, transparent 65%),#092826;
+  min-height: 100svh;
+}
+.continuity-panel, #notice { width: min(540px, 92%); margin: 24px auto; }
+.continuity-panel h1 {font-size:clamp(1.85rem, 6vw, 2.55rem);line-height:1.12;letter-spacing:-.035em}
+.continuity-panel p {color:#dfebe4}
+.continuity-panel .funnel-eyebrow {color:#e6cc97}
+.continuity-panel label {font-size: .96rem;font-weight:600}
+.continuity-panel .funnel-button {width:100%}
+#verify input {
+  display:block;width:100%;margin:6px 0 18px;padding:12px;
+  color:#faf9ef;background:#092826;border:1px solid #8fa99a;border-radius:12px;
+}
+.continuity-panel .existing {margin:22px 0 0;text-align:center;font-size:.93rem}
+#notice {text-align:center}
+#notice:empty {display:none}
+#confirm {width:100%;margin:20px auto}
+#cancel {min-height:44px;line-height:1.3;color:#f4e3bd}
+#report:focus,#start:focus,#success:focus {outline:0}
+@media(max-width:420px) {
+  .funnel-header {gap:10px;padding:16px}
+  .funnel-brand small {font-size:.55rem}
+  .funnel-brand img {width:35px;height:35px}
+  #cancel {max-width:108px;font-size:.85rem}
+}
