@@ -145,6 +145,8 @@ export async function mountEliteLanding(container, options = {}) {
         more.textContent = 'Conocer SPM Elite';
         action.before(price.cloneNode(true));
         action.after(more);
+        const gift = container.querySelector('[data-recetario-template]');
+        if (gift?.content) action.after(gift.content.cloneNode(true));
       }
       setCommercialAccess(canStart());
       message(status, '');

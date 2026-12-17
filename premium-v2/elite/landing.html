@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="./funnel.css?v=elite16final">
   <link rel="stylesheet" href="./report.css?v=elite16final">
   <link rel="stylesheet" href="./comercial.css?v=comercial8">
+  <link rel="stylesheet" href="./recetario-spm.css">
 </head>
 <body class="elite-funnel report-page elite-commercial-page" data-elite-mode="live">
   <a class="funnel-skip" href="#elite-landing">Ir a mi informe y programa</a>
@@ -29,6 +30,7 @@
         <p>Muchos hombres pasan por situaciones parecidas y, a menudo, las viven en silencio. Haber completado tu evaluación ya es un gran primer paso.</p>
         <p>Esto es lo que reflejan tus respuestas.</p>
       </div>
+      <template data-recetario-template><div class="spm-regalo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="8" width="19" height="4" rx="1"/><path d="M4.5 12v9h15v-9M12 8v13M12 8C11.3 4 9.8 2 7.8 2 4 2 3.6 8 8 8h4Zm0 0c.7-4 2.2-6 4.2-6C20 2 20.4 8 16 8h-4Z"/></svg><span>Incluye Recetario SPM de regalo</span></div></template>
       <template data-unlock-template><aside class="ec-unlock-note"><p>Este es solo un adelanto de tus hallazgos. Al unirte a SPM Elite, <strong>se desbloquean automáticamente tu informe completo, tu ruta personalizada de 28 días y tus prácticas guiadas.</strong></p></aside></template>
       <p class="funnel-notice" data-landing-status role="status" aria-live="polite">Preparando tu informe inicial SPM.</p><button class="funnel-button funnel-button--secondary" type="button" data-landing-retry hidden>Volver a cargar mi informe</button><div data-report-container></div></section>
     <p class="funnel-notice" data-checkout-status role="status" aria-live="polite" tabindex="-1" hidden></p>
@@ -143,7 +145,22 @@
       </div>
       <div class="ec-faq"><h2>Antes de comenzar</h2><details><summary>¿Puedo elegir Elite si solo tengo una dificultad?</summary><p>Sí. La evaluación permite orientar la ruta hacia una prioridad o combinar varias áreas cuando lo necesitas.</p></details><details><summary>¿Necesito pareja para entrenar?</summary><p>Puedes iniciar individualmente. Tu ruta puede incluir también propuestas para practicar en pareja.</p></details><details><summary>¿Cómo recibo mi programa?</summary><p>Después de confirmar tu pago, recibirás un código de activación en tu correo. Entra al programa desde tu celular y comienza tu recorrido de 28 días.</p></details></div>
       <div class="ec-offer">
-        <div><p class="ec-kicker">SPM Elite</p><h2>El siguiente paso es tuyo.</h2><p class="ec-offer-lead">No tienes que seguir fingiendo que todo está bien. <strong>Empieza hoy tu ruta de 28 días, en privado y a tu ritmo.</strong></p><ul class="ec-includes"><li>Informe completo de tu evaluación.</li><li>Ruta personalizada de 28 días.</li><li>Prácticas guiadas y seguimiento.</li></ul></div>
+        <div><p class="ec-kicker">SPM Elite</p><h2>El siguiente paso es tuyo.</h2><p class="ec-offer-lead">No tienes que seguir fingiendo que todo está bien. <strong>Empieza hoy tu ruta de 28 días, en privado y a tu ritmo.</strong></p><ul class="ec-includes"><li>Informe completo de tu evaluación.</li><li>Ruta personalizada de 28 días.</li><li>Prácticas guiadas y seguimiento.</li></ul>
+<div class="spm-receta">
+  <div class="spm-receta__libro" aria-hidden="true">
+    <img src="./comercial-assets/recetario-spm-portada.jpg" width="340" height="480" loading="lazy" decoding="async" alt="">
+  </div>
+  <div class="spm-receta__texto">
+    <div class="spm-receta__regalo">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="8" width="19" height="4" rx="1"/><path d="M4.5 12v9h15v-9M12 8v13M12 8C11.3 4 9.8 2 7.8 2 4 2 3.6 8 8 8h4Zm0 0c.7-4 2.2-6 4.2-6C20 2 20.4 8 16 8h-4Z"/></svg>
+      De regalo con tu programa
+    </div>
+    <div class="spm-receta__nombre">Recetario SPM</div>
+    <div class="spm-receta__resumen">12 recetas rápidas y una lista de compras. Encontrarás shots, batidos, bowls y más.</div>
+    <div class="spm-receta__entrega">Descárgalo desde el día 1 en Nutrición.</div>
+  </div>
+</div>
+</div>
         <div class="ec-buy">
           <div data-offer hidden><p class="offer-price">$193.000 COP <span>Pago único</span></p><button class="spm-elite-report__button r-primary" type="button" data-start-program data-final-purchase hidden disabled>Quiero mi programa</button><p class="ec-purchase-note">Acceso personal y discreto · Pago con Wompi</p></div>
           <p class="ec-purchase-note">¿Compraste la versión anterior de SPM? <a href="./continuidad.html">Verifica tu acceso antes de pagar</a>.</p>
@@ -160,7 +177,7 @@
   </main>
   <noscript><p class="funnel-notice">Activa JavaScript para consultar tu informe y continuar con tu programa.</p></noscript>
   <footer class="funnel-footer ec-footer"><img src="./comercial-assets/logo.webp" alt="SPM Digital Wellness" width="240" height="148" loading="lazy"><span>Conocimiento que se convierte en práctica.</span></footer>
-  <script type="module" src="./landing.mjs?v=comercial8"></script>
+  <script type="module" src="./landing.mjs?v=comercial8-recetario"></script>
   <script type="module" src="./comercial-demo.mjs?v=comercial8"></script>
 </body>
 </html>
