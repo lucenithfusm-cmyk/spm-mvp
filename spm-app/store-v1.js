@@ -6,6 +6,7 @@ const glyph={target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5
 shop.innerHTML=window.SPM_CATALOGUE.map(p=>'<article class="store-card"><div class="store-card-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+glyph[p.icon]+'</svg><div><h3>'+p.name+'</h3><p>'+p.tag+'</p></div></div><strong class="store-price">'+fmt(p.price)+'</strong><small>'+p.status+'</small><button type="button" class="secondary" data-product="'+p.key+'">'+(p.key==='elite'?'Hacer mi evaluación gratuita →':'Conocer producto →')+'</button></article>').join('');
 // The Control PWA also runs on its own domain. Always use the approved public entry.
 const links = Object.freeze({
+ nutrition: 'https://spmdigitalwellness.lovable.app/catalogo/nutrition',
  control: 'https://spm-control.q4wk2zg4g2.chatgpt.site/',
  vitality: 'https://spm-vitality.q4wk2zg4g2.chatgpt.site/',
  elite: 'https://spm-premium-staging.vercel.app/premium-v2/elite/evaluacion.html'
