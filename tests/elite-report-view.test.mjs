@@ -7,78 +7,92 @@ import {
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
-const boundary = 'Este es el resumen inicial de tu evaluación. Al activar SPM Elite recibirás tu informe completo y comenzarás tu recorrido de 28 días.';
 const settle = () => new Promise(resolve => setImmediate(resolve));
 const initial = (overrides = {}) => ({
-  version: 'test', kind: 'initial', placement: 'landing', status: 'ready',
-  title: 'Tu informe inicial SPM', badge: 'Vista inicial de tu evaluación',
-  sectionTitles: { summary: 'Lo que nos cuentas', priorities: 'Tus prioridades de entrenamiento', supportAreas: 'Áreas de apoyo' },
-  summary: [{ key: 'experience', title: 'Tu experiencia', text: 'Has identificado cambios en la firmeza y el control.' }],
-  priorities: [
-    { key: 'erection', title: 'Erección y firmeza', text: 'Describes una erección que permite penetrar.' },
-    { key: 'ejaculation', title: 'Control de la eyaculación', text: 'Quieres reconocer y regular tu nivel de excitación.' }
-  ],
-  supportAreas: [{ key: 'confidence', title: 'Confianza', text: 'Has señalado preocupación al anticipar tus encuentros.' }],
-  safety: { level: 'none', title: '', text: '', items: [] },
-  nextStep: { title: 'Tu evaluación continúa en SPM Elite', text: boundary, items: ['La lectura completa de tus respuestas.', 'Tu punto de partida y la orientación de tu recorrido.'], buttonLabel: 'Comenzar mi programa SPM Elite', enabled: true },
+  version: 'spm-elite-report-v7', kind: 'initial', placement: 'landing', status: 'ready',
+  title: 'Tu informe inicial SPM', badge: 'Evaluación gratuita',
+  summary: [{ text: 'Al cambiar de posición tiendes a perder firmeza.' },
+    { text: 'La hipertensión arterial puede influir en la circulación y, con ello, en la firmeza de la erección.' }],
+  safety: { level: 'none', title: '', text: '', items: [], notes: [] },
+  nextStep: { title: 'Tu ruta de 28 días en Elite', text: 'Practicarás cómo ajustar el ritmo y el contacto para mantener la firmeza.', buttonLabel: 'Quiero mi programa', enabled: true },
   ...overrides
 });
 const complete = (overrides = {}) => ({
-  ...initial(), kind: 'complete', placement: 'after-welcome', title: 'Tu informe completo SPM', badge: 'Tu evaluación completa',
-  findings: [{ key: 'erection', title: 'Erección y firmeza', items: [{ key: 'hardness', title: 'Tu firmeza actual', text: 'Describes una erección que permite penetrar.', questionId: 'firmness', responseLabel: '3' }] }],
-  baseline: { source: 'initial-assessment', dimensions: [{ key: 'erection', title: 'Erección y firmeza', observations: [{ questionId: 'firmness', question: '¿Cómo describes tu firmeza?', responseLabel: 'Permite penetrar', value: 3 }] }] },
-  nextStep: { title: 'Comienza tu recorrido', text: 'Revisa el inicio de tu programa.', items: [], buttonLabel: 'Ir a mi recorrido', enabled: true },
+  ...initial(), kind: 'complete', placement: 'after-welcome', title: 'Tu informe completo SPM', badge: 'Tu punto de partida',
+  plan: 'Explorarás qué contacto favorece la erección.',
+  progress: '¿Reconoces cuándo cambia tu respuesta?',
+  checkpoints: [14, 28],
+  nextStep: { title: '', text: '', buttonLabel: 'Comenzar mi recorrido', enabled: true },
   ...overrides
 });
-const domFor = markup => new JSDOM(`<main><h1>SPM Elite</h1><div id="report">${markup}</div></main>`);
+const schedule = Array.from({ length: 28 }, (_, i) => [
+  { title: 'Actividad ' + (i + 1), role: 'primary', trainingDomain: 'erection' },
+  { title: 'Recurso ' + (i + 1), optional: true },
+]);
+const domFor = markup => new JSDOM('<main><h1>SPM Elite</h1><div id="report">' + markup + '</div></main>');
+const options = { schedule, primary: 'erection', onContinue() {}, onDownload() { assert.fail(); }, onPrint() { assert.fail(); } };
+const exportsSelector = '[data-report-action="print"],[data-report-action="download"],[data-report-action="copy"],a[download]';
 
-test('initial report contains one conversion action, explicit boundary, and no export or paid detail leaks', () => {
-  const report = initial({ findings: [{ title: 'PAID_FINDING_SECRET' }], baseline: { dimensions: [{ title: 'PAID_BASELINE_SECRET' }] } });
-  const { window } = domFor(initialReportMarkup(report, { onContinue() {}, onPrint() {}, onDownload() {} }));
-  const document = window.document;
-  assert.equal(document.querySelector('h2').textContent, 'Tu informe inicial SPM');
-  assert.equal(document.querySelector('.spm-elite-report__badge').textContent, 'Vista inicial de tu evaluación');
-  assert.deepEqual([...document.querySelectorAll('button')].map(button => button.textContent), ['Comenzar mi programa SPM Elite']);
-  assert.equal(document.querySelectorAll('[data-report-action="print"], [data-report-action="download"], a[download]').length, 0);
-  assert.ok(document.body.textContent.includes(boundary));
-  assert.ok(!document.body.textContent.includes('PAID_'));
-  assert.equal(document.querySelectorAll('.spm-elite-report__value-list li').length, 2);
-  assert.doesNotMatch(document.body.textContent, /\.\.\.|…|prediagnóstico|diagnóstico|\$/i);
-  window.close();
-});
-
-test('primary combinations have equal card markup and support remains a separate section', () => {
-  for (const count of [1, 2, 3, 4]) {
-    const priorities = Array.from({ length: count }, (_, index) => ({ key: `priority-${index}`, title: `Prioridad ${index + 1}`, text: 'Texto fiel a las respuestas.' }));
-    const { window } = domFor(initialReportMarkup(initial({ priorities })));
-    const cards = [...window.document.querySelectorAll('.spm-elite-report__priorities li')];
-    assert.equal(cards.length, count);
-    assert.equal(new Set(cards.map(card => card.className)).size, 1);
-    assert.ok(cards.every(card => card.querySelector('h4')));
-    assert.equal(window.document.querySelectorAll('.spm-elite-report__support li').length, 1);
-    assert.equal(window.document.querySelectorAll('ol').length, 0);
+test('the free reading ends inline with precisely three dots and an accessible lock, then one benefit and one CTA', () => {
+  for (const ending of ['.', '...', '…']) {
+    const report = initial({
+      findings: [{ title: 'PAID_FINDING_SECRET' }], baseline: { dimensions: [{ title: 'PAID_BASELINE_SECRET' }] },
+      plan: 'PAID_PLAN_SECRET', progress: 'PAID_PROGRESS_SECRET',
+    });
+    report.summary.at(-1).text = report.summary.at(-1).text.slice(0, -1) + ending;
+    const { window } = domFor(initialReportMarkup(report, options));
+    const { document } = window;
+    assert.equal(document.querySelector('h2').textContent, report.title);
+    assert.match(document.querySelector('.r-label').textContent, /Evaluación gratuita/);
+    const narrative = document.querySelector('.r-narrative');
+    assert.equal(narrative.children.length, 2);
+    assert.equal(narrative.firstElementChild.textContent, report.summary[0].text);
+    assert.equal(narrative.lastElementChild.lastElementChild.textContent, 'erección...');
+    const marker = narrative.querySelector('p:last-child > .r-ending > .r-continuation[role="img"]');
+    assert.match(marker.getAttribute('aria-label'), /continúa dentro de SPM Elite/);
+    assert.equal(marker.querySelector('.r-ellipsis').textContent, '...');
+    assert.ok(marker.querySelector('.r-ellipsis + svg.r-lock[aria-hidden="true"]'));
+    assert.equal(document.querySelectorAll('.r-lock').length, 1);
+    const next = narrative.nextElementSibling;
+    assert.equal(next.querySelector('h3').textContent, report.nextStep.title);
+    assert.equal(next.querySelector('p').textContent, report.nextStep.text);
+    assert.deepEqual([...document.querySelectorAll('button')].map(button => button.textContent), ['Quiero mi programa']);
+    assert.equal(document.querySelectorAll(exportsSelector + ',.r-calendar,.r-approach').length, 0);
+    assert.doesNotMatch(document.body.textContent, /PAID_|Actividad 1|prediagnóstico|diagnóstico|descargar|imprimir/i);
     window.close();
   }
 });
 
-test('all report prose and keys are escaped in initial and complete rendering', () => {
+test('review guidance precedes the preview and remains visible on incomplete assessments', () => {
+  for (const status of ['ready', 'incomplete']) {
+    const report = initial({ status, safety: { level: 'review', title: 'Revisión', text: 'Consulta antes de avanzar.', notes: ['Nota adicional.'] } });
+    const { window } = domFor(initialReportMarkup(report, options));
+    const safety = window.document.querySelector('.spm-elite-report__safety--review');
+    assert.match(safety.textContent, /Consulta antes de avanzar/);
+    assert.ok(safety.textContent.includes('Nota adicional.'));
+    assert.ok(safety.nextElementSibling.matches('.r-narrative'));
+    assert.equal(window.document.querySelectorAll('.r-lock').length, status === 'ready' ? 1 : 0);
+    window.close();
+  }
+});
+
+test('all visible fields including health guidance, plan, schedule and action labels are escaped', () => {
   const attack = '<img src=x onerror="window.__executed=true"><script>bad()</script>&"\'';
   const entry = { key: attack, title: attack, text: attack };
-  const report = initial({
-    summary: [entry], priorities: [entry], supportAreas: [entry],
-    sectionTitles: { summary: attack, priorities: attack, supportAreas: attack },
-    safety: { level: 'review', title: attack, text: attack, items: [entry] },
-    nextStep: { title: attack, text: attack, items: [attack], enabled: false }
-  });
-  const full = complete({ ...report, kind: 'complete', title: attack, badge: attack,
-    findings: [{ title: attack, items: [{ ...entry, responseLabel: attack }] }],
-    baseline: { dimensions: [{ title: attack, observations: [{ question: attack, responseLabel: attack }] }] }
-  });
-  for (const markup of [initialReportMarkup(report), completeReportMarkup(full)]) {
+  const fields = {
+    badge: attack, summary: [entry], plan: attack, progress: attack,
+    safety: { level: 'review', title: attack, text: attack, items: [entry], notes: [attack] },
+    nextStep: { title: attack, text: attack, buttonLabel: attack, enabled: true }
+  };
+  const malicious = { ...options, schedule: schedule.map(day => day.map(card => ({ ...card, title: attack }))) };
+  for (const markup of [initialReportMarkup(initial(fields), malicious), completeReportMarkup(complete(fields), malicious)]) {
     const { window } = domFor(markup);
-    assert.equal(window.document.querySelectorAll('script,img,[onerror]').length, 0);
-    assert.ok(window.document.body.textContent.includes(attack));
-    assert.equal(window.document.querySelector('[data-report-key]').dataset.reportKey, attack);
+    const { document } = window;
+    assert.equal(document.querySelectorAll('script,img,[onerror],[onclick],[data-report-key]').length, 0);
+    for (const el of document.querySelectorAll('.r-head .r-label,.r-narrative,.r-approach,.r-week li strong,aside,button')) {
+      assert.ok(el.textContent.includes(attack));
+    }
+    assert.equal(document.querySelector('button').textContent, attack);
     window.close();
   }
 });
@@ -101,68 +115,82 @@ test('accessible sections reference unique headings with a consistent hierarchy'
   window.close();
 });
 
-test('incomplete and urgent reports suppress conversion while retaining orientation', () => {
-  for (const overrides of [
-    { status: 'incomplete' },
-    { safety: { level: 'urgent', title: 'Atención inmediata', text: 'Busca atención ahora.', items: [] } },
-    { nextStep: { title: 'Completa tu evaluación', text: 'Faltan respuestas para orientar tu recorrido.', items: [], enabled: false } }
-  ]) {
-    const { window } = domFor(initialReportMarkup(initial(overrides), { onContinue() {} }));
-    assert.equal(window.document.querySelectorAll('button').length, 0);
-    assert.ok(window.document.querySelector('.spm-elite-report__next'));
-    if (overrides.safety) assert.ok(window.document.querySelector('.spm-elite-report__safety--urgent'));
+test('urgent care suppresses the entire narrative, notes, calendar and checkout on both surfaces', () => {
+  const safety = { level: 'urgent', title: 'Atención inmediata', text: 'Acude a urgencias ahora.', notes: ['PRIVATE_NOTE'], items: [{ title: 'Señal urgente' }] };
+  for (const status of ['ready', 'incomplete']) {
+    for (const [build, render] of [[initial, initialReportMarkup], [complete, completeReportMarkup]]) {
+      const { window } = domFor(render(build({ safety, status }), options));
+      const { document } = window;
+      const warning = document.querySelector('.spm-elite-report__safety--urgent');
+      assert.match(warning.textContent, /Acude a urgencias ahora/);
+      assert.match(warning.textContent, /Señal urgente/);
+      assert.doesNotMatch(document.body.textContent, /PRIVATE_NOTE|Quiero mi programa|Actividad 1/);
+      assert.equal(document.querySelectorAll('button,.r-next,.r-narrative,.r-lock,.r-calendar,.r-approach').length, 0);
+      window.close();
+    }
+  }
+});
+
+test('incomplete and disabled previews retain orientation without lock or checkout', () => {
+  for (const overrides of [{ status: 'incomplete' }, { nextStep: { title: 'Lectura parcial', text: 'Revisa tus respuestas.', enabled: false } }]) {
+    const { window } = domFor(initialReportMarkup(initial(overrides), options));
+    assert.equal(window.document.querySelectorAll('button,.r-lock').length, 0);
+    assert.ok(window.document.querySelector('.r-next'));
+    window.close();
+  }
+  const { window } = domFor(completeReportMarkup(complete({ status: 'incomplete' }), options));
+  assert.equal(window.document.querySelectorAll('button,.r-lock,.r-calendar,.r-approach').length, 0);
+  window.close();
+});
+
+test('complete reading shows its plan before a collapsed 28-day calendar and never exports', () => {
+  const report = complete(), source = JSON.stringify(report);
+  const { window } = domFor(completeReportMarkup(report, { ...options, expandedDetails: true }));
+  const { document } = window;
+  assert.equal(document.querySelector('h2').textContent, report.title);
+  assert.deepEqual([...document.querySelectorAll('button')].map(b => b.dataset.reportAction), ['continue']);
+  assert.equal(document.querySelector('button').textContent, 'Comenzar mi recorrido');
+  assert.equal(document.querySelectorAll(exportsSelector + ',.r-lock,details[open]').length, 0);
+  const plan = document.querySelector('.r-approach');
+  assert.equal(plan.querySelector('p').textContent, report.plan);
+  assert.equal(plan.querySelector('.r-question').textContent, report.progress);
+  const calendar = document.querySelector('details.r-calendar');
+  assert.equal(plan.nextElementSibling, calendar);
+  assert.equal(calendar.querySelector('summary').textContent, 'Ver mi ruta de 28 días');
+  assert.equal(calendar.querySelectorAll('.r-week').length, 4);
+  assert.equal(calendar.querySelectorAll('.r-week > ol > li').length, 28);
+  assert.deepEqual([...calendar.querySelectorAll('ol strong')].map(e => e.textContent), schedule.map(day => day[0].title));
+  assert.equal(calendar.querySelectorAll('.r-extra').length, 28);
+  assert.match(calendar.querySelector('.r-timing').textContent, /día 14.*día 28/);
+  calendar.querySelector('summary').click();
+  assert.ok(calendar.open);
+  assert.equal(JSON.stringify(report), source);
+  assert.throws(() => completeReportMarkup(initial()), /complete/);
+  assert.throws(() => initialReportMarkup(report), /initial/);
+  window.close();
+});
+
+test('an invalid or missing schedule never creates calendar rows', () => {
+  for (const candidate of [undefined, schedule.slice(1), [...schedule.slice(1), null]]) {
+    const { window } = domFor(completeReportMarkup(complete(), { schedule: candidate }));
+    assert.equal(window.document.querySelectorAll('details,button').length, 0);
+    assert.ok(window.document.querySelector('.r-approach'));
     window.close();
   }
 });
 
-test('full report renders authorized projection details and only explicitly supplied export actions', () => {
-  const report = complete();
-  const { window } = domFor(completeReportMarkup(report, { onDownload() {}, onPrint() {}, onContinue() {} }));
-  assert.deepEqual([...window.document.querySelectorAll('button')].map(button => button.dataset.reportAction), ['continue', 'download', 'print']);
-  assert.ok(window.document.querySelector('.spm-elite-report__findings').textContent.includes('Tu firmeza actual'));
-  assert.ok(window.document.querySelector('.spm-elite-report__baseline').textContent.includes('¿Cómo describes tu firmeza?'));
-  assert.ok(!window.document.body.textContent.includes('initial-assessment'));
-  const { window: noActionsWindow } = domFor(completeReportMarkup(report));
-  assert.equal(noActionsWindow.document.querySelectorAll('[data-report-action="print"], [data-report-action="download"]').length, 0);
-  assert.throws(() => completeReportMarkup(initial()), /complete/);
-  assert.throws(() => initialReportMarkup(report), /initial/);
-  window.close(); noActionsWindow.close();
-});
-
-test('complete report presents the route before labelled collapsible details and keeps all source observations', () => {
-  const report = complete(), source = JSON.stringify(report);
-  const { window } = domFor(completeReportMarkup(report, { onContinue() {} }));
-  const document = window.document, details = [...document.querySelectorAll('details.spm-elite-report__details')];
-  assert.equal(details.length, 2);
-  assert.deepEqual(details.map(detail => detail.querySelector('summary').textContent), ['Tu evaluación en detalle', 'Tu punto de partida']);
-  assert.ok(details.every(detail => !detail.open));
-  assert.ok(document.querySelector('.spm-elite-report__next').compareDocumentPosition(details[0]) & window.Node.DOCUMENT_POSITION_FOLLOWING);
-  assert.ok(document.querySelector('.spm-elite-report__priorities').compareDocumentPosition(details[0]) & window.Node.DOCUMENT_POSITION_FOLLOWING);
-  assert.match(details[0].textContent, /Tu firmeza actual/);
-  assert.match(details[0].textContent, /Tu respuesta: 3/);
-  assert.match(details[1].textContent, /¿Cómo describes tu firmeza\?/);
-  details[0].querySelector('summary').click();
-  assert.equal(details[0].open, true);
-  assert.equal(JSON.stringify(report), source, 'presentation does not change the report model');
-  window.close();
-});
-
-test('print and downloadable markup include every complete-report detail, then restore the reading view', () => {
+test('printing cannot automatically expand private report details or create export controls', () => {
   const { window } = domFor('');
-  const mounted = mountCompleteReport(window.document.getElementById('report'), complete());
-  const details = [...mounted.element.querySelectorAll('details.spm-elite-report__details')];
-  details[0].open = true;
-  window.dispatchEvent(new window.Event('beforeprint'));
-  window.dispatchEvent(new window.Event('beforeprint'));
-  assert.ok(details.every(detail => detail.open));
-  window.dispatchEvent(new window.Event('afterprint'));
-  assert.deepEqual(details.map(detail => detail.open), [true, false]);
+  const mounted = mountCompleteReport(window.document.getElementById('report'), complete(), options);
+  const weeks = [...mounted.element.querySelectorAll('details.r-week')];
+  weeks[0].open = true;
+  for (const event of ['beforeprint', 'afterprint']) {
+    window.dispatchEvent(new window.Event(event));
+    assert.deepEqual(weeks.map(detail => detail.open), [true, false, false, false]);
+    assert.equal(mounted.element.querySelectorAll(exportsSelector).length, 0);
+  }
   mounted.destroy();
-  window.dispatchEvent(new window.Event('beforeprint'));
-  assert.deepEqual(details.map(detail => detail.open), [true, false], 'destroy removes print listeners');
-  const exported = domFor(completeReportMarkup(complete(), { expandedDetails:true }));
-  assert.equal(exported.window.document.querySelectorAll('details[open]').length, 2);
-  window.close(); exported.window.close();
+  window.close();
 });
 
 test('initial action invokes the supplied continuation once while pending and cleanup removes listeners', async () => {
@@ -187,31 +215,31 @@ test('initial action invokes the supplied continuation once while pending and cl
   window.close();
 });
 
-test('full export callbacks receive the report and failures expose a safe accessible status', async () => {
+test('continuation failures expose a safe accessible status and permit retry', async () => {
   const { window } = domFor('');
   const report = complete();
-  const calls = [];
+  let calls = 0;
   const mounted = mountCompleteReport(window.document.getElementById('report'), report, {
-    onPrint(received) { assert.equal(received, report); calls.push('print'); },
-    onDownload(received) { assert.equal(received, report); calls.push('download'); throw new Error('PRIVATE_SERVER_ERROR'); }
+    ...options, onContinue(received) { assert.equal(received, report); if (++calls === 1) throw Error('PRIVATE_SERVER_ERROR'); }
   });
-  mounted.element.querySelector('[data-report-action="print"]').click();
-  await settle();
-  mounted.element.querySelector('[data-report-action="download"]').click();
-  await settle();
-  assert.deepEqual(calls, ['print', 'download']);
+  const button = mounted.element.querySelector('[data-report-action="continue"]');
+  button.click(); await settle();
   const status = mounted.element.querySelector('[role="status"]');
   assert.ok(!status.hidden);
-  assert.equal(status.textContent, 'No pudimos preparar tu informe. Inténtalo de nuevo.');
+  assert.equal(status.textContent, 'No pudimos continuar. Inténtalo de nuevo.');
   assert.ok(!mounted.element.textContent.includes('PRIVATE_SERVER_ERROR'));
-  assert.ok(!mounted.element.querySelector('[data-report-action="download"]').disabled);
+  assert.ok(!button.disabled);
+  button.click(); await settle();
+  assert.equal(calls, 2);
+  assert.ok(status.hidden);
+  mounted.destroy();
   window.close();
 });
 
 test('mounting without a continuation callback does not expose an active dead action', () => {
   const { window } = domFor('');
   const mounted = mountInitialReport(window.document.getElementById('report'), initial());
-  assert.ok(mounted.element.querySelector('button').disabled);
+  assert.equal(mounted.element.querySelector('button'), null);
   assert.throws(() => mountInitialReport(null, initial()), /container/);
   window.close();
 });

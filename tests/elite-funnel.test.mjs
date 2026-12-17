@@ -232,8 +232,19 @@ test('production landing retrieves the server projection at the top then request
   assert.deepEqual(calls[0], { url: ELITE_API, payload: { op: 'preview' } });
   report.querySelector('[data-report-action="continue"]').click(); await settle();
   assert.deepEqual(calls[1], { url: ELITE_API, payload: { op: 'checkout' } });
+  window.document.querySelector('[data-start-program]').click(); await settle();
+  assert.equal(calls.length, 2);
   assert.deepEqual(destinations, ['https://checkout.example/elite/session']);
-  assert.ok(!window.document.body.textContent.includes('193.000'));
+  assert.equal(report.querySelector('.r-continuation .r-ellipsis').textContent, '...');
+  assert.ok(report.querySelector('.r-continuation svg.r-lock'));
+  assert.equal(report.querySelector('.r-next .offer-price').textContent, '$193.000 COP Pago único');
+  assert.equal(window.document.querySelector('[data-offer] .offer-price').textContent, '$193.000 COP Pago único');
+  assert.equal(window.document.querySelector('[data-offer]').hidden, false);
+  assert.equal(report.querySelector('.trial-details').getAttribute('href'), '#elite-program-title');
+  assert.equal(report.querySelector('.trial-details').textContent, 'Conocer SPM Elite');
+  assert.equal(window.document.querySelectorAll('[data-payment],[data-simulate],[data-spm-report="complete"],[data-complete-host]').length, 0);
+  assert.equal(window.document.querySelector('[data-evaluate-fallback]').hidden, true);
+  assert.equal(window.localStorage.length + window.sessionStorage.length, 0);
   controller.destroy(); window.close();
 });
 
@@ -259,6 +270,8 @@ test('a landing without assessment offers the free evaluation without an activat
   assert.match(window.document.querySelector('[data-landing-status]').textContent, /evaluación gratuita/);
   assert.ok(window.document.querySelector('[data-start-program]').hidden);
   assert.ok(!window.document.querySelector('[data-evaluate-fallback]').hidden);
+  assert.equal(window.document.querySelector('[data-evaluate-fallback]').getAttribute('href'), './evaluacion.html');
+  assert.ok(window.document.querySelector('[data-offer]').hidden);
   controller.destroy(); window.close();
 });
 
@@ -268,10 +281,13 @@ test('review landing uses only the local assessment and continues to the separat
   window.sessionStorage.setItem(ELITE_REVIEW_KEY, JSON.stringify({ version: 1, mode: 'review', motives, answers: answersFor(motives), assessmentId: 'review-test' }));
   const destinations = [];
   const controller = await mountEliteLanding(window.document.querySelector('[data-elite-landing]'), {
-    assessment, buildInitialReport, fetch: () => { throw new Error('Review must not fetch production data'); }, navigate: url => destinations.push(url)
+    mode: 'live', assessment, buildInitialReport, fetch: () => { throw new Error('Review must not fetch production data'); }, navigate: url => destinations.push(url)
   });
   const button = window.document.querySelector('[data-report-action="continue"]');
-  assert.equal(button.textContent, 'Continuar revisión del programa');
+  assert.equal(button.textContent, 'Quiero mi programa');
+  assert.match(window.document.querySelector('.funnel-review-label').textContent, /sin cobros/i);
+  assert.equal(window.document.querySelector('[data-evaluate-fallback]').getAttribute('href'), './evaluacion-review.html');
+  assert.equal(button.previousElementSibling.textContent, '$193.000 COP Pago único');
   button.click(); await settle();
   assert.deepEqual(destinations, ['./review.html']);
   assert.equal(window.document.querySelectorAll('[data-spm-report="complete"]').length, 0);
@@ -284,24 +300,90 @@ test('urgent results keep clinical orientation visible and suppress every commer
   const report = buildInitialReport({ ...assessment, motives, answers: answersFor(motives, { s_cardiac: true }) });
   const controller = await mountEliteLanding(window.document.querySelector('[data-elite-landing]'), { fetch: async () => response({ report }) });
   assert.ok(window.document.querySelector('.spm-elite-report__safety--urgent'));
+  assert.ok(window.document.querySelector('[data-commercial]').hidden);
+  assert.ok(window.document.querySelector('[data-offer]').hidden);
+  assert.equal(window.document.querySelectorAll('.r-continuation,.r-next').length, 0);
   assert.equal(window.document.querySelectorAll('[data-report-action="continue"]').length, 0);
   assert.ok(window.document.querySelector('[data-start-program]').hidden);
   controller.destroy(); window.close();
 });
 
-test('handoff destinations are constrained and review mode is never activated by a URL query', async () => {
+test('handoff destinations are constrained and review mode cannot be activated by URL flags or mount options', async () => {
   assert.equal(safeLandingURL(undefined, base), './landing.html');
   assert.equal(safeLandingURL('https://spmdigitalwellness.lovable.app/catalogo/elite#spm-ticket=opaque', base), 'https://spmdigitalwellness.lovable.app/catalogo/elite#spm-ticket=opaque');
   assert.equal(safeLandingURL('https://attacker.example/landing.html', base), null);
   assert.equal(safeLandingURL('https://spmdigitalwellness.lovable.app/other', base), null);
   assert.equal(safeCheckoutURL('javascript:alert(1)', base), null);
+  assert.equal(safeCheckoutURL('./review.html', base), null);
+  assert.equal(safeCheckoutURL('./index.html', base), null);
+  assert.equal(safeCheckoutURL('/elite/', base), 'https://spm.example/elite/');
   assert.equal(safeCheckoutURL('https://user:secret@checkout.example/', base), null);
   assert.equal(safeCheckoutURL('http://checkout.example/', base), null);
-  const { window } = new JSDOM(fs.readFileSync(new URL('../premium-v2/elite/landing.html', import.meta.url), 'utf8'), { url: base + 'landing.html?review=true' });
-  const operations = [];
-  const controller = await mountEliteLanding(window.document.querySelector('[data-elite-landing]'), { fetch: async (url, init) => { operations.push(JSON.parse(init.body).op); return response({ report: reportFor() }); } });
-  assert.deepEqual(operations, ['preview']);
-  assert.equal(window.document.querySelector('[data-report-action="continue"]').textContent, 'Comenzar mi programa SPM Elite');
+  const html = fs.readFileSync(new URL('../premium-v2/elite/landing.html', import.meta.url), 'utf8');
+  for (const mode of [undefined, 'review']) {
+    const { window } = new JSDOM(html, { url: base + 'landing.html?review=true&caso=firmness-control&sinEvaluacion=1#review' });
+    const operations = [], destinations = [];
+    window.sessionStorage.setItem(ELITE_REVIEW_KEY, JSON.stringify({ version: 1, mode: 'review', motives: ['desire'], answers: answersFor(['desire']) }));
+    const controller = await mountEliteLanding(window.document.querySelector('[data-elite-landing]'), {
+      mode, assessment, buildInitialReport() { throw new Error('Public pages cannot compute a review locally'); },
+      fetch: async (url, init) => {
+        const payload = JSON.parse(init.body);
+        operations.push(payload);
+        return response(payload.op === 'preview' ? { report: reportFor() } : { checkoutUrl: 'https://checkout.example/order' });
+      },
+      navigate: url => destinations.push(url)
+    });
+    assert.deepEqual(operations, [{ op: 'preview' }]);
+    assert.equal(window.document.querySelector('[data-report-action="continue"]').textContent, 'Quiero mi programa');
+    window.document.querySelector('[data-start-program]').click(); await settle();
+    assert.deepEqual(operations, [{ op: 'preview' }, { op: 'checkout' }]);
+    assert.deepEqual(destinations, ['https://checkout.example/order']);
+    controller.destroy(); window.close();
+  }
+});
+
+test('both call-to-action buttons share one checkout and page restoration invalidates stale responses', async () => {
+  const { window } = page('landing.html');
+  const operations = [], destinations = [];
+  let finish;
+  const controller = await mountEliteLanding(window.document.querySelector('[data-elite-landing]'), {
+    fetch: async (url, init) => {
+      const { op } = JSON.parse(init.body);
+      operations.push(op);
+      if (op === 'preview') return response({ report: reportFor() });
+      return new Promise(resolve => { finish = resolve; });
+    },
+    navigate: url => destinations.push(url)
+  });
+  const action = window.document.querySelector('[data-report-action="continue"]');
+  const second = window.document.querySelector('[data-start-program]');
+  second.click(); action.click();
+  assert.ok(second.disabled && action.disabled);
+  assert.deepEqual(operations, ['preview', 'checkout']);
+  window.dispatchEvent(new window.PageTransitionEvent('pagehide', { persisted: true }));
+  assert.equal(controller.getReport(), null);
+  assert.ok(!window.document.querySelector('[data-spm-report]'));
+  assert.ok(window.document.querySelector('[data-offer]').hidden);
+  window.dispatchEvent(new window.PageTransitionEvent('pageshow', { persisted: true }));
+  await settle();
+  assert.deepEqual(operations, ['preview', 'checkout', 'preview']);
+  assert.equal(window.document.querySelectorAll('[data-spm-report="initial"]').length, 1);
+  assert.equal(window.document.querySelectorAll('.r-next .offer-price').length, 1);
+  finish(response({ checkoutUrl: 'https://checkout.example/old' })); await settle();
+  assert.deepEqual(destinations, []);
+  assert.ok(!second.disabled);
+  controller.destroy(); window.close();
+});
+
+test('landing rejects a full report even if the endpoint supplied it as a preview', async () => {
+  const { window } = page('landing.html');
+  const report = { ...reportFor(), kind: 'complete', title: 'PRIVATE_COMPLETE_REPORT' };
+  const controller = await mountEliteLanding(window.document.querySelector('[data-elite-landing]'), { fetch: async () => response({ report }) });
+  assert.equal(controller.getReport(), null);
+  assert.equal(window.document.querySelectorAll('[data-spm-report]').length, 0);
+  assert.doesNotMatch(window.document.body.textContent, /PRIVATE_COMPLETE_REPORT/);
+  assert.ok(window.document.querySelector('[data-offer]').hidden);
+  assert.ok(!window.document.querySelector('[data-landing-retry]').hidden);
   controller.destroy(); window.close();
 });
 

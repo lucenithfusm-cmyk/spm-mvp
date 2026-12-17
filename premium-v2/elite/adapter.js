@@ -11,6 +11,7 @@ function clearNotice(force=false){if(returnNotice&&(force||!same(returnNotice.sc
 // Reuse the photographs from the approved movement library. The layout crops
 // out the library card's printed dose; the assigned day's own guidance remains.
 const movementPhotos={
+ 'mov.06':{image:'assets/activity/cards-v1/02-entrenamiento-fuerza.jpg',imageAlt:'Entrenamiento de fuerza funcional.'},
  'mov.07':{image:'assets/activity/cards-v1/01-caminata-cardio-moderado.jpg',imageAlt:'Hombre caminando al aire libre junto al agua.'},
  'mov.09':{image:'assets/activity/cards-v1/05-bailar-y-moverte.jpg',imageAlt:'Hombre bailando en una actividad grupal.'}
 };
@@ -21,8 +22,13 @@ function wrapPresentation(){
   const replacements=new Map();
   const present=a=>{
    if(replacements.has(a))return replacements.get(a);
-   const photo=a.kind==='wellness'&&a.tip?.category==='movement'?movementPhotos[a.tip.id]:null;
-   const shown=photo?{...a,tip:{...a.tip,...photo,day:Number(c.day),elitePhoto:true}}:a;
+   if(a.kind!=='wellness'||a.tip?.category!=='movement')return a;
+   // The source catalogue identifies the exercise. Only the Elite calendar
+   // determines the day shown on the card and announced to screen readers.
+   const day=Number(c.day),photo=movementPhotos[a.tip.id];
+   const tip={...a.tip,day,imageAlt:'Movimiento del día '+day+' · '+a.tip.title};
+   if(photo)Object.assign(tip,photo,{elitePhoto:true});
+   const shown={...a,tip};
    replacements.set(a,shown);return shown;
   };
   return {...plan,assignments:plan.assignments.map(present),required:plan.required.map(present),resources:plan.resources.map(present)};

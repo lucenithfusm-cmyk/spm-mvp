@@ -102,7 +102,8 @@ function validateState(s, localReview = false) {
   for (const [day, rows] of Object.entries(s.daily)) {
     const d = Number(day);
     if (!Number.isInteger(d) || String(d) !== day || d < 1 || d > (localReview ? 28 : s.day) || !plain(rows)) fail('invalid_state');
-    const entries = assignmentsForDay(baseline.route, d);
+    // Historical records are checked against the original, revalidated signed plan.
+    const entries = baseline.route.days[d];
     for (const [id, r] of Object.entries(rows)) {
       const a = entries.find(x => x.id === id);
       if (!a || !recordSatisfies(a, r, d)) fail('invalid_record');

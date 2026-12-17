@@ -1,8 +1,8 @@
 (function installEliteWelcome(root){
 'use strict';
 const title='Bienvenido a SPM Elite';
-const intro='Durante 28 días seguirás un recorrido construido a partir de tu evaluación, con prácticas y recursos de SPM Control y SPM Vitality.';
-const rhythm='En Hoy encontrarás tu práctica y los recursos que la acompañan. Tus avances quedan guardados para continuar desde donde vas.';
+const intro='Tus respuestas nos ayudaron a elegir qué trabajar primero, cómo combinar las prácticas y con qué frecuencia repetirlas durante estos 28 días.';
+const rhythm='Hoy conocerás tu informe completo y harás tu primera práctica. Al volver, retomarás tu recorrido donde lo dejaste.';
 const support='Tu guía reúne las áreas que seleccionaste y recursos compartidos como respiración, Pelvic Floor Lab y focalización sensorial.';
 const checkins='Tu evaluación inicial define tu punto de partida. Revisa tu evolución en los días 14 y 28.';
 const closing='Un día a la vez, a tu ritmo.';

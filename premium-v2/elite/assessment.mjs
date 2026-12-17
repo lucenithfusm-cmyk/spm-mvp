@@ -391,7 +391,7 @@ export function mountAssessment(container, options = {}) {
       const answers = relevantAnswers(assessment.questions, state.motives, state.answers, policy);
       let landingUrl = './landing.html';
       if (mode === 'review') {
-        const build = options.buildInitialReport ?? (await import('./report-model.mjs')).buildInitialReport;
+        const build = options.buildInitialReport ?? (await import('./report-model.mjs?v=elite16final')).buildInitialReport;
         const report = build({ questions: assessment.questions, responseScales: assessment.responseScales, motives: state.motives, answers });
         if (report.status !== 'ready') throw Object.assign(new Error('Incomplete review'), { code: 'incomplete_assessment' });
         const assessmentId = `review-${window.crypto?.randomUUID?.() ?? Date.now().toString(36)}`;
@@ -428,7 +428,7 @@ export function mountAssessment(container, options = {}) {
     if (status) status.textContent = 'Preparando este caso de ejemplo.';
     try {
       const answers = exampleAnswers(assessment, policy, scenario);
-      const build = options.buildInitialReport ?? (await import('./report-model.mjs')).buildInitialReport;
+      const build = options.buildInitialReport ?? (await import('./report-model.mjs?v=elite16final')).buildInitialReport;
       const report = build({ questions:assessment.questions, responseScales:assessment.responseScales, motives:scenario.motives, answers });
       if (report.status !== 'ready') throw new Error('Incomplete example report.');
       const record = { version:1, mode:'review', assessmentId:`review-${window.crypto?.randomUUID?.() ?? Date.now().toString(36)}`,

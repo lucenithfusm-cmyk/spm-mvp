@@ -49,13 +49,7 @@ async function open(){
  try{
   const rows=await checkpoint.readRows(captured,day);
   if(!same()){if(dialog===owned)close(false);return false;}
-  owned.querySelector('[data-elite-evolution-content]').innerHTML=checkpoint.historyReport(rows,day,{assessmentData:c.assessmentData,catalog:root.ENGINE?.assessment})+'<div class="elite-checkpoint-actions"><button type="button" class="btn sec" data-elite-evolution-copy>Copiar mi informe</button></div><p role="status" aria-live="polite" data-elite-evolution-status></p>';
-  owned.querySelector('[data-elite-evolution-copy]').onclick=async()=>{
-   if(!same())return;
-   const report=owned.querySelector('[data-elite-report]');
-   try{await navigator.clipboard.writeText(report.innerText||report.textContent);if(same())owned.querySelector('[data-elite-evolution-status]').textContent='Informe copiado.';}
-   catch{if(same())owned.querySelector('[data-elite-evolution-status]').textContent='Puedes seleccionar y copiar el texto del informe.';}
-  };
+  owned.querySelector('[data-elite-evolution-content]').innerHTML=checkpoint.historyReport(rows,day,{assessmentData:c.assessmentData,catalog:root.ENGINE?.assessment,checkins:c.checkins,safety:c.safety});
   return true;
  }catch{
   if(same())owned.querySelector('[data-elite-evolution-content]').innerHTML='<p role="status">No pudimos recuperar tus seguimientos. Cierra este informe y vuelve a abrir Mi evolución para reintentar.</p>';

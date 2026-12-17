@@ -1,8 +1,10 @@
 const { test }=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const { JSDOM }=require('../labs/desire/node_modules/jsdom');
+const { JSDOM }=require('jsdom');
 const api=require('../premium-v2/elite/checkpoint.js');
 const src=fs.readFileSync(path.join(__dirname,'../premium-v2/elite/checkpoint.js'),'utf8');
-const engine=require('./helpers/agenda-harness.cjs')().window.ENGINE.assessment;
+const catalog={window:{}};
+require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname,'../premium-v2/engine.js'),'utf8'),catalog);
+const engine=catalog.window.ENGINE.assessment;
 const motives=['erection','ejaculation','desire','confidence'];
 const context={productKey:'elite',motives,assessmentData:{motives,answers:{e_firm:5,ej_control:2,d_desire:1,c_fail:4,l_sleep:2}}};
 const draft=()=>({metrics:{firmness:3,control:2,desire:1,confidence:2,comfort:3,sleep:4,skill:null},reflection:'Reconozco mejor lo que me ayuda.',continuity:'Retomaré mi práctica esta semana.'});
@@ -99,6 +101,106 @@ test('predominant confidence needs two steps and cannot submit or edit a checkpo
 
 test('report escapes free text and never makes scale values from absent responses',()=>{
  const d=draft();d.reflection='<img src=x onerror=alert(1)>';d.continuity='<script>alert(2)</script>';
- const r=api.createRecord(28,d,context),html=api.report({28:r},28,false,{assessmentData:context.assessmentData,catalog:engine});
+ const r=api.createRecord(28,d,context),html=api.report({28:r},28,true,{assessmentData:context.assessmentData,catalog:engine});
  assert.doesNotMatch(html,/<img|<script/);assert.match(html,/&lt;img/);assert.equal(api.baselineFromAssessment({answers:{e_firm:0},motives:['erection']},engine).length,0);
+});
+
+test('all 63 Elite domain combinations keep guidance specific and final results out of history',async()=>{
+ const {DOMAINS,composeRoute}=await import('../premium-v2/elite/route-policy.mjs');
+ const a=api.createRecord(14,draft(),context);
+ const b=api.createRecord(28,{...draft(),reflection:'PRIVATE_FINAL_REFLECTION'},context);
+ const checkins=[7,14,21,28].map(day_number=>({day_number,note:'NOTE_'+day_number+' <img src=x>'}));
+ for(let mask=1;mask<64;mask++){
+  const goals=DOMAINS.filter((_,i)=>mask&(1<<i)),route=composeRoute({motives:goals});
+  assert.equal(Object.values(route.days).flat().filter(a=>a.kind==='program-checkpoint').length,2);
+  for(const m of [14,28])assert.ok(route.days[m].some(a=>a.id==='program-checkpoint'&&a.optional&&!a.required));
+  const rows={14:a,28:b},opts={assessmentData:{motives:goals,route},checkins};
+  const final=api.report(rows,28,true,opts),mid=api.report(rows,14,false,opts);
+  assert.equal(api.report(rows,28,false,opts),'');
+  assert.match(mid,/data-elite-midpoint/);assert.match(mid,/NOTE_7/);assert.match(mid,/NOTE_14/);
+  assert.doesNotMatch(mid,/NOTE_21|NOTE_28|PRIVATE_FINAL|data-elite-final/);
+  for(const day of [1,2,7,14,21,27,28]){
+   const history=api.historyReport(rows,day,opts);
+   assert.doesNotMatch(history,/NOTE_28|PRIVATE_FINAL|data-elite-final|INFORME FINAL|Día 28|Felicitaciones/);
+   if(day<14)assert.doesNotMatch(history,/NOTE_14|NOTE_21/);
+  }
+  assert.match(final,/PRIVATE_FINAL_REFLECTION/);
+  assert.match(final,/Lo que has aprendido/);assert.match(final,/Cómo continuar/);assert.match(final,/Cuándo consultar/);
+  for(const d of [7,14,21,28])assert.match(final,new RegExp('NOTE_'+d+' &lt;img'));
+  for(const html of [mid,final]){
+   assert.doesNotMatch(html,/<img|clipboard|Copiar mi informe|download|window.print/);
+   for(const key of DOMAINS)assert.equal(html.includes('data-elite-area="'+key+'"'),goals.includes(key));
+  }
+ }
+});
+
+test('Hoy opens the report after closing day 28 with or without optional answers, never before',async()=>{
+ for(const fill of [false,true]){
+  const h=harness(28,['confidence']);
+  try{
+   const app=h.w.SPM_PROGRAM_CHECKPOINT;
+   h.w.SPM_DAILY_RECORDS.readCheckpoints=async()=>h.saves.map(save=>({day_number:save.day,metadata:save.record}));
+   const activity=app.assignment(h.c);
+   assert.equal(app.closingMarkup(),'');
+   assert.ok(await app.open(activity));
+   assert.ok(h.host.querySelector('[data-elite-checkpoint]'));
+   assert.equal(h.host.querySelector('[data-elite-show-report]'),null);
+   if(fill){
+    for(let i=0;i<2;i++){
+     for(const field of h.host.querySelectorAll('fieldset'))field.querySelector('[data-value="na"]').click();
+     h.host.querySelector('[data-elite-forward]').click();await tick();
+    }
+    assert.equal(h.saves.length,1);assert.ok(h.host.querySelector('[data-elite-saved]'));
+   }
+   assert.equal(h.host.querySelector('[data-elite-report]'),null);
+   h.c.completed=[28];h.c.cycleStatus='completed';
+   assert.match(app.closingMarkup(),/Completaste/);
+   assert.ok(await app.open(app.assignment(h.c)));
+   assert.ok(h.host.querySelector('[data-elite-final-report]'));
+   assert.equal(Boolean(h.host.querySelector('table')),fill);
+   assert.equal(h.host.querySelector('[data-elite-copy],a[download]'),null);
+   assert.doesNotMatch(h.host.textContent,/Copiar|Imprimir|Descargar|SCPM/);
+   h.host.querySelector('[data-elite-back]').click();assert.deepEqual(h.home,['today','home']);
+   assert.ok(await app.open(app.assignment(h.c)));
+   assert.ok(h.host.querySelector('[data-elite-final-report]'));
+   h.c.day=2;h.w.dispatchEvent(new h.w.Event('spm:resourcecontext'));
+   assert.equal(h.host.querySelector('[data-elite-report]'),null);
+   assert.equal(await app.open(activity),false);assert.equal(app.closingMarkup(),'');
+  }finally{h.close();}
+ }
+});
+
+test('no manufactured progress, duplicate notes, or recommendation to continue through a safety pause',()=>{
+ const datum={motives:['optimization'],route:{supportDomains:['wellbeing']},answers:{h_has_condition:true,h_cv:true}};
+ const r=api.createRecord(28,draft(),datum);
+ const opts={assessmentData:datum,checkins:[{day_number:28,note:r.reflection}],safety:'review'};
+ const html=api.report({28:r},28,true,opts);
+ assert.match(html,/data-elite-area="wellbeing"/);assert.match(html,/data-elite-area="lifestyle"/);
+ assert.match(html,/controles médicos/);assert.match(html,/mantener en pausa/);
+ assert.doesNotMatch(html,/Valoraciones que aumentaron|entrenamiento físico|diabetes|hipertensión/);
+ assert.equal(html.split(r.reflection).length,2);
+ assert.equal(api.report({28:r},28,true,{...opts,safety:'urgent'}),'');
+});
+
+test('the shared daily screen closes a voluntary final day and reopens the report from Hoy',async()=>{
+ const h=harness(28,['confidence']);
+ try{
+  const {w,c}=h,d=w.document;
+  d.body.innerHTML='<main id="plan"></main>';
+  w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
+  w.HTMLDialogElement.prototype.close=function(){this.open=false;};
+  w.SPM_AGENDA={register(){},resolve:state=>({ok:true,assignments:[w.SPM_PROGRAM_CHECKPOINT.assignment(state)],required:[],resources:[]})};
+  w.SPM_COMPLETE_DAILY_PRACTICE=async day=>{c.completed=[day];c.cycleStatus='completed';};
+  w.eval(fs.readFileSync(path.join(__dirname,'../premium-v2/daily-practice-v1.js'),'utf8'));
+  await tick();w.SPM_DAILY_PRACTICE.open();
+  assert.equal(d.querySelector('[data-elite-final-report]'),null);
+  d.querySelector('#spmDailyComplete').click();
+  d.querySelector('[data-confirm-day]').click();await tick();
+  d.querySelector('[data-closing-report]').click();await tick();
+  assert.ok(d.querySelector('[data-elite-final-report]'));
+  d.querySelector('[data-elite-back]').click();await tick();
+  d.querySelector('[data-daily-view="today"]').click();
+  d.querySelector('[data-daily-open="program-checkpoint"]').click();await tick();
+  assert.equal(d.querySelectorAll('[data-elite-final-report]').length,1);
+ }finally{h.close();}
 });

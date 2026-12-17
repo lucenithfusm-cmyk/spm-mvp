@@ -49,9 +49,14 @@ function harness() {
 test('the two real Elite entry pages opt into the independent eight-insight controller',()=>{
   for(const p of ['evaluacion.html','evaluacion-review.html']){
     const html=read('premium-v2/elite/'+p);
-    assert.match(html,/elite-insights-v2\.js/);
-    assert.match(html,/elite-insights-v2\.css/);
-    assert.match(html,/assessment\.mjs\?v=20261215-eight-approved/);
+    const {document}=new JSDOM(html).window;
+    const scripts=[...document.scripts].map(el=>el.getAttribute('src'));
+    assert.deepEqual(scripts.slice(-3),[
+      './pausas/film.js?v=elite16final','./pausas/elite-insights-v2.js?v=elite16final','./assessment.mjs?v=elite16final'
+    ]);
+    assert.equal(scripts.filter(src=>src.includes('elite-insights-v2.js')).length,1);
+    assert.ok(document.querySelector('link[href="./pausas/elite-insights-v2.css?v=elite16final"]'));
+    assert.equal(document.body.dataset.eliteMode,p==='evaluacion.html'?'live':'review');
     assert.doesNotMatch(html,/evaluation-refresh-v1\.js|spm-insight-audio-v1\.js/);
   }
   const assessment=read('premium-v2/elite/assessment.mjs');
@@ -126,4 +131,34 @@ test('restored drafts avoid repetitions and replay Never advances by itself',()=
     h.w.SPM_ELITE_INSIGHTS_PREVIEW.close();
     assert.equal(h.$('.spmEliteInsightOverlay'),null);
   } finally{h.close()}
+});
+
+test('approved cinematic pauses adapt to 62 questionnaire lengths and complete only once',()=>{
+  const {plan,controller}=require('../premium-v2/elite/pausas/elite-insights-v2.js');
+  for(let total=3;total<=64;total++){
+    const expected=total>=40?[1,2,3,4,5,6,7,8]:total>=32?[1,2,3,4,5,6,8]:
+      total>=24?[1,2,3,4,6,8]:total>=16?[1,2,3,5,8]:[1,2,5,8];
+    assert.deepEqual(plan(total),expected);
+    const shown=[];
+    let pending=null,done=0;
+    const flow=controller((n,progress,finish)=>{
+      shown.push(n);pending=finish;
+      assert.equal(progress,(done+1)/total);
+      assert.equal(n===8,done===total-1);
+    },()=>{},()=>{});
+    for(let i=1;i<=total;i++){
+      const ctx={total,position:i,isLast:i===total};
+      const advance=()=>flow.advance('q'+i,()=>done++,ctx);
+      advance();
+      if(pending){
+        advance();
+        assert.equal(done,i-1);
+        pending();pending();pending=null;
+      }
+      assert.equal(done,i);
+    }
+    assert.deepEqual(shown,total===3?[1,2,8]:expected);
+    assert.deepEqual(flow.snapshot().seen,shown);
+    assert.equal(flow.snapshot().answered.length,total);
+  }
 });

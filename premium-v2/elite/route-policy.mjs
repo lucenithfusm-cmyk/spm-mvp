@@ -208,8 +208,37 @@ export function composeRoute({ motives, profile = {}, answers = {} } = {}) {
   });
 }
 
+// Keep signed v1 plans intact. These generic worksheets repeat the guided
+// lesson's own exercise, sometimes on another day within the same week.
+const sharedLessons = new Map([
+  ['worksheet:lifestyle:1:main', 'confidence:day:1'],
+  ['worksheet:desire:18:support-worksheet', 'confidence:day:18'],
+  ['worksheet:ejaculation:23:main', 'confidence:day:23']
+]);
+function distinctLessons(rows, ids) {
+  const visible = rows.filter(a => !sharedLessons.has(a.contentId) || !ids.has(sharedLessons.get(a.contentId)));
+  return visible.map((a, i) => {
+    let item = a;
+    if (a.contentId === 'worksheet:lifestyle:1:main') {
+      item = { ...a, title:'Mi registro de hábitos', optional:true, required:false };
+    }
+    // The connection intake is presented as voluntary in the approved module.
+    if (a.contentId === 'connection:day:1') item = { ...a, optional:true, required:false };
+    if (a.kind === 'program-checkpoint' && a.milestone === 28) item = {...a, title:'Mi revisión de cierre · SPM Elite'};
+    if (!i && item.role !== 'primary' && !item.optional) item = {...item, role:'primary'};
+    return item;
+  });
+}
+export function activeAgenda(route) {
+  const ids = new Set(Object.values(route.days).flat().map(a => a.contentId));
+  return { ...route, days:Object.fromEntries(Object.entries(route.days).map(([day, rows]) =>
+    [day, distinctLessons(rows, ids)])) };
+}
 export function assignmentsForDay(route, day) {
   if (route?.routeVersion !== ROUTE_VERSION || route?.scheduleVersion !== SCHEDULE_VERSION ||
       !Number.isInteger(day) || day < 1 || day > 28 || !Array.isArray(route.days?.[day])) throw Error('invalid_route');
-  return clone(route.days[day]);
+  const rows = route.days[day];
+  const ids = rows.some(a => sharedLessons.has(a.contentId)) ?
+    new Set(Object.values(route.days).flat().map(a => a.contentId)) : new Set();
+  return clone(distinctLessons(rows, ids));
 }

@@ -7,12 +7,13 @@ import { createHandler, MAX_REQUEST_BYTES } from '../supabase/functions/spm-elit
 
 const now = new Date('2026-12-13T15:00:00Z');
 const clone = x => JSON.parse(JSON.stringify(x));
-function snapshot(welcome = false) {
+function snapshot(welcome = false, patch = {}) {
   const motives = ['erection', 'ejaculation'], answers = {};
   for (const q of assessment.queue(questions, motives)) {
     if (!assessment.visible(q, answers)) continue;
     answers[q.id] = q.type === 'boolean' ? false : q.type === 'scale5' ? 5 : q.type === 'scale5_reverse' ? 1 : q.type === 'text' ? 'Prueba' : q.options[0].value;
   }
+  Object.assign(answers, patch);
   const state = initialState({ assessmentId: 'assessment-a', motives, answers }); state.welcomeSeen = welcome;
   return { productKey: 'elite', scheduleVersion: VERSION, userId: 'user-a', planId: 'plan-a', revision: 0, state };
 }
@@ -74,10 +75,15 @@ test('complete report is released only after entitled snapshot and recorded welc
   const body = await response.json();
   assert.equal(body.report.kind, 'complete');
   assert.equal(body.report.placement, 'after-welcome');
-  assert.equal(body.report.baseline.source, 'initial-assessment');
-  assert.ok(body.report.findings.some(s => s.key === 'erection'));
-  assert.ok(body.report.findings.some(s => s.key === 'ejaculation'));
-  assert.match(body.report.nextStep.text, /ya está preparada/);
+  assert.equal(body.report.version, 'spm-elite-report-v7');
+  assert.equal(body.report.status, 'ready');
+  assert.match(JSON.stringify(body.report.summary), /firmeza|erección/i);
+  assert.match(JSON.stringify(body.report.summary), /puntos fuertes/);
+  assert.ok(body.report.plan.trim());
+  assert.ok(body.report.progress.trim());
+  assert.deepEqual(body.report.checkpoints, [14, 28]);
+  assert.equal(body.report.nextStep.buttonLabel, 'Comenzar mi recorrido');
+  assert.doesNotMatch(JSON.stringify(body.report), /"baseline"|"findings"|"scores"|"answers"|"questionId"|assessment-a|plan-a|user-a/);
   assert.equal(h.calls.write.length, 1, 'report delivery is read only');
   assert.equal((await h.handler(request({ op: 'report' }))).status, 409);
   assert.match(response.headers.get('cache-control'), /private, no-store/);
@@ -123,5 +129,17 @@ test('read validates corrupt persisted data before returning any report or state
     assert.equal(response.status, 503);
     assert.equal((await response.json()).report, undefined);
   }
+  assert.equal(h.calls.write.length, 0);
+});
+
+test('the authorized narrative combines reported changes and excludes private free text', async () => {
+  const saved = snapshot(true, { e_maint: 1, e_position: 4, ej_control: 1, h_meds: true, h_mednames: 'PRIVATE-DRUG', h_medchange: 'no' });
+  const h = harness({ read: async () => saved });
+  const response = await h.handler(request({ op: 'report', planId: 'plan-a' }));
+  assert.equal(response.status, 200);
+  const { report } = await response.json();
+  assert.match(JSON.stringify(report.summary), /firmeza|erección/i);
+  assert.match(JSON.stringify(report), /eyacul/i);
+  assert.doesNotMatch(JSON.stringify(report), /PRIVATE-DRUG|h_mednames/);
   assert.equal(h.calls.write.length, 0);
 });
