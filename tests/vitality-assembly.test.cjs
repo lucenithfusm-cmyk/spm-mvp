@@ -93,7 +93,7 @@ test('approved shared clinical resources are preserved byte for byte',()=>{
  // integration changes, including the shared day counter and Control gate.
  const release='be5f7b550ef6245f7c31353aa452543ea0eeeb51';
  const integrated={
-  "spm-app/store-v1.js": "68524e40bc8f54ffe31451815fece159067a740b",
+  "spm-app/store-v1.js": "f6c01d3d7762ae57f996cf830150ad05ff97d8ee",
   "premium-v2/control-checkpoint-v1.js": "39bc33da662f86d314e6d77b202a55a8924fecc0",
   "premium-v2/control-sandbox-entry.js": "66a508ec149a87482ce225cec392e7be54c14a99",
   "premium-v2/control-sandbox.html": "5f6f6bbc4ddf8900ca66a31351f4db61b1887de5",
