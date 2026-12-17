@@ -89,3 +89,30 @@ test('bridge accepts only the official store for public projection and keeps cla
  assert.equal((await bridgeProxy(request({op:'exchange',ticket},'/api/spm-elite-bridge',{Origin:'https://foreign.invalid'}))).status,403);
  assert.equal((await OPTIONS(new Request(origin+'/api/spm-elite-bridge',{method:'OPTIONS',headers:{Origin:store}}))).status,204);
 });
+
+test('completed assessments always land on the approved same-origin page, even with the earlier store setting',async t=>{
+ configure(t);
+ const prior=process.env.SPM_ELITE_LANDING_URL;
+ t.after(()=>{if(prior===undefined)delete process.env.SPM_ELITE_LANDING_URL;else process.env.SPM_ELITE_LANDING_URL=prior;});
+ process.env.SPM_ELITE_LANDING_URL=store+'/catalogo/elite';
+ const ops=[];
+ const initial={kind:'initial',version:'spm-elite-report-v7',summary:[{text:'Ejemplo'}]};
+ globalThis.fetch=async(url,opts)=>{
+  const body=JSON.parse(opts.body);
+  ops.push([body.op,body.browserHash]);
+  if(body.op==='checkout')return Response.json({checkoutUrl:origin+'/elite/'});
+  return Response.json({assessmentId:id,report:initial},{status:body.op==='submit'?201:200});
+ };
+ const result=await proxy(request(fixture()));
+ assert.equal(result.status,201);
+ const value=await result.json();
+ assert.deepEqual(value.report,initial);
+ assert.equal(value.landingUrl,'/premium-v2/elite/landing.html');
+ const Cookie=result.headers.get('set-cookie').split(';')[0];
+ const preview=await proxy(request({op:'preview'},undefined,{Cookie}));
+ assert.deepEqual((await preview.json()).report,initial);
+ const purchase=await proxy(request({op:'checkout'},undefined,{Cookie}));
+ assert.equal((await purchase.json()).checkoutUrl,origin+'/elite/');
+ assert.deepEqual(ops.map(item=>item[0]),['submit','preview','checkout']);
+ assert.equal(new Set(ops.map(item=>item[1])).size,1);
+});

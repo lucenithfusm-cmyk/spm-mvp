@@ -11,31 +11,6 @@ export function safeCheckoutURL(value, base) {
   } catch { return null; }
 }
 
-// Only the separate review document has local answers. The public landing
-// presents the server's projection and never opens the assessment draft.
-function reviewLead(record, fallback) {
-  const goals = record.motives;
-  if (Array.isArray(goals)) {
-    if (goals.includes('wellbeing') && goals.includes('erection') && [1, 2].includes(record.answers.w_connect)) {
-      return '¿Qué cambia en tu excitación al pasar del juego previo a la penetración o al variar el ritmo? En Elite podrás trabajar la conexión sexual y la firmeza en una misma ruta.';
-    } else if (goals.includes('wellbeing') && goals.includes('desire') && [1, 2].includes(record.answers.w_connect)) {
-      return 'Las prácticas de deseo y conexión sexual te ayudarán a explorar qué despierta tu interés, qué te excita en pareja y cuándo disfrutas más del contacto.';
-    } else if (goals.includes('erection') && goals.includes('ejaculation')) {
-      return 'Si quieres mejorar la firmeza y tener más control al eyacular, vale la pena trabajar ambos objetivos juntos. Por ejemplo, ¿qué pasa con tu erección cuando bajas el ritmo?';
-    } else if (goals.length === 1) {
-      return ({
-        erection:'Querer mejorar la erección es motivo suficiente para elegir Elite. Empezar el encuentro y mantener la firmeza cuando cambia el ritmo son dos momentos distintos. Tu evaluación nos ayuda a saber cuál merece más atención.',
-        ejaculation:'Puedes elegir Elite para trabajar únicamente el control eyaculatorio. Tu evaluación nos orienta para saber si conviene empezar por reconocer que la excitación está subiendo o por aprender qué hacer cuando ya lo notas.',
-        desire:'En Elite explorarás qué despierta tu deseo sexual y cómo cambia con la estimulación. El juego previo, las fantasías y el ritmo del contacto te darán pistas para elegir lo que más disfrutas.',
-        confidence:'La preocupación puede aparecer antes del encuentro o cuando ya estás disfrutando. Entender en qué momento surge nos ayuda a elegir por dónde empezar.',
-        wellbeing:'En Elite vas a construir tu mapa personal de placer. Reconocerás qué estímulos te excitan, qué cambia al compartirlos con tu pareja y qué ritmo te ayuda a disfrutar del encuentro sexual.',
-        optimization:'Cuidar tu bienestar sexual también es una razón para elegir Elite. Tu evaluación nos ayuda a identificar qué hábitos encajan mejor en tu rutina.'
-      })[goals[0]] || fallback;
-    }
-  }
-  return fallback;
-}
-
 export async function mountEliteLanding(container, options = {}) {
   if (!container?.ownerDocument) throw new TypeError('Elite landing container required.');
   const document = container.ownerDocument, window = document.defaultView;
@@ -51,10 +26,10 @@ export async function mountEliteLanding(container, options = {}) {
     try { storage = options.storage ?? window.sessionStorage; } catch { storage = null; }
   }
   const commercial = container.querySelector('[data-commercial]');
-  const lead = container.querySelector('[data-elite-lead]');
-  const defaultLead = lead?.textContent;
-  const offer = container.querySelector('[data-offer]');
-  const price = offer?.querySelector('.offer-price');
+  const welcome = container.querySelector('[data-elite-welcome]');
+  const unlock = container.querySelector('[data-unlock-template]');
+  const offers = [...container.querySelectorAll('[data-offer]')];
+  const price = commercial?.querySelector('.offer-price');
   const reportHost = container.querySelector('[data-report-container]');
   const status = container.querySelector('[data-landing-status]');
   const checkoutStatus = container.querySelector('[data-checkout-status]');
@@ -62,7 +37,7 @@ export async function mountEliteLanding(container, options = {}) {
   const evaluateLinks = container.querySelectorAll('[data-evaluate-link]');
   const commerceButtons = [...container.querySelectorAll('[data-start-program]')];
   const exampleBanner = document.querySelector('[data-review-example-banner]');
-  if (!reportHost || !status || !checkoutStatus || !commercial || !price || !lead) throw new Error('Landing structure is incomplete.');
+  if (!reportHost || !status || !checkoutStatus || !commercial || !price || !welcome || !unlock?.content || !offers.length || !commerceButtons.length) throw new Error('Landing structure is incomplete.');
   for (const link of evaluateLinks) link.href = mode === 'review' ? './evaluacion-review.html' : './evaluacion.html';
   let report = null, mounted = null, destroyed = false, checkingOut = false, loadVersion = 0;
 
@@ -72,7 +47,14 @@ export async function mountEliteLanding(container, options = {}) {
   }
   function setCommercialAccess(enabled) {
     commercial.hidden = report?.safety?.level === 'urgent';
-    offer.hidden = !enabled;
+    welcome.hidden = !enabled;
+    for (const offer of offers) {
+      offer.hidden = !enabled;
+      if (!enabled && offer.hasAttribute('data-initial-passed')) {
+        offer.dataset.initialPassed = 'false';
+        offer.dataset.finalVisible = 'false';
+      }
+    }
     for (const button of commerceButtons) {
       button.hidden = !enabled;
       button.disabled = !enabled;
@@ -116,7 +98,6 @@ export async function mountEliteLanding(container, options = {}) {
   function reset() {
     ++loadVersion;
     checkingOut = false;
-    lead.textContent = defaultLead;
     container.setAttribute('aria-busy', 'true');
     report = null; mounted?.destroy(); mounted = null;
     reportHost.replaceChildren(); setCommercialAccess(false);
@@ -132,7 +113,7 @@ export async function mountEliteLanding(container, options = {}) {
     const version = loadVersion;
     message(status, 'Preparando tu informe inicial SPM.');
     try {
-      let result, review = null;
+      let result;
       if (mode === 'review') {
         const record = readReviewAssessment(storage);
         if (!record) throw Object.assign(new Error('Assessment missing'), { code: 'assessment_missing' });
@@ -144,7 +125,6 @@ export async function mountEliteLanding(container, options = {}) {
         if (!assessment?.questions?.length) throw new Error('Approved catalogue unavailable.');
         const build = options.buildInitialReport ?? (await import('./report-model.mjs?v=elite16final')).buildInitialReport;
         if (destroyed || version !== loadVersion) return;
-        review = record;
         const profile = window.SPM_ASSESSMENT_POLICY?.score(assessment.questions, record.motives, record.answers);
         result = { report: build({ profile, questions: assessment.questions, responseScales: assessment.responseScales, motives: record.motives, answers: record.answers }) };
       } else result = await postEliteOperation(fetcher, { op: 'preview' });
@@ -153,7 +133,9 @@ export async function mountEliteLanding(container, options = {}) {
       report = result.report;
       mounted = mountInitialReport(reportHost, report, { onContinue: checkout, idPrefix: 'elite-initial', titleLevel: 2 });
       if (canStart()) {
-        if (review) lead.textContent = reviewLead(review, defaultLead);
+        // The report renderer owns all clinical copy and the inline continuation.
+        const narrative = mounted.element.querySelector('.r-narrative');
+        if (narrative) narrative.after(unlock.content.cloneNode(true));
         const action = mounted.element.querySelector('[data-report-action="continue"]');
         if (!action) throw new Error('Missing report action.');
         action.textContent = 'Quiero mi programa';

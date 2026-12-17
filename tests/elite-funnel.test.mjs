@@ -450,3 +450,76 @@ test('live entry cannot invoke review examples through query flags, options or i
     controller.destroy(); window.close();
   }
 });
+
+const purchaseSelectors = ['[data-report-action="continue"]','.ec-purchase-sticky [data-start-program]','[data-final-purchase]'];
+test('commercial v8 keeps the welcome, the personal report, the continuation and the approved demonstrations in order',async()=>{
+ for(const motives of [['erection'],['desire','erection'],['confidence','ejaculation','desire'],['wellbeing'],['erection','ejaculation','confidence','desire','wellbeing','optimization']]){
+  const {window}=page('landing.html'), d=window.document;
+  const report=reportFor(motives), copy=structuredClone(report);
+  const control=await mountEliteLanding(d.querySelector('[data-elite-landing]'),{fetch:async()=>response({report})});
+  const parts=['[data-elite-welcome]','.r-narrative','.r-narrative + .ec-unlock-note','.r-next','#elite-program-title','.ec-evidence','[data-final-purchase]','.ec-footer'];
+  const sections=parts.map(x=>d.querySelector(x));
+  for(const [i,el] of sections.entries()){
+   assert.ok(el && !el.closest('[hidden]'),parts[i]);
+   if(i)assert.ok(sections[i-1].compareDocumentPosition(el)&window.Node.DOCUMENT_POSITION_FOLLOWING);
+  }
+  assert.equal(d.querySelectorAll('[data-commercial-reel]').length,4);
+  assert.equal(d.querySelectorAll('[data-offer]').length,2);
+  assert.equal(d.querySelectorAll('[data-elite-welcome],.ec-unlock-note').length,2);
+  assert.ok(d.querySelector('.r-narrative .r-ending .r-continuation .r-lock'));
+  assert.ok(d.querySelector('.r-next').textContent.includes(report.nextStep.text));
+  assert.deepEqual(control.getReport(),copy);
+  assert.ok(d.querySelector('.ec-sticky-meta').textContent.includes('$193.000 COP'));
+  assert.equal(d.querySelectorAll('.r-next [data-report-action="continue"]').length,1);
+  assert.equal(d.querySelectorAll('video').length,3);
+  control.destroy();window.close();
+ }
+});
+test('all three purchase actions use the same current checkout, disable together and never serialize the report',async()=>{
+ for(const selector of purchaseSelectors){
+  const {window}=page('landing.html'),d=window.document, requests=[],dest=[];
+  const control=await mountEliteLanding(d.querySelector('[data-elite-landing]'),{
+   fetch:async(url,init)=>{
+    assert.equal(url,ELITE_API);assert.equal(init.credentials,'same-origin');
+    const v=JSON.parse(init.body);requests.push(v);
+    return response(v.op==='preview'?{report:reportFor()}:{checkoutUrl:'https://spm.example/elite/'});
+   },navigate:url=>dest.push(url)
+  });
+  const button=d.querySelector(selector);
+  assert.ok(button&&!button.disabled&&!button.closest('[hidden]'),selector);
+  button.click();
+  for(const key of purchaseSelectors){assert.ok(d.querySelector(key).disabled);d.querySelector(key).click();}
+  await settle();
+  assert.deepEqual(requests,[{op:'preview'},{op:'checkout'}]);assert.deepEqual(dest,['https://spm.example/elite/']);
+  window.dispatchEvent(new window.PageTransitionEvent('pagehide',{persisted:true}));
+  assert.ok(d.querySelector('[data-elite-welcome]').hidden);
+  assert.ok(!d.querySelector('.ec-unlock-note'));
+  assert.ok([...d.querySelectorAll('[data-offer]')].every(o=>o.hidden));
+  control.destroy();window.close();
+ }
+});
+test('the example page handles each purchase action locally, free of charge',async()=>{
+ for(const selector of purchaseSelectors){
+  const {window}=page('landing-review.html'),d=window.document;
+  const motives=['erection','desire'],dest=[];
+  window.sessionStorage.setItem(ELITE_REVIEW_KEY,JSON.stringify({version:1,mode:'review',motives,answers:answersFor(motives),assessmentId:'sample'}));
+  const control=await mountEliteLanding(d.querySelector('[data-elite-landing]'),{
+   assessment,buildInitialReport,fetch:()=>assert.fail('a sample cannot open checkout'),navigate:url=>dest.push(url)
+  });
+  d.querySelector(selector).click();await settle();assert.deepEqual(dest,['./review.html']);
+  control.destroy();window.close();
+ }
+});
+test('urgent, expired, failed and incomplete sessions do not display the welcome or expose any purchase action',async()=>{
+ const motives=['erection'], urgent=buildInitialReport({...assessment,motives,answers:answersFor(motives,{s_cardiac:true})});
+ for(const result of [()=>response({report:urgent}),()=>response({error:'assessment_expired'},404),()=>response({error:'assessment_unavailable'},503),()=>response({report:{...reportFor(),status:'incomplete',nextStep:{enabled:false}}})]){
+  const {window}=page('landing.html'),d=window.document;
+  const control=await mountEliteLanding(d.querySelector('[data-elite-landing]'),{fetch:async()=>result()});
+  assert.ok(d.querySelector('[data-elite-welcome]').hidden);
+  assert.ok(!d.querySelector('.ec-unlock-note'));
+  assert.ok(!d.querySelector('[data-report-action="continue"]'));
+  assert.ok([...d.querySelectorAll('[data-offer]')].every(x=>x.hidden));
+  assert.ok([...d.querySelectorAll('[data-start-program]')].every(x=>x.hidden&&x.disabled));
+  control.destroy();window.close();
+ }
+});
