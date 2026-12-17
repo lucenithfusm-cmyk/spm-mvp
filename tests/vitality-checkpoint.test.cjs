@@ -56,7 +56,7 @@ test('initial firmness comes only from the approved practice without inventing o
 test('zero, non-evaluable, omitted and missing initial measurements remain distinct',()=>{
  const zero=baseline(0),unknown=make(14,null),later=make(28,3);
  assert.ok(checkpoint.validBaseline(zero));assert.ok(checkpoint.valid(unknown));
- const html=checkpoint.report({1:zero,14:unknown},28);
+ const html=checkpoint.report({1:zero,14:unknown},28,true);
  assert.match(html,/0 · Sin respuesta/);
  assert.match(html,/No evaluable/);
  assert.match(html,/Sin registro/);
@@ -76,14 +76,16 @@ test('report uses Vitality dimensions and approved continuity tone',()=>{
  assert.match(mid,/¡Vas por buen camino!/);
  assert.match(mid,/mitad de tu recorrido/);
  const final=checkpoint.report({},28,false),done=checkpoint.report({},28,true);
- assert.match(final,/¡Felicitaciones por llegar al día 28!/);
+ assert.equal(final,'','reaching day 28 alone must not release the final report');
  assert.doesNotMatch(final,/completaste tu recorrido/);
  assert.match(done,/¡Felicitaciones, completaste tu recorrido!/);
  assert.match(done,/entrenamiento físico/);
- assert.match(done,/inicio de un proceso/);
- assert.doesNotMatch(final,/control eyaculatorio|TLiV|PEDT|garantiza/i);
+ assert.match(done,/conocer la técnica es el punto de partida/);
+ assert.match(done,/la repetición y la constancia/);
+ assert.doesNotMatch(done,/control eyaculatorio|TLiV|PEDT|garantiza/i);
  const record=make(28);record.reflection='<script>bad()</script>';record.continuity='A & B';
- const escaped=checkpoint.report({28:record},28);
+ assert.equal(checkpoint.report({28:record},28),'','saving is independent from closing');
+ const escaped=checkpoint.report({28:record},28,true);
  assert.match(escaped,/&lt;script&gt;/);assert.match(escaped,/A &amp; B/);assert.doesNotMatch(escaped,/<script>/);
 });
 
@@ -91,18 +93,18 @@ test('firmness reports describe function and next focus without changing the app
  assert.equal(checkpoint.FIRMNESS[2][0],'Rigidez insuficiente');
  assert.equal(checkpoint.FIRMNESS[3][0],'Rigidez incompleta');
  for(const day of [14,28]){
-  const grade3=checkpoint.report({1:baseline(2),[day]:make(day,3)},day);
+  const grade3=checkpoint.report({1:baseline(2),[day]:make(day,3)},day,day===28);
   assert.match(grade3,/3 · Firmeza que permite penetrar/);
   assert.match(grade3,/Tu valoración describe una erección con firmeza que permite la penetración/);
   assert.match(grade3,/Tu siguiente foco de práctica/);
   assert.doesNotMatch(grade3,/Rigidez incompleta|Rigidez insuficiente|60|80|%|has penetrado/);
-  const grade2=checkpoint.report({1:baseline(3),[day]:make(day,2)},day);
+  const grade2=checkpoint.report({1:baseline(3),[day]:make(day,2)},day,day===28);
   assert.match(grade2,/2 · Rigidez parcial/);
   assert.match(grade2,/Reconoces una respuesta eréctil con rigidez/);
   assert.match(grade2,/todavía no permite penetrar/);
   assert.match(grade2,/respiración, atención a las sensaciones/);
   assert.doesNotMatch(grade2,/Rigidez incompleta|Rigidez insuficiente|%/);
-  const unavailable=checkpoint.report({1:baseline(3),[day]:make(day,null)},day);
+  const unavailable=checkpoint.report({1:baseline(3),[day]:make(day,null)},day,day===28);
   assert.doesNotMatch(unavailable,/data-vitality-firmness-report/,'a prior score cannot substitute the unmeasured current score');
  }
 });
@@ -118,11 +120,14 @@ test('weekly reflections remain real dated history, separate from clinical metri
  assert.match(mid,/Semana 1 · Día 7/);assert.match(mid,/Semana 2 · Día 14/);
  assert.match(mid,/percepción de progreso en ese momento: 0 de 4/);
  assert.doesNotMatch(mid,/Semana 3|Semana 4|Una medida antigua/);
- const final=checkpoint.report({14:make(14,2),28:make(28,3),weekly},28);
+ const rows={14:make(14,2),28:make(28,3),weekly};
+ assert.equal(checkpoint.report(rows,28,false),'');
+ assert.doesNotMatch(checkpoint.historyReport(rows,28),/Semana 4|Reflexión real de la semana 4/);
+ const final=checkpoint.report(rows,28,true);
  assert.match(final,/Semana 3 · Día 21/);assert.match(final,/Semana 4 · Día 28/);
  assert.match(final,/&lt;script&gt;Not an improvement&lt;\/script&gt;/);assert.doesNotMatch(final,/<script>|Una medida antigua/);
  assert.equal(checkpoint.evolution({14:make(14,2),28:make(28,3),weekly},28).comparable,0,'weekly progress never invents baseline firmness');
- assert.doesNotMatch(checkpoint.report({},28),/Reflexiones que ya guardaste/);
+ assert.doesNotMatch(checkpoint.report({},28,true),/Reflexiones que ya guardaste/);
  raw[2].answers.notes[0]='No he identificado cambios';assert.equal(JSON.stringify(raw),before);
  for(const day of [7,14,21,28]){
   const original=weeklyPractice(day);
@@ -168,11 +173,23 @@ test('checkpoint adapter preserves other products and immutable original APIs',(
  assert.equal(selector.vitalitySelectionAdapter,undefined);
  assert.equal(root.SPM_CONTROL_CHECKPOINT.open(),'original-control-open');
  assert.deepEqual(root.SPM_CONTROL_CHECKPOINT.selectActivities(selected,{...context,day:14}),selected);
- assert.deepEqual(root.SPM_CONTROL_CHECKPOINT.selectActivities(selected,{...context,day:28}),selected);
+ const scheduled=(day,title='Mi evaluación del día 28')=>day!==28?selected:
+  selected.map(a=>a.kind==='program-checkpoint'?{...a,title}:a);
+ for(const [state,title] of [
+  [{cycleStatus:'active',completed:[]},'Mi evaluación del día 28'],
+  [{cycleStatus:'completed'},'Mi informe final · Vitality'],
+  [{cycleStatus:'active',completed:[28]},'Mi informe final · Vitality']
+ ]){
+  const c={...context,day:28,...state};
+  const rows=root.SPM_CONTROL_CHECKPOINT.selectActivities(selected,c);
+  assert.deepEqual(structuredClone(rows),scheduled(28,title));
+  assert.equal(root.SPM_PROGRAM_CHECKPOINT.assignment(c).title,title);
+  assert.equal(selected[1].title,undefined,'selection cannot mutate shared agenda items');
+ }
  for(const day of [7,14,21,28]){
   const weekly={id:'de-confidence-'+day,kind:'confidence',sourceDay:day};
   const other={...weekly,id:'other-confidence'},differentSource={...weekly,sourceDay:11};
-  assert.deepEqual(root.SPM_CONTROL_CHECKPOINT.selectActivities([...selected,weekly,other,differentSource],{...context,day}),[...selected,other,differentSource]);
+  assert.deepEqual(structuredClone(root.SPM_CONTROL_CHECKPOINT.selectActivities([...selected,weekly,other,differentSource],{...context,day})),[...scheduled(day),other,differentSource]);
   assert.deepEqual(root.SPM_CONTROL_CHECKPOINT.selectActivities([...selected,weekly],{...context,day,productKey:'elite'}),[...selected,weekly]);
  }
  for(const day of [11,25]){

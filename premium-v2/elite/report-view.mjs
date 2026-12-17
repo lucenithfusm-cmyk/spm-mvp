@@ -11,14 +11,12 @@
 
 let instanceCount = 0;
 
-const PUBLIC_BOUNDARY = 'Este es el resumen inicial de tu evaluación. Al activar SPM Elite recibirás tu informe completo y comenzarás tu recorrido de 28 días.';
 
 const escapeText = value => String(value ?? '').replace(/[&<>"']/g, character => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[character]));
 
 const list = value => Array.isArray(value) ? value : [];
-const text = (value, fallback = '') => value == null || value === '' ? fallback : String(value);
 const hasCallback = value => typeof value === 'function';
 
 function context(report, expectedKind, options) {
@@ -40,27 +38,17 @@ function heading(level, title, id, className = '') {
   return `<h${level}${id ? ` id="${id}"` : ''}${className ? ` class="${className}"` : ''}>${escapeText(title)}</h${level}>`;
 }
 
-function cardSection(items, { title, name, className = '', ...ctx }) {
-  const entries = list(items);
-  if (!entries.length) return '';
-  const sectionId = `${ctx.idPrefix}-${name}`;
-  return `<section class="spm-elite-report__section ${className}" aria-labelledby="${sectionId}">
-    ${heading(ctx.sectionLevel, title, sectionId)}
-    <ul class="spm-elite-report__cards" role="list">${entries.map(item => `<li class="spm-elite-report__card" data-report-key="${escapeText(item.key)}">
-      ${heading(ctx.cardLevel, item.title, '')}
-      <p>${escapeText(item.text)}</p>
-    </li>`).join('')}</ul>
-  </section>`;
-}
-
 function safetyMarkup(safety, ctx) {
-  if (!safety || safety.level === 'none') return '';
+  if (!safety) return '';
+  const notes=list(safety.notes).map(t=>'<p>'+escapeText(t)+'</p>').join('');
+  if(safety.level==='none')return notes?'<aside class="r-advice"><b>Para tener en cuenta</b>'+notes+'</aside>':'';
   const tone = safety.level === 'urgent' ? 'urgent' : 'review';
   const id = `${ctx.idPrefix}-safety`;
   return `<aside class="spm-elite-report__safety spm-elite-report__safety--${tone}" aria-labelledby="${id}">
     ${heading(ctx.sectionLevel, safety.title, id)}
     ${safety.text ? `<p>${escapeText(safety.text)}</p>` : ''}
     ${list(safety.items).length ? `<ul>${safety.items.map(item => `<li>${item.title ? `<strong>${escapeText(item.title)}</strong> ` : ''}${escapeText(item.text)}</li>`).join('')}</ul>` : ''}
+    ${safety.level==="urgent"?"":notes}
   </aside>`;
 }
 
@@ -68,92 +56,99 @@ function actionButton(action, label, callback, className = '') {
   return `<button type="button" class="spm-elite-report__button ${className}" data-report-action="${action}"${hasCallback(callback) ? '' : ' disabled'}>${escapeText(label)}</button>`;
 }
 
-function nextStepMarkup(report, ctx, options) {
-  const step = report.nextStep;
-  if (!step) return '';
-  const initial = report.kind === 'initial';
-  const enabled = step.enabled === true && report.status !== 'incomplete' && report.safety?.level !== 'urgent';
-  const id = `${ctx.idPrefix}-next`;
-  // The initial boundary is explicit. Incomplete or urgent assessments retain
-  // the model's recovery/orientation text and never show the purchase action.
-  const boundary = initial && enabled ? PUBLIC_BOUNDARY : step.text;
-  return `<section class="spm-elite-report__next" aria-labelledby="${id}">
-    ${heading(ctx.sectionLevel, text(step.title, initial ? 'Tu evaluación continúa en SPM Elite' : 'Tu siguiente paso'), id)}
-    ${boundary ? `<p>${escapeText(boundary)}</p>` : ''}
-    ${list(step.items).length ? `<ul class="spm-elite-report__value-list">${step.items.map(item => `<li>${escapeText(item)}</li>`).join('')}</ul>` : ''}
-    ${enabled ? actionButton('continue', initial ? 'Comenzar mi programa SPM Elite' : text(step.buttonLabel, 'Continuar mi programa'), options.onContinue, 'spm-elite-report__button--primary') : ''}
-  </section>`;
+// A small decorative signature only, never a score or quantitative graphic.
+function signature(){
+  return '<svg class="r-mark" aria-hidden="true" viewBox="0 0 240 150" fill="none">'+
+    Array.from({length:13},(_,i)=>'<path d="M-6 '+(12+10*i)+' C 65 '+(150-i*8)+',105 '+(20+i*8)+',165 75 S 210 '+(95-i*4)+',260 '+(40+i*4)+'" stroke="'+(i===6?'#f2cb8a':'#75d4c8')+'" opacity="'+(i===6?1:.3)+'" stroke-width="'+(i===6?2:1)+'"/>').join('')+
+    '<circle cx="165" cy="75" r="22" stroke="#73e8d7" opacity=".4"/><circle cx="165" cy="75" r="11" fill="#103438" stroke="#eccc8e"/><circle cx="165" cy="75" r="4" fill="#f8d39a"/></svg>';
 }
-
-function mainSections(report, ctx) {
-  const titles = report.sectionTitles ?? {};
-  return cardSection(report.summary, { ...ctx, title: text(titles.summary, 'Lo que nos cuentas'), name: 'summary', className: 'spm-elite-report__summary' })
-    + cardSection(report.priorities, { ...ctx, title: text(titles.priorities, 'Tus prioridades de entrenamiento'), name: 'priorities', className: 'spm-elite-report__priorities' })
-    + cardSection(report.supportAreas, { ...ctx, title: text(titles.supportAreas, 'Áreas de apoyo'), name: 'support', className: 'spm-elite-report__support' });
+function wrapReport(report,ctx,inner){
+  const id=ctx.idPrefix+'-title';
+  return '<section class="spm-elite-report spm-elite-report--'+report.kind+'" data-spm-report="'+report.kind+'" aria-labelledby="'+id+'">'+
+    '<header class="r-head">'+signature()+'<p class="r-label">SPM Elite  ·  '+escapeText(report.badge)+'</p>'+
+    heading(ctx.titleLevel,report.kind==='initial'?'Tu informe inicial SPM':'Tu informe completo SPM',id)+'</header>'+
+    '<div class="r-content">'+safetyMarkup(report.safety,ctx)+inner+'<p data-report-status role="status" aria-live="polite" hidden></p></div></section>';
 }
-
-function findingsMarkup(report, ctx, options) {
-  const findings = list(report.findings);
-  if (!findings.length) return '';
-  const id = `${ctx.idPrefix}-findings`;
-  return `<details class="spm-elite-report__section spm-elite-report__details spm-elite-report__findings" aria-labelledby="${id}"${options.expandedDetails === true ? ' open' : ''}>
-    <summary>${heading(ctx.sectionLevel, 'Tu evaluación en detalle', id)}</summary>
-    ${findings.map(group => `<section class="spm-elite-report__finding-group">
-      ${heading(ctx.cardLevel, group.title, '')}
-      <dl>${list(group.items).map(item => `<div><dt>${escapeText(item.title)}</dt><dd>${escapeText(item.text)}</dd>${item.responseLabel ? `<dd class="spm-elite-report__response">Tu respuesta: ${escapeText(item.responseLabel)}</dd>` : ''}</div>`).join('')}</dl>
-    </section>`).join('')}
-  </details>`;
+function intro(report,ctx){
+  const paragraphs=list(report.summary);
+  if(!paragraphs.length)return '';
+  const end=report.kind==='initial'?continuation(report):'';
+  return '<div class="r-narrative">'+paragraphs.map((x,index)=>{
+    if(!end||index!==paragraphs.length-1)return '<p>'+escapeText(x.text)+'</p>';
+    // Keep the last word, the three dots and the lock on the same line on mobile.
+    const text=String(x.text).trimEnd().replace(/[.\u2026]+$/u,'');
+    const split=text.lastIndexOf(' ')+1;
+    return '<p>'+escapeText(text.slice(0,split))+'<span class="r-ending">'+
+      escapeText(text.slice(split))+end+'</span></p>';
+  }).join('')+'</div>';
 }
-
-function baselineMarkup(report, ctx, options) {
-  const dimensions = list(report.baseline?.dimensions).filter(item => list(item.observations).length);
-  if (!dimensions.length) return '';
-  const id = `${ctx.idPrefix}-baseline`;
-  return `<details class="spm-elite-report__section spm-elite-report__details spm-elite-report__baseline" aria-labelledby="${id}"${options.expandedDetails === true ? ' open' : ''}>
-    <summary>${heading(ctx.sectionLevel, 'Tu punto de partida', id)}</summary>
-    <p>Tus respuestas iniciales servirán como referencia para observar tu evolución durante el programa.</p>
-    ${dimensions.map(dimension => `<section class="spm-elite-report__finding-group">
-      ${heading(ctx.cardLevel, dimension.title, '')}
-      <dl>${list(dimension.observations).map(observation => `<div><dt>${escapeText(observation.question)}</dt><dd>${escapeText(observation.responseLabel)}</dd></div>`).join('')}</dl>
-    </section>`).join('')}
-  </details>`;
+function next(report,ctx,options){
+  const step=report.nextStep;
+  if(!step?.title||report.safety?.level==='urgent')return '';
+  const button=step.enabled===true&&report.status==='ready'&&hasCallback(options.onContinue)?
+    actionButton('continue',step.buttonLabel,options.onContinue,'r-primary'):'';
+  return '<section class="r-next">'+heading(ctx.sectionLevel,step.title,'')+'<p>'+escapeText(step.text)+'</p>'+button+'</section>';
 }
-
-function wrapReport(report, ctx, inner) {
-  const initial = report.kind === 'initial';
-  const titleId = `${ctx.idPrefix}-title`;
-  const title = initial ? 'Tu informe inicial SPM' : text(report.title, 'Tu informe completo SPM');
-  const badge = initial ? 'Vista inicial de tu evaluación' : text(report.badge, 'Tu evaluación completa');
-  return `<section class="spm-elite-report spm-elite-report--${report.kind}" data-spm-report="${report.kind}" aria-labelledby="${titleId}">
-    <header class="spm-elite-report__header">
-      <p class="spm-elite-report__badge">${escapeText(badge)}</p>
-      ${heading(ctx.titleLevel, title, titleId)}
-    </header>
-    ${inner}
-    <p class="spm-elite-report__status" data-report-status role="status" aria-live="polite" hidden></p>
-  </section>`;
+// Mark the end of a free preview without rendering any locked material.
+// Safety alerts and incomplete responses remain independent of the marker.
+function continuation(report){
+  if(report.status!=='ready'||!report.nextStep?.enabled||!list(report.summary).length)return '';
+  return '<span class="r-continuation" role="img" aria-label="El informe continúa dentro de SPM Elite.">'+
+    '<span class="r-ellipsis" aria-hidden="true">...</span>'+
+    '<svg class="r-lock" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+
+    '<path d="M7 10V7a5 5 0 0 1 10 0v3"/><rect x="4" y="10" width="16" height="12" rx="3" fill="currentColor" fill-opacity=".09"/>'+
+    '<circle cx="12" cy="15" r="1.35" fill="currentColor" stroke="none"/><path d="M12 16v2"/></svg></span>';
 }
-
-/** Public projection only; no findings, baseline, downloads or print controls. */
-export function initialReportMarkup(report, options = {}) {
-  const ctx = context(report, 'initial', options);
-  return wrapReport(report, ctx, mainSections(report, ctx) + safetyMarkup(report.safety, ctx) + nextStepMarkup(report, ctx, options));
+export function initialReportMarkup(report,options={}){
+  const ctx=context(report,'initial',options);
+  if(report.safety?.level==='urgent')return wrapReport(report,ctx,'');
+  return wrapReport(report,ctx,intro(report,ctx)+next(report,ctx,options));
 }
-
-/**
- * Rendering only: the caller must already have trusted access and complete the
- * welcome. Print/download controls exist only for callbacks supplied by caller.
- */
-export function completeReportMarkup(report, options = {}) {
-  const ctx = context(report, 'complete', options);
-  const exportActions = [
-    hasCallback(options.onDownload) ? actionButton('download', 'Descargar mi informe', options.onDownload, 'spm-elite-report__button--secondary') : '',
-    hasCallback(options.onPrint) ? actionButton('print', 'Imprimir mi informe', options.onPrint, 'spm-elite-report__button--secondary') : ''
-  ].join('');
-  const actions = exportActions ? `<div class="spm-elite-report__actions" role="group" aria-label="Acciones de tu informe completo">${exportActions}</div>` : '';
-  return wrapReport(report, ctx, mainSections(report, ctx) + safetyMarkup(report.safety, ctx) + nextStepMarkup(report, ctx, options) + findingsMarkup(report, ctx, options) + baselineMarkup(report, ctx, options) + actions);
+function weekView(schedule,ctx,primary){
+  if(!Array.isArray(schedule)||schedule.length!==28||schedule.some(d=>!Array.isArray(d)))return '';
+  const counts=(n,sing,plural)=>n+' '+(n===1?sing:plural);
+  function day(cards,n){
+    const main=cards.find(x=>x.role==='primary'&&!x.optional);
+    const support=cards.filter(x=>x!==main&&!x.optional);
+    const resources=cards.filter(x=>x.optional);
+    const listItems=items=>items.map(o=>'<li>'+escapeText(o.title)+'</li>').join('');
+    const extra=resources.length?'<li class="r-extra">Opcional</li>'+listItems(resources):'';
+    const more=(support.length||extra)?'<ul>'+listItems(support)+extra+'</ul>':'';
+    return '<li><span class="r-label">Día '+n+'</span><div>'+
+      (main?'<strong>'+escapeText(main.title)+'</strong>':'')+more+(!cards.length?'Sin actividades disponibles por ahora.':'')+'</div></li>';
+  }
+  function week(w){
+    const days=schedule.slice(w*7,w*7+7);
+    const activities=days.flat();
+    const area={erection:'la firmeza',ejaculation:'el control eyaculatorio',desire:'el deseo',confidence:'la confianza',wellbeing:'la conexión y el disfrute'}[primary];
+    const frequency=days.filter(rows=>rows.some(x=>x.trainingDomain===primary&&!x.optional)).length;
+    const focus=area&&frequency?'Esta semana dedicarás '+counts(frequency,'día','días')+' a trabajar '+area+'.':'';
+    const lab=activities.filter(x=>x.family==='pelvic_lab');
+    const strength=activities.filter(x=>x.family==='pelvic_strength').length;
+    const opt=lab.every(x=>x.optional);
+    const cadence=lab.length?'El trabajo de piso pélvico incluye '+
+      counts(lab.length,opt?'sesión opcional de reconocimiento':'sesión de reconocimiento',opt?'sesiones opcionales de reconocimiento':'sesiones de reconocimiento')+
+      (strength?' y '+counts(strength,'sesión opcional de fuerza','sesiones opcionales de fuerza'):'')+'.':'';
+    const note=[focus,cadence].filter(Boolean).join(' ');
+    return '<details class="r-week spm-elite-report__details"><summary>Semana '+(w+1)+'<span>Días '+(7*w+1)+' a '+(7*w+7)+'</span></summary>'+
+      (note?'<p>'+escapeText(note)+'</p>':'')+
+      '<ol>'+days.map((cards,j)=>day(cards,w*7+j+1)).join('')+'</ol></details>';
+  }
+  return '<section class="r-weeks" id="'+ctx.idPrefix+'-agenda" tabindex="-1">'+
+    '<p>Abre cada semana para ver el orden de las prácticas. Puedes elegir los recursos opcionales que te resulten útiles.</p>'+
+    [0,1,2,3].map(week).join('')+'</section>';
 }
-
+export function completeReportMarkup(report,options={}){
+  const ctx=context(report,'complete',options);
+  if(report.safety?.level==='urgent'||report.status!=='ready')return wrapReport(report,ctx,next(report,ctx,options));
+  const route=weekView(options.schedule,ctx,options.primary);
+  const plan=report.plan?'<section class="r-approach">'+heading(ctx.sectionLevel,'Cómo vamos a trabajarlo','')+
+    '<p>'+escapeText(report.plan)+'</p><p'+(report.progress?.includes('¿')?' class="r-question"':'')+'>'+escapeText(report.progress)+'</p></section>':'';
+  const schedule=route?'<details class="r-calendar"><summary>Ver mi ruta de 28 días</summary>'+route+
+    '<p class="r-timing">El día 14 revisarás tus avances. El día 28 tendrás tu evaluación de cierre y tu informe final.</p></details>':'';
+  const start=report.nextStep?.enabled&&hasCallback(options.onContinue)?actionButton('continue',report.nextStep.buttonLabel,options.onContinue,'r-primary'):'';
+  return wrapReport(report,ctx,intro(report,ctx)+plan+schedule+start);
+}
 function mountReport(container, report, options, markup) {
   if (!container || typeof container.querySelector !== 'function' || !('innerHTML' in container)) {
     throw new TypeError('A report container element is required.');
@@ -161,36 +156,10 @@ function mountReport(container, report, options, markup) {
   container.innerHTML = markup(report, options);
   const element = container.querySelector('[data-spm-report]');
   const status = element.querySelector('[data-report-status]');
-  const callbacks = { continue: options.onContinue };
-  if (report.kind === 'complete') {
-    callbacks.print = options.onPrint;
-    callbacks.download = options.onDownload;
-  }
   const cleanups = [];
   let destroyed = false;
-  if (report.kind === 'complete') {
-    const view = container.ownerDocument.defaultView;
-    let beforePrintState = null;
-    const expandForPrint = () => {
-      if (beforePrintState) return;
-      beforePrintState = [...element.querySelectorAll('details.spm-elite-report__details')].map(detail => ({ detail, open:detail.open }));
-      beforePrintState.forEach(({ detail }) => { detail.open = true; });
-    };
-    const restoreAfterPrint = () => {
-      beforePrintState?.forEach(({ detail, open }) => { detail.open = open; });
-      beforePrintState = null;
-    };
-    view?.addEventListener('beforeprint', expandForPrint);
-    view?.addEventListener('afterprint', restoreAfterPrint);
-    cleanups.push(() => {
-      view?.removeEventListener('beforeprint', expandForPrint);
-      view?.removeEventListener('afterprint', restoreAfterPrint);
-      restoreAfterPrint();
-    });
-  }
-  for (const button of element.querySelectorAll('[data-report-action]')) {
-    const action = button.dataset.reportAction;
-    const callback = callbacks[action];
+  for (const button of element.querySelectorAll('[data-report-action="continue"]')) {
+    const callback = options.onContinue;
     if (!hasCallback(callback)) continue;
     let pending = false;
     const listener = async () => {
@@ -204,7 +173,7 @@ function mountReport(container, report, options, markup) {
         await callback(report);
       } catch {
         if (!destroyed) {
-          status.textContent = action === 'continue' ? 'No pudimos continuar. Inténtalo de nuevo.' : 'No pudimos preparar tu informe. Inténtalo de nuevo.';
+          status.textContent = 'No pudimos continuar. Inténtalo de nuevo.';
           status.hidden = false;
         }
       } finally {

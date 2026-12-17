@@ -32,7 +32,9 @@ function harness(options={}){
  window.parent=central&&!options.invalidParent?parent:window;
  if(!options.delayedData)window.SPM_WEEK3_SCREENS=plain(screens);
  const spoken=[];
- const speechSynthesis={cancel(){},getVoices:()=>[],speak:u=>spoken.push(u.text)};
+ // Simulate each native utterance finishing so the real device coordinator
+ // can issue the remaining chunks of a long guide.
+ const speechSynthesis={cancel(){},getVoices:()=>[],speak(u){spoken.push(u.text);u.onend?.();}};
  window.speechSynthesis=speechSynthesis;
  const sandbox={window,document,location,history:{replaceState(){}},URLSearchParams,Date,Math,Promise,Object,Array,Set,Map,Number,String,JSON,Intl,
   speechSynthesis,SpeechSynthesisUtterance:class{constructor(text){this.text=text}},
@@ -54,7 +56,11 @@ function harness(options={}){
    if(kind==='day'&&q==='[data-day]')return el;
    return null;
   }};
+  const start=spoken.length;
   callbacks[(where===overlay?'overlay':'app')+'_click']({target});
+  const chunks=spoken.slice(start);
+  assert.ok(chunks.every(text=>text.length>0&&text.length<=160));
+  return chunks.join(' ');
  }
  function input(id,value,kind='text'){
   markup(id);const selector=kind==='range'?'input[type=range][data-control]':'textarea[data-control]';
@@ -206,43 +212,47 @@ test('guides remain specific across the previously repeated day 16, 20 and 21 st
   {day:21,step:1,first:'d21_01',second:'d21_02a'}
  ]){
   const h=harness({central:true,day});await h.ready();h.init({record:{step},history});
-  assert.equal(h.spoken.length,0,'No automatic guide on entry');assert.equal(h.screen(),first);h.click('audio-guide');
-  const before=h.spoken.at(-1);assert.equal(before,narration[first]['audio-guide']);
-  h.click('primary');assert.equal(h.screen(),second);h.click('audio-guide');
-  const after=h.spoken.at(-1);assert.equal(after,narration[second]['audio-guide']);assert.notEqual(after,before);
-  h.action('speak');assert.equal(h.spoken.at(-1),after,'Footer guide uses the same specific step');
+  assert.equal(h.spoken.length,0,'No automatic guide on entry');assert.equal(h.screen(),first);
+  const before=h.click('audio-guide');assert.equal(before,narration[first]['audio-guide']);
+  h.click('primary');assert.equal(h.screen(),second);
+  const after=h.click('audio-guide');assert.equal(after,narration[second]['audio-guide']);assert.notEqual(after,before);
+  assert.equal(h.action('speak'),after,'Footer guide uses the same specific step');
   assert.equal(h.completes().length,0,'Listening never completes a practice');
  }
 });
 
 test('the day 18 solo route and closure never require a conversation with a partner',async()=>{
  const h=harness({central:true,day:18});await h.ready();h.init();
- h.click('communication_route-solo');assert.equal(h.spoken.at(-1),narration.d18_01['communication_route-solo']);
- h.click('primary');h.click('primary');assert.equal(h.screen(),'d18_03a');h.click('audio-guide');
- assert.equal(h.spoken.at(-1),narration.d18_03a['audio-guide']);assert.match(h.spoken.at(-1),/a solas/);
- h.click('primary');assert.equal(h.screen(),'d18_04');h.click('audio-guide');
- assert.equal(h.spoken.at(-1),narration.d18_04['audio-guide']);assert.match(h.spoken.at(-1),/expresar o escribir/);
- assert.doesNotMatch(h.spoken.at(-1),/Si conversan|pregunta qué prefiere la otra|escucha su respuesta/i);
+ assert.equal(h.click('communication_route-solo'),narration.d18_01['communication_route-solo']);
+ h.click('primary');h.click('primary');assert.equal(h.screen(),'d18_03a');
+ const solo=h.click('audio-guide');
+ assert.equal(solo,narration.d18_03a['audio-guide']);assert.match(solo,/a solas/);
+ h.click('primary');assert.equal(h.screen(),'d18_04');
+ const closure=h.click('audio-guide');
+ assert.equal(closure,narration.d18_04['audio-guide']);assert.match(closure,/expresar o escribir/);
+ assert.match(closure,/Confirma la actividad sólo si la realizaste\.$/);
+ assert.doesNotMatch(closure,/Si conversan|pregunta qué prefiere la otra|escucha su respuesta/i);
  assert.equal(h.state().session[18].route,'solo');assert.equal(h.state().session[18].status,'draft');
 });
 
 test('choice and phase buttons use their own brief guide; deselection and clinical answers stay silent',async()=>{
- const h=harness();await h.ready();h.day(16);h.click('variant-solo');
- assert.equal(h.spoken.at(-1),narration.d16_01['variant-solo']);
- h.click('triad-0-0');assert.equal(h.spoken.at(-1),narration.d16_01['triad-0-0']);
- h.click('primary');h.click('sensate1_phases-sensate1_phases_1');
- assert.equal(h.spoken.at(-1),narration.d16_02['sensate1_phases-sensate1_phases_1']);
+ const h=harness();await h.ready();h.day(16);
+ assert.equal(h.click('variant-solo'),narration.d16_01['variant-solo']);
+ assert.equal(h.click('triad-0-0'),narration.d16_01['triad-0-0']);
+ h.click('primary');const phase=h.click('sensate1_phases-sensate1_phases_1');
+ assert.equal(phase,narration.d16_02['sensate1_phases-sensate1_phases_1']);
+ assert.match(phase,/En pareja, pide permiso antes de tocar\.$/);
  h.click('primary');h.click('primary');const count=h.spoken.length;
  h.click('comfortable-true');h.click('comfortable-null');h.click('confirm');
  assert.equal(h.spoken.length,count,'Clinical answers and confirmation do not add narration');
- const q=harness();await q.ready();q.day(20);q.click('primary');q.click('context_details-time');
- assert.equal(q.spoken.at(-1),narration.d20_02['context_details-time']);const selected=q.spoken.length;
+ const q=harness();await q.ready();q.day(20);q.click('primary');
+ assert.equal(q.click('context_details-time'),narration.d20_02['context_details-time']);const selected=q.spoken.length;
  q.click('context_details-time');assert.equal(q.spoken.length,selected,'Deselection stays silent');
 });
 
 test('missing optional narration data preserves a usable guide and control fallback',async()=>{
- const h=harness({withoutNarration:true});await h.ready();h.day(17);h.click('audio-guide');
- assert.match(h.spoken.at(-1),/contacto agradable.*ritmo que prefieres/);
- h.click('primary');h.click('rhythm_cues-slower');assert(h.spoken.at(-1).trim().length>0);
+ const h=harness({withoutNarration:true});await h.ready();h.day(17);
+ assert.match(h.click('audio-guide'),/contacto agradable.*ritmo que prefieres/);
+ h.click('primary');assert(h.click('rhythm_cues-slower').trim().length>0);
  assert.equal(h.screen(),'d17_02');assert.equal(h.state().session[17].status,'draft');
 });

@@ -5,36 +5,40 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#10342f">
   <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="robots" content="noindex,nofollow">
-  <meta name="description" content="SPM Elite: tu evaluación, tu informe y un recorrido de 28 días que integra control, firmeza, deseo y confianza.">
+  <meta name="description" content="SPM Elite · tu evaluación, tu informe y un recorrido de 28 días que integra control, firmeza, deseo y confianza.">
   <title>Tu informe y tu programa · SPM Elite</title>
   <link rel="icon" href="/spm-app/icons/spm-192.png">
-  <link rel="stylesheet" href="./funnel.css">
-  <link rel="stylesheet" href="./report.css">
+  <link rel="stylesheet" href="./funnel.css?v=elite16final">
+  <link rel="stylesheet" href="./report.css?v=elite16final">
 </head>
-<body class="elite-funnel" data-elite-mode="live">
+<body class="elite-funnel report-page" data-elite-mode="live">
   <a class="funnel-skip" href="#elite-landing">Ir a mi informe y programa</a>
   <header class="funnel-header"><a class="funnel-brand" href="./landing.html"><img src="/spm-app/icons/spm-192.png" width="44" height="44" alt=""><span><small>SPM DIGITAL WELLNESS</small><strong>SPM Elite</strong></span></a><a class="funnel-header-link" href="https://spmdigitalwellness.lovable.app/" rel="noreferrer">Web SPM</a></header>
-  <main class="funnel-main" id="elite-landing" data-elite-landing>
-    <h1 class="visually-hidden">SPM Elite: tu evaluación y tu programa</h1>
+  <main class="funnel-main" id="elite-landing" aria-busy="true" data-elite-landing>
+    <h1 class="visually-hidden">SPM Elite · tu evaluación y tu programa</h1>
     <section class="funnel-report-entry" aria-label="Tu informe inicial"><p class="funnel-notice" data-landing-status role="status" aria-live="polite">Preparando tu informe inicial SPM.</p><button class="funnel-button funnel-button--secondary" type="button" data-landing-retry hidden>Volver a cargar mi informe</button><div data-report-container></div></section>
     <p class="funnel-notice" data-checkout-status role="status" aria-live="polite" tabindex="-1" hidden></p>
-    <section class="funnel-commercial-hero" aria-labelledby="elite-program-title">
-      <p class="funnel-eyebrow">SPM ELITE · RECORRIDO DE 28 DÍAS</p>
-      <h2 id="elite-program-title">Tu experiencia merece una guía que te tenga en cuenta.</h2>
-      <p class="funnel-lead">SPM Elite reúne los recursos de SPM Control y SPM Vitality. Tu evaluación organiza las prioridades de tu recorrido: control de la eyaculación, erección y firmeza, deseo, confianza y bienestar sexual.</p>
-      <a class="funnel-button funnel-button--primary" href="./evaluacion.html" data-evaluate-link data-evaluate-fallback>Comenzar mi evaluación gratuita</a>
+    <section data-commercial class="funnel-commercial-hero" aria-labelledby="elite-program-title">
+      <p class="funnel-eyebrow">SPM ELITE · 28 DÍAS</p>
+      <h2 id="elite-program-title" tabindex="-1">Tu evaluación define por dónde empezar.</h2>
+      <p class="funnel-lead" data-elite-lead>Puedes concentrarte en una sola dificultad o trabajar varias a la vez. Tu recorrido se organiza en función de lo que quieres mejorar y de cómo lo estás viviendo.</p>
+      <p class="funnel-lead">SPM Elite integra prácticas de Control y Vitality en un programa de 28 días. Su sistema de planificación personalizada utiliza tus respuestas para decidir qué trabajar primero, cómo combinar las prácticas y con qué frecuencia repetirlas.</p>
+      <ol class="r-steps">
+        <li><b>Un punto de partida propio</b>En tu informe completo entenderás cómo se relacionan los hallazgos de tu evaluación y qué vamos a priorizar contigo.</li>
+        <li><b>Una guía para cada día</b>Verás la práctica principal, las actividades de apoyo y los recursos opcionales. Por ejemplo, el trabajo de piso pélvico puede centrarse en reconocer y relajar los músculos o incluir también ejercicios de fuerza, según tu evaluación y tus avances.</li>
+        <li><b>Dos momentos para revisar tus avances</b>El día 14 revisarás cómo vas. El día 28 recibirás tu informe de cierre con orientaciones para continuar.</li>
+      </ol>
+      <a class="funnel-button funnel-button--primary" href="./evaluacion.html" data-evaluate-link data-evaluate-fallback>Hacer mi evaluación gratuita</a>
+      <div data-offer hidden>
+        <p class="offer-price">$193.000 COP <span>Pago único</span></p>
+        <button class="spm-elite-report__button r-primary" type="button" data-start-program hidden disabled>Quiero mi programa</button>
+      </div>
     </section>
-    <section class="funnel-commercial-section" aria-labelledby="elite-work-title"><h2 id="elite-work-title">Un programa que conecta tus áreas de trabajo.</h2><div class="funnel-feature-grid">
-      <article class="funnel-feature"><span class="funnel-feature-tag">TUS PRIORIDADES</span><h3>Una o varias áreas, según tus respuestas.</h3><p>Tu recorrido puede reunir varios objetivos principales. Las áreas de apoyo acompañan ese trabajo cuando tu evaluación las identifica.</p></article>
-      <article class="funnel-feature"><span class="funnel-feature-tag">PRÁCTICA GUIADA</span><h3>Recursos para llevarlo a la práctica.</h3><p>Accede a las prácticas de Control y Vitality y a recursos compartidos como Pelvic Floor Lab, respiración y focalización sensorial.</p></article>
-      <article class="funnel-feature"><span class="funnel-feature-tag">TU EVOLUCIÓN</span><h3>Un punto de partida y revisiones con sentido.</h3><p>Tu evaluación inicial y tus registros ayudan a orientar el entrenamiento y a revisar tu evolución en los momentos intermedio y final.</p></article>
-    </div></section>
-    <section class="funnel-commercial-section" aria-labelledby="elite-access-title"><h2 id="elite-access-title">Así continúa tu experiencia en Elite.</h2><ol class="funnel-access-steps"><li><h3>Activa SPM Elite.</h3><p>Continúa desde tu informe inicial para acceder al programa.</p></li><li><h3>Recibe tu bienvenida y tu informe completo.</h3><p>Encontrarás la lectura completa de tus respuestas, tus prioridades y tu punto de partida. Ese informe sí podrás conservarlo.</p></li><li><h3>Comienza tu recorrido de 28 días.</h3><p>Avanza por las prácticas y registra tu experiencia para acompañar la evolución de tu guía.</p></li></ol></section>
-    <section class="funnel-commercial-close" aria-labelledby="elite-close-title"><h2 id="elite-close-title">Tu siguiente paso empieza con lo que nos has contado.</h2><p>Conoce tus prioridades y continúa con un programa que integra tus áreas de trabajo.</p><button class="funnel-button funnel-button--primary" type="button" data-start-program hidden>Comenzar mi programa SPM Elite</button><a class="funnel-button funnel-button--primary" href="./evaluacion.html" data-evaluate-link data-evaluate-fallback>Comenzar mi evaluación gratuita</a></section>
   </main>
   <noscript><p class="funnel-notice">Activa JavaScript para consultar tu informe y continuar con tu programa.</p></noscript>
   <footer class="funnel-footer">SPM Digital Wellness · <a href="https://spmdigitalwellness.lovable.app/" rel="noreferrer">Conocer SPM</a></footer>
-  <script type="module" src="./landing.mjs"></script>
+  <script type="module" src="./landing.mjs?v=elite16final"></script>
 </body>
 </html>

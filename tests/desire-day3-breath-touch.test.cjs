@@ -50,11 +50,23 @@ test('page 1 and page 2: full-row choice, named audio, navigation and validation
  const e=env(),m=await mount(e);t.after(()=>e.stop());
  assert.match(e.host.innerHTML,/data-ds3-page="1"/);assert.equal((e.host.innerHTML.match(/data-ds3-action="choose"/g)||[]).length,4);
  e.host.click('next','forward');assert.match(e.host.innerHTML,/role="alertdialog"/);assert.match(e.host.innerHTML,/Selecciona una opción para avanzar/);e.host.click('dismiss-alert');assert.doesNotMatch(e.host.innerHTML,/role="alertdialog"/);
- e.host.click('audio','guide');assert.match(e.voices.at(-1),/cercanía/);
- e.host.click('choose','trust');assert.match(e.voices.at(-1),/acompañado/);
+ // Device speech can emit several short utterances per click. Check the
+ // entire guide, excluding anything spoken for the previous control.
+ const listen=(action,value)=>{
+  const start=e.voices.length;
+  e.host.click(action,value);
+  const chunks=e.voices.slice(start);
+  assert.ok(chunks.length>0&&chunks.every(part=>part.length>0&&part.length<=160));
+  return chunks.join(' ');
+ };
+ const guide=listen('audio','guide');
+ assert.match(guide,/cercanía/);
+ assert.equal(guide,'Hoy vas a reconocer qué tipo de cercanía te ayuda a conectar. Puede ser un abrazo, una conversación sin distracciones, caricias suaves o sentir confianza y compañía. Observa qué opción se parece más a tu experiencia, toca la barra correspondiente y luego pulsa Continuar. No necesitas provocar deseo para responder.');
+ assert.match(listen('choose','trust'),/acompañado/);
  e.host.click('next','forward');assert.match(e.host.innerHTML,/data-ds3-page="2"/);
  e.host.click('next','forward');assert.match(e.host.innerHTML,/role="alertdialog"/);assert.match(e.host.innerHTML,/Selecciona una opción para avanzar/);e.host.click('dismiss-alert');
- e.host.click('choose','solo');assert.match(e.voices.at(-1),/estás solo/);
+ const solo=listen('choose','solo');
+ assert.match(solo,/estás solo/);assert.match(solo,/sin evaluarte ni comprobar tu respuesta\.$/);
  e.host.click('back');assert.match(e.host.innerHTML,/data-ds3-page="1"/);
  e.host.click('next','forward');e.host.click('next','forward');assert.match(e.host.innerHTML,/data-ds3-page="3"/);
  await flush();assert.equal(prog(m.data).detailNotes.keep,'prior');

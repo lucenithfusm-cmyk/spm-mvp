@@ -43,7 +43,7 @@ test('Mi evolución combines the real primary baseline with saved Vitality follo
   assert.match(dialog.textContent,/evaluación inicial guardada en «Reconoce tu punto de partida»/);
   assert.match(dialog.textContent,/No evaluado en la práctica inicial/);
   assert.doesNotMatch(dialog.textContent,/Retired support/);
-  assert.match(dialog.textContent,/Día 28: aún no corresponde/);assert.match(dialog.textContent,/Revisión intermedia real/);
+  assert.doesNotMatch(dialog.textContent,/Día 28:/);assert.equal(dialog.querySelectorAll('thead th').length,3);assert.match(dialog.textContent,/Revisión intermedia real/);
   assert.doesNotMatch(dialog.textContent,/Registro final real|Felicitaciones|completaste|EHS|Performance Map|eyaculatorio/i);
   assert.equal(dialog.querySelector('input,textarea,form,[data-vitality-forward]'),null,'report is read-only');
   assert.equal(JSON.stringify({context:h.context,rows}),before);assert.equal(h.writes,0);
@@ -51,7 +51,12 @@ test('Mi evolución combines the real primary baseline with saved Vitality follo
   h.setContext({day:28});
   await w.SPM_RESOURCES.open('history',1); // An old link cannot substitute its day.
   dialog=w.document.querySelector('[data-vitality-evolution]');
-  assert.match(dialog.textContent,/SPM VITALITY · DÍA 28/);assert.match(dialog.textContent,/4 · Erección completa/);assert.match(dialog.textContent,/Registro final real/);
+  assert.match(dialog.textContent,/SPM VITALITY · DÍA 28/);assert.match(dialog.textContent,/Revisión intermedia real/);
+  assert.doesNotMatch(dialog.textContent,/4 · Erección completa|Registro final real|Cuándo consultar/);
+  assert.equal(dialog.querySelector('[data-vitality-final-guidance]'),null);
+  assert.deepEqual([...dialog.querySelectorAll('thead th')].map(th=>th.textContent),['Aspecto','Día 1','Día 14']);
+  const closed=checkpoint.report({14:rows[1].metadata,28:rows[2].metadata},28,true);
+  assert.match(closed,/4 · Erección completa/);assert.match(closed,/Registro final real/);
   assert.doesNotMatch(dialog.textContent,/Felicitaciones|completaste|aún no corresponde/i);
   assert.deepEqual(h.scopes,[['checkpoints','user-a:plan-a'],... [1,7,14].map(day=>['daily','user-a:plan-a',day]),['checkpoints','user-a:plan-a'],... [1,7,14,21,28].map(day=>['daily','user-a:plan-a',day])]);assert.deepEqual(h.context.completed,[]);assert.equal(h.writes,0);
  }finally{h.dom.window.close();}
@@ -75,15 +80,26 @@ test('the actual library report gathers old weekly reflections without asking or
   const record=day=>({confirmed:true,completed:true,activityStatus:'completed',activityKind:'confidence',scheduleVersion:'spm-20261203-v4',assignmentId:'spm-20261203-v4:erection-desire:'+day+':de-confidence-'+day,contentId:[7,21].includes(day)?'confidence:day:'+day:'confidence:erection:'+day+':de-confidence-'+day,contentVersion:'20261128',scheduledDay:day});
   const daily={7:{'de-confidence-7':{...record(7),answers:{semana:'Aún hay aspectos por reforzar',progreso:0}}},21:{'de-confidence-21':{...record(21),answers:{notes:{0:'No identifico cambios todavía',2:'Retomar las sensaciones'}}}},28:{'de-confidence-28':{...record(28),reflection:'Quiero mantener mi momento tranquilo',measure:'No convertir esta medida en resultado clínico'}}};
   const before=JSON.stringify(daily);
-  h.setDailyHistory(daily);h.setRecords([{day_number:28,metadata:make(28,3,'Reconozco mi respuesta')}]);h.setPrimary(practice(2));
+  h.setContext({cycleStatus:'completed',completed:[28]});
+  h.setDailyHistory(daily);h.setRecords([{day_number:14,metadata:make(14,1,'Nota intermedia')},{day_number:28,metadata:make(28,3,'Reconozco mi respuesta')}]);h.setPrimary(practice(2));
   await w.SPM_RESOURCES.open('history',28);
   const dialog=w.document.querySelector('[data-vitality-evolution]');
-  assert.match(dialog.textContent,/3 · Firmeza que permite penetrar/);
+  assert.match(dialog.textContent,/1 · Aumento de tamaño/);
+  assert.match(dialog.textContent,/Nota intermedia/);
+  assert.doesNotMatch(dialog.textContent,/3 · Firmeza que permite penetrar|Reconozco mi respuesta|Semana 4|Cuándo consultar/);
   assert.match(dialog.textContent,/Qué significa tu valoración de firmeza/);
   assert.match(dialog.textContent,/Aún hay aspectos por reforzar/);
   assert.match(dialog.textContent,/percepción de progreso en ese momento: 0 de 4/);
   assert.match(dialog.textContent,/No identifico cambios todavía/);
-  assert.match(dialog.textContent,/Quiero mantener mi momento tranquilo/);
+  assert.doesNotMatch(dialog.textContent,/Quiero mantener mi momento tranquilo/);
+  const api=w.SPM_VITALITY_CHECKPOINT;
+  const rows=await api.readRows('user-a:plan-a',28);
+  assert.equal(api.report(rows,28,false),'');
+  const final=api.report(rows,28,true);
+  assert.match(final,/3 · Firmeza que permite penetrar/);
+  assert.match(final,/Reconozco mi respuesta/);
+  assert.match(final,/Quiero mantener mi momento tranquilo/);
+  assert.doesNotMatch(final,/No convertir esta medida/);
   assert.doesNotMatch(dialog.textContent,/No convertir esta medida|Rigidez incompleta|Rigidez insuficiente/);
   assert.equal(dialog.querySelector('input,textarea,form'),null);assert.equal(h.writes,0);assert.equal(JSON.stringify(daily),before);
  }finally{h.dom.window.close();}

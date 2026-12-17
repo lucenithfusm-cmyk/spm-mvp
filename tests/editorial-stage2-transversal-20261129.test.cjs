@@ -18,7 +18,12 @@ test('all editorial revisions match their active source and preserve audit trail
 });
 test('the six domains share the same current clinical script versions in Today and the reviewer',()=>{
  const live=read('premium-v2/live.html'),review=read('premium-v2/program-review-v1.js');
- for(const file of scripts){assert.ok(live.includes(file+'?v='+version),file);assert.ok(review.includes(file+'?v='+version),file);}
+ const elite=read('premium-v2/elite/modules.js');
+ const focal=new Set(['sensate-lab-bridge-v1.js','desire-week3-bridge-v1.js']);
+ for(const file of scripts){
+  const token=file+'?v='+(focal.has(file)?'20261203-focal2':version);
+  for(const bundle of [live,review,elite])assert.ok(bundle.includes(token),file);
+ }
 });
 test('Desire weeks 3 and 4 metadata remain synchronized',()=>{
  for(const n of [3,4]){

@@ -11,7 +11,7 @@ const VERSION = 'spm-20261203-v4';
 const names = { erection: 'Erección y firmeza', ejaculation: 'Control de la eyaculación', desire: 'Deseo', confidence: 'Confianza', wellbeing: 'Conexión y bienestar', lifestyle: 'Bienestar cotidiano', optimization: 'Bienestar cotidiano' };
 const esc = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[character]));
 let snap = null, loaded = false, booting = false, serial = Promise.resolve(), welcomeSave = null, refreshFlight = null, lastRefresh = 0;
-let policy = null, reviewPolicy = null, activeShell = false, reportMount = null, fullReport = null, reportFlight = null;
+let activeAgenda = null, policy = null, reviewPolicy = null, activeShell = false, reportMount = null, fullReport = null, reportFlight = null;
 let reviewExampleLabel = '';
 const memory = new Map(), sessionMemory = new Map();
 const scope = () => snap ? snap.userId + ':' + snap.planId : '';
@@ -41,7 +41,7 @@ function apply(value) {
  $('profileTitle').textContent = snap.state.assessmentData.motives.map(key => names[key] || key).join(' · ');
  const exampleBanner = $('elite-review-example');
  if (review && exampleBanner) { exampleBanner.hidden = !reviewExampleLabel; exampleBanner.textContent = reviewExampleLabel ? 'Respuestas de ejemplo: ' + reviewExampleLabel + '. Caso ficticio para revisar este recorrido.' : ''; }
- root.SPM_ELITE_AGENDA?.install(snap.state.assessmentData.route);
+ root.SPM_ELITE_AGENDA?.install(activeAgenda(snap.state.assessmentData.route));
  return snap;
 }
 function reviewAssessment() {
@@ -76,7 +76,7 @@ async function reviewRequest(body) {
  if (!snap) throw Error('sign_in_required');
  if (body.op === 'report') {
   if (!snap.state.welcomeSeen) throw Error('welcome_required');
-  const model = await import('/premium-v2/elite/report-model.mjs');
+  const model = await import('/premium-v2/elite/report-model.mjs?v=elite16final');
   const data = snap.state.assessmentData;
   return { productKey:'elite', userId:snap.userId, planId:snap.planId, revision:snap.revision,
    report:model.buildCompleteReport({ questions:root.ENGINE.assessment.questions, responseScales:root.ENGINE.assessment.responseScales, motives:data.motives, answers:data.answers, profile:data.profile }) };
@@ -99,9 +99,9 @@ function lock(error) {
  if (review && error.code === 'review_assessment_required') { location.replace('/premium-v2/elite/evaluacion-review.html'); return; }
  if (error.status === 401 || error.status === 403) {
   hideShell(); snap = null; fullReport = null; reportMount?.destroy(); $('elite-full-report').replaceChildren(); $('elite-report-area').hidden = true;
-  $('elite-login').hidden = false; phase('login'); root.SPM_VOICE?.cancel(); root.dispatchEvent(new Event('spm:session-change'));
+  $('elite-login').hidden = false; phase('login'); installUI(); root.SPM_VOICE?.cancel(); root.dispatchEvent(new Event('spm:session-change'));
  } else { phase('error'); $('elite-retry').hidden = false; }
- status(error.message);
+ status(error.code === 'sign_in_required' ? '' : error.message);
 }
 function read(expected = scope()) { return queue(async () => { assert(expected); return clone(snap); }); }
 function refresh(expected = scope()) {
@@ -157,6 +157,7 @@ function installRecords() {
 function loadScripts(urls) { return Promise.all(urls.map(url => new Promise((resolve, reject) => { const script = document.createElement('script'); script.async = false; script.src = '/premium-v2/' + url; script.onload = resolve; script.onerror = () => reject(Error('No se pudo cargar una práctica. Recarga para reintentar.')); document.body.append(script); }))); }
 function renderShell(tab = 'inicio', scroll = false) {
  if (!activeShell) return;
+ if (tab === 'inicio' && document.body.dataset.elitePhase === 'report') { void showToday({focusHeading:true}); return; }
  $('elite-program').hidden = tab !== 'inicio'; $('elite-report-area').hidden = tab !== 'informe'; $('tienda').hidden = tab !== 'tienda'; $('compartir-spm').hidden = tab !== 'compartir-spm';
  $('elite-shell').dataset.tab = tab;
  document.querySelectorAll('[data-elite-tab]').forEach(button => { if (button.dataset.eliteTab === tab) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current'); });
@@ -198,7 +199,7 @@ function renderCoach() {
 async function showToday({ focusHeading = false } = {}) {
  try {
   if (welcomeSave) await welcomeSave; if (!snap) throw Error('No se recuperó tu sesión.');
-  root.SPM_ELITE_AGENDA.install(snap.state.assessmentData.route); root.SPM_DAILY_PRACTICE.open({ focus:false }); await serial;
+  root.SPM_ELITE_AGENDA.install(activeAgenda(snap.state.assessmentData.route)); root.SPM_DAILY_PRACTICE.open({ focus:false }); await serial;
   $('elite-loading').hidden = true; $('elite-login').hidden = true; $('elite-retry').hidden = true; phase('today'); activateShell();
   root.SPM_ELITE_ADAPTER.updateToday(); renderCoach(); status(''); installUI();
   if (focusHeading) root.requestAnimationFrame(() => {
@@ -208,13 +209,6 @@ async function showToday({ focusHeading = false } = {}) {
    else root.scrollTo(0, 0);
   });
  } catch (error) { lock(error); }
-}
-async function exportFullReport(report) {
- const { completeReportMarkup } = await import('/premium-v2/elite/report-view.mjs');
- const css = 'body{max-width:850px;margin:32px auto;padding:0 24px;font:16px/1.6 system-ui;color:#153c35}h1,h2,h3,h4{line-height:1.3}section{margin:24px 0}li{margin:10px 0}dd{margin:4px 0 16px}button,.spm-elite-report__status{display:none}';
- const html = '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mi informe completo SPM Elite</title><style>' + css + '</style>' + completeReportMarkup(report, { titleLevel:1, idPrefix:'mi-informe', expandedDetails:true }) + '</html>';
- const url = URL.createObjectURL(new Blob([html], { type:'text/html;charset=utf-8' })), anchor = document.createElement('a');
- anchor.href = url; anchor.download = 'mi-informe-spm-elite.html'; document.body.append(anchor); anchor.click(); anchor.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 async function showFullReport() {
  if (reportFlight) return reportFlight;
@@ -227,14 +221,27 @@ async function showFullReport() {
    const value = await request({ op:'report', planId });
    assert(captured);
    if (value.productKey !== 'elite' || value.userId !== snap.userId || value.planId !== planId || value.report?.kind !== 'complete') throw Error('No pudimos recuperar tu informe completo. Vuelve a intentarlo.');
-   fullReport = value.report;
-   const { mountCompleteReport } = await import('/premium-v2/elite/report-view.mjs');
+   const [{mountCompleteReport},rules,model] = await Promise.all([
+    import('/premium-v2/elite/report-view.mjs?v=elite16final'),
+    import('/premium-v2/elite/state-policy.mjs'),
+    import('/premium-v2/elite/report-model.mjs?v=elite16final')
+   ]);
+   assert(captured);
+   const s = snap.state, data = s.assessmentData;
+   // Compatibility during a rolling release, only after the current plan's report is authorized.
+   fullReport = value.report.version === model.REPORT_VERSION ? value.report :
+    model.buildCompleteReport({questions:root.ENGINE.assessment.questions,responseScales:root.ENGINE.assessment.responseScales,
+     motives:data.motives,answers:data.answers,profile:data.profile});
+   const schedule = s.safety === 'urgent' ? undefined : Array.from({length:28}, (_,index) => {
+    const local = {...s, day:index + 1};
+    return rules.assignments(local).filter(a => !rules.denied(local,a));
+   });
+   const display = { ...fullReport, ...(review ? { badge:reviewExampleLabel ? 'Informe completo · Respuestas de ejemplo' : 'Informe completo · Revisión' } : {}),
+    nextStep:{ ...fullReport.nextStep, buttonLabel:s.day > 1 ? 'Continuar mi ruta' : 'Comenzar mi ruta' } };
    reportMount?.destroy();
-   const display = { ...fullReport, ...(review ? { badge:reviewExampleLabel ? 'Informe completo · Respuestas de ejemplo' : 'Informe completo · Revisión' } : {}), nextStep:{ ...fullReport.nextStep, buttonLabel:'Comenzar mi ruta' } };
    reportMount = mountCompleteReport($('elite-full-report'), display, {
-    idPrefix:'elite-complete', onContinue:() => showToday({ focusHeading:true }),
-    onDownload:async () => { assert(captured); await exportFullReport(display); },
-    onPrint:() => { assert(captured); root.print(); }
+    idPrefix:'elite-complete',schedule,primary:data.route.primary,
+    onContinue:() => { assert(captured); return showToday({ focusHeading:true }); }
    });
    $('elite-loading').hidden = true; $('elite-login').hidden = true; phase('report'); activateShell('informe'); status(''); installUI(); root.scrollTo(0, 0);
   } catch (error) { lock(error); }
@@ -252,10 +259,11 @@ $('elite-coach-open').onclick = async () => { await showToday(); $('elite-coach'
 async function openProgram(value) {
  if (booting) return; booting = true;
  try {
+  activeAgenda ??= (await import('/premium-v2/elite/route-policy.mjs')).activeAgenda;
   apply(value); lastRefresh = Date.now(); $('elite-login').hidden = true; hideShell(); $('elite-loading').hidden = false; phase('loading'); status('');
   if (!loaded) {
    installRecords(); await loadScripts([...root.SPM_ELITE_SCRIPTS]);
-   root.SPM_ELITE_AGENDA.install(snap.state.assessmentData.route); root.SPM_ELITE_CHECKPOINT?.install(); root.SPM_ELITE_ADAPTER.guard(); loaded = true;
+   root.SPM_ELITE_AGENDA.install(activeAgenda(snap.state.assessmentData.route)); root.SPM_ELITE_CHECKPOINT?.install(); root.SPM_ELITE_ADAPTER.guard(); loaded = true;
   }
   root.dispatchEvent(new Event('spm:resourcecontext'));
   if (!snap.state.welcomeSeen) {
@@ -294,7 +302,11 @@ if (review) {
 let installPrompt = null, installedHere = false;
 const displayMode = root.matchMedia('(display-mode: standalone)');
 function device() { const agent = navigator.userAgent || '', platform = navigator.userAgentData?.platform || navigator.platform || ''; if (/iPhone|iPad|iPod/i.test(agent) || /iPhone|iPad|iPod|iOS/i.test(platform) || /Mac/i.test(platform) && navigator.maxTouchPoints > 1) return 'ios'; return /Android/i.test(agent + ' ' + platform) ? 'android' : 'other'; }
-function installUI() { const visible = ['today', 'report'].includes(document.body.dataset.elitePhase) && !!snap, installed = displayMode.matches || navigator.standalone === true || installedHere, os = device(); $('elite-install-help').hidden = !visible || installed; $('elite-installed').hidden = !visible || !installed; $('elite-install-android').hidden = os === 'ios'; $('elite-install-ios').hidden = os === 'android'; $('elite-install').hidden = !visible || installed || os === 'ios' || !installPrompt; }
+function installUI() {
+ const signIn = !review && document.body.dataset.elitePhase === 'login';
+ const target = signIn ? $('elite-login') : document.querySelector('.elite-session-tools');
+ if (target && target.nextElementSibling !== $('elite-install-help')) target.after($('elite-install-help'), $('elite-installed'));
+ const visible = signIn || (['today', 'report'].includes(document.body.dataset.elitePhase) && !!snap), installed = displayMode.matches || navigator.standalone === true || installedHere, os = device(); $('elite-install-help').hidden = !visible || installed; $('elite-installed').hidden = !visible || !installed; $('elite-install-android').hidden = os === 'ios'; $('elite-install-ios').hidden = os === 'android'; $('elite-install').hidden = !visible || installed || os === 'ios' || !installPrompt; }
 root.addEventListener('beforeinstallprompt', event => { event.preventDefault(); installPrompt = event; installUI(); }); root.addEventListener('appinstalled', () => { installPrompt = null; installedHere = true; installUI(); }); displayMode.addEventListener?.('change', installUI);
 $('elite-install').onclick = async () => { const prompt = installPrompt; installPrompt = null; installUI(); if (prompt) try { await prompt.prompt(); await prompt.userChoice; } catch {} };
 if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('/premium-v2/elite/sw.js', { scope:'/premium-v2/elite/', updateViaCache:'none' }).catch(() => {});

@@ -22,14 +22,17 @@ function backend(){let saved=null,calls=0;const handler=createAssessmentHandler(
  read:async key=>key===hash?saved:null,checkout:async({assessmentId,browserHash})=>{assert.equal(assessmentId,id);assert.equal(browserHash,hash);return {checkoutUrl:origin+'/elite/'};},
  bridge:async(op,b)=>op==='exchange'?{record:saved,checkoutTicket:ticket}:op==='claim'?{assessmentId:id,claimed:true}:{ticket}
  });return {handler,get saved(){return saved;},get calls(){return calls;}};}
-test('assessment submission composes all priorities and persists the same baseline/route for activation',async()=>{
+test('assessment submission limits the preview and retains all four goals for activation',async()=>{
  const b=backend(),r=await b.handler(request(fixture()));assert.equal(r.status,201);const output=await r.json();
- assert.equal(output.assessmentId,id);assert.equal(output.report.priorities.length,4);
+ assert.equal(output.assessmentId,id);assert.equal(output.report.version,'spm-elite-report-v7');
+ assert.deepEqual(b.saved.trainingSeed.assessmentData.motives,fixture().motives);
+ assert.ok(output.report.summary.length>=1 && output.report.summary.length<=2);
+ assert.equal(output.report.nextStep.buttonLabel,'Quiero mi programa');
  assert.equal(output.report.kind,'initial');assert.equal(output.report.status,'ready');
  assert.deepEqual(b.saved.trainingSeed.assessmentData.answers,b.saved.answers);
  assert.deepEqual(b.saved.trainingSeed.assessmentData.route,b.saved.route);
  assert.equal(Object.keys(b.saved.route.days).length,28);assert.equal(b.saved.trainingSeed.welcomeSeen,false);
- const serialized=JSON.stringify(output);for(const forbidden of ['trainingSeed','assessmentData','domain_scores','questionId','"baseline"','"findings"','"answers"'])assert.equal(serialized.includes(forbidden),false,forbidden);
+ const serialized=JSON.stringify(output);for(const forbidden of ['trainingSeed','assessmentData','domain_scores','questionId','"baseline"','"findings"','"answers"','"scores"','"plan"','"progress"','"checkpoints"','"route"','"priorities"'])assert.equal(serialized.includes(forbidden),false,forbidden);
  assert.match(r.headers.get('cache-control'),/no-store/);
  assert.equal((await b.handler(request({op:'preview',browserHash:hash}))).status,200);
  assert.equal((await b.handler(request({op:'checkout',browserHash:hash}))).status,200);
@@ -47,6 +50,8 @@ test('stale hidden descendant health responses are removed before persistence',a
 test('urgent orientation is available free while checkout remains unavailable',async()=>{
  const b=backend(),input=fixture();input.answers.s_cardiac=true;
  const r=await b.handler(request(input));assert.equal(r.status,201);const output=await r.json();assert.equal(output.report.safety.level,'urgent');assert.equal(output.report.nextStep.enabled,false);
+ assert.match(output.report.safety.text,/Acude a urgencias ahora/);assert.deepEqual(output.report.summary,[]);
+ assert.equal(output.report.nextStep.buttonLabel,'');
  assert.equal((await b.handler(request({op:'checkout',browserHash:hash}))).status,409);
 });
 test('initial records cannot be read by a different capability or after expiry',async()=>{

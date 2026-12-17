@@ -60,6 +60,8 @@ test('store bridge removes the fragment before exchange and renders only the ser
       const report = fixture();
       report.summary[0].text = 'Esta es la síntesis inicial entregada por el servidor.';
       report.findings = [{ title:'FULL_REPORT_SECRET' }];
+      report.plan = 'FULL_PLAN_SECRET';
+      report.progress = 'FULL_PROGRESS_SECRET';
       report.baseline = { dimensions:[{ title:'FULL_BASELINE_SECRET' }] };
       const requests = [];
       const mounted = await h.mount(h.container, {
@@ -83,7 +85,11 @@ test('store bridge removes the fragment before exchange and renders only the ser
       assert.match(h.container.textContent, /síntesis inicial entregada por el servidor/);
       assert.doesNotMatch(h.container.textContent, /_SECRET/);
       assert.equal(h.container.querySelectorAll('[data-report-action="download"],[data-report-action="print"],a[download]').length, 0);
-      assert.deepEqual([...h.container.querySelectorAll('button')].map(button => button.textContent), ['Comenzar mi programa SPM Elite']);
+      assert.deepEqual([...h.container.querySelectorAll('button')].map(button => button.textContent), ['Quiero mi programa']);
+      const ending = h.container.querySelector('.r-narrative > p:last-child .r-ending .r-continuation');
+      assert.equal(ending.querySelector('.r-ellipsis').textContent, '...');
+      assert.equal(ending.querySelectorAll('.r-lock').length, 1);
+      assert.equal(h.container.querySelectorAll('.r-calendar,.r-approach').length, 0);
       assert.equal(h.container.hasAttribute('aria-busy'), false);
       mounted.destroy();
     } finally { h.close(); }

@@ -1,12 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
+import questions from '../premium-v2/vitality/question-catalog.mjs';
 import { createRequire } from 'node:module';
 import { buildInitialReport, buildCompleteReport, REPORT_VERSION } from '../premium-v2/elite/report-model.mjs';
 
 const require = createRequire(import.meta.url);
 const policy = require('../premium-v2/assessment-policy.js');
-const questions = JSON.parse(fs.readFileSync(new URL('../supabase/functions/_shared/question-catalog.json', import.meta.url), 'utf8'));
 
 function fixture(motives = ['erection', 'ejaculation'], patch = {}) {
   const answers = {};
@@ -23,116 +22,161 @@ function fixture(motives = ['erection', 'ejaculation'], patch = {}) {
 }
 
 const textOf = report => JSON.stringify(report);
-const keys = report => report.priorities.map(item => item.key).sort();
+const builders = [buildInitialReport, buildCompleteReport];
+const health = (name, extra = {}) => ({
+  e_maint: 2, e_position: 5,
+  h_has_condition: true, h_condition_names: name, h_control_status: 'controlled',
+  h_cv: false, h_metabolic: false, h_hormonal: false, h_urologic: false,
+  h_mental: false, h_cv_event: false, ...extra,
+});
 
-test('landing report preserves equal erection and ejaculation training goals', () => {
-  const input = fixture(['erection', 'ejaculation'], { e_firm: 2, e_maint: 3, ej_control: 1, ej_sat: 2 });
+test('v7 landing connects firmness and control in one short reading and one benefit', () => {
+  const input = fixture(['erection', 'ejaculation'], { e_maint: 2, e_position: 5, ej_control: 1 });
   const report = buildInitialReport(input);
+  assert.equal(REPORT_VERSION, 'spm-elite-report-v7');
   assert.equal(report.version, REPORT_VERSION);
   assert.equal(report.kind, 'initial');
   assert.equal(report.placement, 'landing');
   assert.equal(report.title, 'Tu informe inicial SPM');
-  assert.equal(report.badge, 'Vista inicial de tu evaluación');
+  assert.equal(report.badge, 'Evaluación gratuita');
   assert.equal(report.status, 'ready');
-  assert.deepEqual(keys(report), ['ejaculation', 'erection']);
-  assert.equal(report.sectionTitles.priorities, 'Tus prioridades de entrenamiento');
-  assert.match(textOf(report.summary), /Poco satisfecho/);
-  assert.match(textOf(report.summary), /Para nada/);
+  assert.equal(report.summary.length, 1);
+  assert.match(report.summary[0].text, /cambiar de posición/);
+  assert.match(report.summary[0].text, /cuándo eyacular/);
   assert.equal(report.nextStep.enabled, true);
+  assert.equal(report.nextStep.title, 'Tu ruta de 28 días en Elite');
+  assert.equal(report.nextStep.buttonLabel, 'Quiero mi programa');
+  assert.match(report.nextStep.text, /bajar el ritmo.*recuperar la firmeza/);
   assert.doesNotMatch(textOf(report), /diagnóstico|disfunción|eyaculación precoz|incompleta|insuficiente|\b[0-9]+%/i);
 });
 
-test('priorities compose all selected domains without a two-area limit', () => {
-  for (const motives of [
-    ['erection', 'desire'], ['ejaculation', 'desire', 'confidence'],
-    ['erection', 'ejaculation', 'desire', 'confidence', 'wellbeing'], ['desire'], ['confidence'],
-  ]) {
-    const report = buildInitialReport(fixture(motives, { c_conf: 1, c_fail: 5 }));
-    assert.deepEqual(keys(report), [...motives].sort());
-    assert.equal(report.priorities.length, motives.length);
-    assert.equal(report.sectionTitles.priorities, motives.length === 1 ? 'Tu prioridad de entrenamiento' : 'Tus prioridades de entrenamiento');
+test('all 63 combinations keep a short preview and a separate complete non-repeating plan', () => {
+  assert.equal(policy.motives.length, 6);
+  for (let mask = 1; mask < 64; mask++) {
+    const motives = policy.motives.filter((_, i) => mask & (1 << i));
+    const input = fixture(motives, { e_maint: 1, ej_control: 1, d_init: 1, c_fail: 5, w_connect: 1, l_sleep: 1 });
+    assert.deepEqual(policy.missing(questions, motives, input.answers), []);
+    const initial = buildInitialReport(input), complete = buildCompleteReport(input);
+    for (const report of [initial, complete]) {
+      assert.equal(report.status, 'ready');
+      const lines = report.summary.map(row => row.text);
+      assert.equal(lines.length, new Set(lines).size);
+      assert.ok(lines.every(t => t.trim() && /[.?]$/.test(t) && !/undefined|null|\.\.\./.test(t)), motives.join(','));
+      assert.equal(report.nextStep.enabled, true);
+    }
+    assert.ok(initial.summary.length > 0 && initial.summary.length <= 2);
+    assert.ok(initial.nextStep.text.trim());
+    for (const key of ['plan', 'progress', 'checkpoints', 'priorities', 'baseline', 'findings']) assert.ok(!(key in initial));
+    assert.equal(complete.kind, 'complete');
+    assert.equal(complete.placement, 'after-welcome');
+    assert.equal(complete.title, 'Tu informe completo SPM');
+    assert.equal(complete.badge, 'Tu punto de partida');
+    assert.ok(complete.summary.length > initial.summary.length);
+    assert.ok(complete.plan.trim() && complete.progress.trim());
+    assert.notEqual(complete.plan, complete.progress);
+    assert.deepEqual(complete.checkpoints, [14, 28]);
   }
 });
 
-test('confidence needs answered questions; erection does not imply performance anxiety', () => {
-  const notAsked = fixture(['erection'], { e_firm: 1, c_conf: 1, c_fail: 5 });
-  notAsked.profile.primary = 'confidence';
-  assert.deepEqual(keys(buildInitialReport(notAsked)), ['erection']);
-  assert.equal(buildInitialReport(notAsked).supportAreas.some(a => a.key === 'confidence'), false);
-  const assessed = buildInitialReport(fixture(['erection', 'optimization'], { c_conf: 1, c_fail: 4 }));
-  assert.ok(assessed.supportAreas.some(a => a.key === 'confidence' && /Para nada/.test(a.text)));
-  const healthy = buildInitialReport(fixture(['optimization']));
-  assert.equal(healthy.supportAreas.some(a => a.key === 'confidence'), false);
+test('confidence needs direct evidence, even when the scorer or hidden answers suggest it', () => {
+  const unasked = fixture(['erection'], { e_firm: 1, c_conf: 1, c_fail: 5 });
+  unasked.profile.primary = 'confidence';
+  for (const build of builders) {
+    assert.deepEqual(build(unasked), build(fixture(['erection'], { e_firm: 1 })));
+  }
+  const assessed = fixture(['erection', 'optimization'], { c_conf: 1, c_fail: 4 });
+  assert.match(textOf(buildInitialReport(assessed).summary), /fallo|fallar/i);
+  const neutral = fixture(['optimization'], { d_desire: 3, d_arousal: 3, d_init: 3, d_responsive: 3 });
+  assert.equal(neutral.profile.primary, 'desire');
+  for (const build of builders) {
+    const report = build(neutral);
+    assert.match(textOf(report.summary), /hábitos/i);
+    assert.doesNotMatch(textOf(report), /bajo deseo|disfunción|déficit|insuficiente|problema|falta de|Más o menos/i);
+  }
 });
 
-test('optimization includes scorer-indicated neutral support with literal observations and no invented concern', () => {
-  const input = fixture(['optimization'], { d_desire: 3, d_arousal: 3, d_init: 3, d_responsive: 3 });
-  assert.deepEqual(policy.missing(questions, input.motives, input.answers), []);
-  assert.equal(input.profile.primary, 'desire');
-  for (const build of [buildInitialReport, buildCompleteReport]) {
-    const report = build(input);
-    assert.deepEqual(keys(report), ['lifestyle']);
-    const support = report.supportAreas.find(area => area.key === 'desire');
-    assert.ok(support);
-    assert.match(support.text, /respondes «Más o menos»/);
-    assert.match(support.text, /complementar tu objetivo de hábitos y energía/);
-    assert.doesNotMatch(support.text, /bajo deseo|disfunción|déficit|insuficiente|problema|falta de|elegiste/i);
-  }
-  for (const value of [undefined, null, '3', 0, 6]) {
-    const incomplete = { ...input, answers: { ...input.answers, d_desire: value } };
-    const report = buildInitialReport(incomplete);
-    assert.equal(report.status, 'incomplete');
-    assert.equal(report.supportAreas.some(area => area.key === 'desire'), false, 'A scorer label cannot fill in an invalid response');
-  }
-  const healthy = fixture(['optimization']);
-  assert.equal(healthy.profile.primary, 'lifestyle');
-  assert.deepEqual(buildInitialReport(healthy).supportAreas, []);
-});
-
-test('healthy answers retain strengths and declared goals without invented deficits', () => {
+test('healthy and mid-scale answers avoid literal scores and invented deficits', () => {
   const report = buildInitialReport(fixture(['erection', 'ejaculation', 'desire', 'confidence', 'wellbeing']));
-  assert.match(textOf(report.summary), /Muy satisfecho/);
-  assert.match(textOf(report.summary), /Casi siempre mantienes la erección/);
-  assert.match(textOf(report.summary), /Nunca los pensamientos sobre fallar/);
-  assert.deepEqual(report.supportAreas, []);
+  assert.match(textOf(report.summary), /puntos fuertes/);
   assert.equal(report.safety.level, 'none');
   assert.equal(report.safety.text, '');
-  assert.doesNotMatch(textOf(report), /tienes (?:una enfermedad|disfunción|un déficit)|severo|grave|insuficiente|debes corregir|sustituye una valoración|puede que|tal vez/i);
-});
-
-test('each ordinal scale keeps its exact label, including reverse questions', () => {
-  const report = buildCompleteReport(fixture(['erection', 'ejaculation', 'confidence'], {
+  assert.doesNotMatch(textOf(report), /tienes (?:una enfermedad|disfunción|un déficit)|severo|grave|insuficiente|debes corregir|puede que|tal vez/i);
+  const full = buildCompleteReport(fixture(['erection', 'ejaculation', 'confidence'], {
     e_firm: 3, e_maint: 3, ej_control: 3, c_fail: 4,
   }));
-  const observations = report.baseline.dimensions.flatMap(d => d.observations);
-  const get = id => observations.find(o => o.questionId === id);
-  assert.equal(get('e_firm').responseLabel, 'Más o menos');
-  assert.equal(get('e_maint').responseLabel, 'A veces');
-  assert.equal(get('ej_control').responseLabel, 'Algo');
-  assert.equal(get('c_fail').responseLabel, 'Frecuentemente');
-  assert.equal(get('c_fail').value, 4);
-  assert.doesNotMatch(textOf(report), /60|80|por ciento|penetración posible|erección incompleta/);
+  assert.match(textOf(full.summary), /fallar/);
+  assert.doesNotMatch(textOf(full), /Más o menos|A veces|Frecuentemente|por ciento|penetración posible|erección incompleta|"value"|"responseLabel"/);
 });
 
-test('invalid and missing answers cannot become factual findings or enable conversion', () => {
-  for (const value of [undefined, null, false, '3', 0, 6, 2.5, NaN]) {
-    const report = buildInitialReport(fixture(['erection'], { e_firm: value }));
-    assert.equal(report.status, 'incomplete');
-    assert.ok(report.missingQuestionIds.includes('e_firm'));
-    assert.equal(report.nextStep.enabled, false);
-    assert.equal(report.summary.some(s => /satisfacción con la firmeza/.test(s.text)), false);
+test('desire and connection refer to sexual experience without presuming another partner', () => {
+  const desire = fixture(['desire'], { d_init: 1, d_responsive: 5 });
+  assert.match(textOf(buildInitialReport(desire).summary), /deseo.*contacto/i);
+  assert.match(textOf(buildCompleteReport(desire).summary), /juego previo/);
+  const pair = fixture(['wellbeing'], { w_connect: 1, w_sat: 2 });
+  assert.match(textOf(buildInitialReport(pair).summary), /pareja durante el sexo/);
+  const full = textOf(buildCompleteReport(pair).summary);
+  assert.match(full, /excitación.*firmeza.*orgasmo/);
+  assert.doesNotMatch(full, /otras parejas|problema vascular/i);
+});
+
+test('the hypertension preview ends at the vascular finding and reserves routine care for the full report', () => {
+  const input = fixture(['erection'], health('Hipertensión arterial', {
+    h_cv: true, h_meds: true, h_mednames: 'PRIVATE-MEDICATION', h_medchange: 'no',
+  }));
+  const initial = buildInitialReport(input);
+  assert.deepEqual(initial.summary.map(s => s.text), [
+    'Sueles lograr la erección, pero al cambiar de posición o de estímulo tiendes a perder firmeza.',
+    'La hipertensión arterial puede influir en la circulación y, con ello, en la firmeza de la erección.',
+  ]);
+  assert.doesNotMatch(textOf(initial), /diabetes|medicamentos|controles médicos|controlar la presión/i);
+  const full = buildCompleteReport(input);
+  assert.match(full.summary.at(-1).text, /Controlar la presión arterial.*Continúa tomando tus medicamentos.*asiste a tus controles/);
+  assert.doesNotMatch(textOf(full), /diabetes|PRIVATE-MEDICATION/);
+});
+
+test('only affirmative conditions supported by the corresponding health category are named', () => {
+  const cases = [
+    ['DM2', { h_metabolic: true }, /diabetes tipo 2/i, /hipertensión|colesterol|dislipidemia/i],
+    ['Dislipidemia', { h_metabolic: true }, /dislipidemia/i, /hipertensión|diabetes/i],
+    ['Hipercolesterolemia', { h_metabolic: true }, /colesterol alto/i, /hipertensión|diabetes/i],
+    ['HTA, sin diabetes', { h_cv: true, h_metabolic: true }, /hipertensión/i, /diabetes/i],
+    ['Diabetes e hipertensión', { h_cv: true, h_metabolic: true }, /diabetes y la hipertensión/i, /colesterol/i],
+    ['Mi padre tiene diabetes', { h_metabolic: true }, /circulación/i, /diabetes|padre/i],
+    ['¿Hipertensión?', { h_cv: true }, /circulación/i, /hipertensión/i],
+    ['Diabetes', { h_cv: true }, /circulación/i, /diabetes/i],
+  ];
+  for (const [name, flags, included, excluded] of cases) {
+    const input = fixture(['erection'], health(name, flags));
+    for (const build of builders) {
+      const report = build(input);
+      assert.equal(report.status, 'ready');
+      assert.match(textOf(report.summary), included);
+      assert.doesNotMatch(textOf(report), excluded);
+      if (report.kind === 'complete') assert.match(report.summary.at(-1).text, /Asiste a tus controles médicos y, si te recetan medicamentos/);
+      else assert.doesNotMatch(textOf(report), /medicamentos|controles médicos/i);
+    }
   }
-  const malformed = fixture(['erection']);
-  malformed.answers.e_solo_partner = 'invented-condition';
-  malformed.answers.s_cardiac = 'true';
+});
+
+test('invalid and missing answers cannot become findings or enable conversion', () => {
+  for (const value of [undefined, null, false, '3', 0, 6, 2.5, NaN]) {
+    for (const build of builders) {
+      const report = build(fixture(['erection'], { e_firm: value }));
+      assert.equal(report.status, 'incomplete');
+      assert.equal(report.nextStep.enabled, false);
+      assert.equal(report.nextStep.title, 'Lectura parcial');
+      assert.equal(report.plan, undefined);
+      assert.deepEqual(report.summary, []);
+    }
+  }
+  const malformed = fixture(['erection'], { e_solo_partner: 'invented-condition', s_cardiac: 'true' });
   const report = buildInitialReport(malformed);
-  assert.ok(report.missingQuestionIds.includes('e_solo_partner'));
-  assert.ok(report.missingQuestionIds.includes('s_cardiac'));
+  assert.equal(report.status, 'incomplete');
   assert.equal(report.safety.level, 'none');
   assert.doesNotMatch(textOf(report), /invented-condition/);
   const noGoals = buildInitialReport(fixture([]));
-  assert.equal(noGoals.needsMotives, true);
   assert.equal(noGoals.status, 'incomplete');
+  assert.equal(noGoals.nextStep.enabled, false);
 });
 
 test('conditional follow-ups require valid visible ancestors', () => {
@@ -140,74 +184,65 @@ test('conditional follow-ups require valid visible ancestors', () => {
     h_meds: false, h_mednames: 'HIDDEN-MEDICATION', h_medchange: 'yes', h_medeffect: 'erection',
     h_has_condition: false, h_condition_names: 'HIDDEN-CONDITION', h_cv_event: true,
   });
-  const report = buildCompleteReport(input);
-  assert.equal(report.status, 'ready');
-  assert.equal(report.safety.level, 'none');
-  assert.doesNotMatch(textOf(report), /HIDDEN-MEDICATION|HIDDEN-CONDITION|"questionId":"h_medeffect"/);
-  const needsFollowup = buildInitialReport(fixture(['erection'], { h_meds: true }));
-  assert.equal(needsFollowup.status, 'incomplete');
-  assert.ok(needsFollowup.missingQuestionIds.includes('h_mednames'));
-  assert.ok(needsFollowup.missingQuestionIds.includes('h_medchange'));
+  for (const build of builders) {
+    assert.deepEqual(build(input), build(fixture(['erection'])));
+    const needsFollowup = build(fixture(['erection'], { h_meds: true }));
+    assert.equal(needsFollowup.status, 'incomplete');
+    assert.equal(needsFollowup.nextStep.enabled, false);
+  }
 });
 
-test('public projection contains no complete report, raw history, scores or access identifiers', () => {
+test('neither projection exposes raw answers, scores, identifiers or injected report and route details', () => {
   const input = fixture(['erection'], {
     h_meds: true, h_mednames: 'PRIVATE-MEDICATION', h_medchange: 'no',
   });
+  const clean = structuredClone(input);
   Object.assign(input, { paid: true, userId: 'PRIVATE-USER', receipt: 'PRIVATE-RECEIPT', completeReport: 'INJECTED-FULL-REPORT' });
   input.answers.unrecognized = 'UNKNOWN-ANSWER';
-  const initial = buildInitialReport(input);
-  const complete = buildCompleteReport(input);
-  assert.equal(initial.status, 'ready');
-  assert.equal(initial.findings, undefined);
-  assert.equal(initial.baseline, undefined);
-  assert.equal(initial.answers, undefined);
-  assert.equal(initial.scores, undefined);
-  assert.doesNotMatch(textOf(initial), /PRIVATE-|INJECTED-FULL-REPORT|UNKNOWN-ANSWER|"paid"|"receipt"|"userId"|"value"|"scores"/);
-  assert.match(textOf(complete), /PRIVATE-MEDICATION/);
-  assert.equal(complete.placement, 'after-welcome');
-  assert.equal(complete.baseline.source, 'initial-assessment');
-  assert.ok(complete.findings.find(f => f.key === 'health').items.some(i => i.questionId === 'h_mednames' && i.responseLabel === 'PRIVATE-MEDICATION'));
-  const before = buildInitialReport({ ...input, paid: false });
-  assert.deepEqual(initial, before);
-});
-
-test('urgent and review content are both available in initial report even when incomplete', () => {
-  const input = fixture(['erection'], { s_cardiac: true, s_blood: true, e_firm: undefined });
-  const initial = buildInitialReport(input);
-  const complete = buildCompleteReport(input);
-  assert.equal(initial.status, 'incomplete');
-  assert.equal(initial.safety.level, 'urgent');
-  assert.deepEqual(initial.safety.items.map(item => item.key), ['s_cardiac', 's_blood']);
-  assert.deepEqual(initial.safety, complete.safety);
-  assert.match(initial.nextStep.text, /valoración médica urgente/);
-  assert.equal(initial.nextStep.enabled, false);
-  assert.equal(initial.nextStep.buttonLabel, '');
-  const review = buildInitialReport(fixture(['erection'], { s_penile: true }));
-  assert.equal(review.safety.level, 'review');
-  assert.match(review.safety.text, /antes de avanzar/);
-  assert.equal(review.nextStep.enabled, true);
-});
-
-test('trusted scorer metadata cannot invent facts or hide observed safety signals', () => {
-  const input = fixture(['desire'], { s_testis: true });
-  input.profile = { primary: 'erection', scores: { erection: -900 }, urgent: [], review: [], total: 0 };
-  const report = buildInitialReport(input);
-  assert.deepEqual(keys(report), ['desire']);
-  assert.equal(report.safety.level, 'urgent');
-  assert.doesNotMatch(textOf(report), /-900|"total"|"scores"/);
-});
-
-test('route-prepared wording requires an actual server-resolved route context', () => {
-  const base = fixture(['erection']);
-  for (const routeContext of [undefined, { verified: true }, { paid: true }, { source: 'server-resolved', routeId: 'route-1', assignments: [] }, { source: 'client', routeId: 'route-1', assignments: [{ day: 1, contentId: 'practice' }] }]) {
-    const report = buildInitialReport({ ...base, routeContext });
-    assert.doesNotMatch(report.nextStep.text, /ya está preparada/);
-    assert.match(report.nextStep.text, /será la base/);
+  for (const routeContext of [undefined, { verified: true }, { paid: true }, { source: 'server-resolved', routeId: 'PRIVATE-ROUTE-ID', assignments: [] },
+    ...['client', 'server-resolved'].map(source => ({ source, routeId: 'PRIVATE-ROUTE-ID', assignments: [{ day: 1, contentId: 'PRIVATE-CONTENT' }] }))]) {
+    for (const build of builders) {
+      const report = build({ ...input, routeContext });
+      assert.equal(report.status, 'ready');
+      assert.deepEqual(report, build(clean));
+      assert.doesNotMatch(textOf(report), /PRIVATE-|INJECTED-FULL-REPORT|UNKNOWN-ANSWER|"paid"|"receipt"|"userId"|"value"|"scores"|"answers"|"baseline"|"findings"|"questionId"|ya está preparada/);
+    }
   }
-  const report = buildInitialReport({ ...base, routeContext: { source: 'server-resolved', routeId: 'PRIVATE-ROUTE-ID', assignments: [{ day: 1, contentId: 'content-1' }] } });
-  assert.match(report.nextStep.text, /ya está preparada/);
-  assert.doesNotMatch(textOf(report), /PRIVATE-ROUTE-ID|content-1/);
+});
+
+test('urgent signals override purchase and training even for incomplete assessments or a forged profile', () => {
+  for (const key of ['s_cardiac', 's_priapism', 's_neuro', 's_testis']) {
+    for (const e_firm of [undefined, 1]) {
+      const input = fixture(['erection'], { [key]: true, s_blood: true, e_firm });
+      input.profile = { primary: 'desire', scores: { erection: -900 }, urgent: [], review: [], total: 0 };
+      const initial = buildInitialReport(input), complete = buildCompleteReport(input);
+      assert.deepEqual(initial.safety, complete.safety);
+      for (const report of [initial, complete]) {
+        assert.equal(report.status, e_firm ? 'ready' : 'incomplete');
+        assert.equal(report.safety.level, 'urgent');
+        assert.deepEqual(report.safety.items.map(item => item.key), [key, 's_blood']);
+        assert.match(report.safety.text, /Acude a urgencias ahora/);
+        assert.deepEqual(report.summary, []);
+        assert.equal(report.nextStep.enabled, false);
+        assert.equal(report.nextStep.buttonLabel, '');
+        assert.equal(report.plan, undefined);
+        assert.doesNotMatch(textOf(report), /-900|"total"|"scores"/);
+      }
+    }
+  }
+});
+
+test('review and uncontrolled conditions preserve safety guidance before any training', () => {
+  const review = fixture(['erection'], { s_penile: true });
+  const initial = buildInitialReport(review);
+  assert.equal(initial.safety.level, 'review');
+  assert.match(initial.safety.text, /antes de avanzar/);
+  assert.equal(initial.nextStep.enabled, true);
+  assert.match(initial.nextStep.text, /consulta/);
+  assert.match(buildCompleteReport(review).plan, /se limita a los recursos de orientación/);
+  const uncontrolled = fixture(['erection'], health('HTA', { h_cv: true, h_control_status: 'uncontrolled' }));
+  assert.match(buildInitialReport(uncontrolled).safety.notes[0], /antes de iniciar las prácticas/);
+  assert.match(buildCompleteReport(uncontrolled).plan, /acordar con tu médico/);
 });
 
 test('valid fixtures agree with the shared assessment policy and inputs stay unchanged', () => {

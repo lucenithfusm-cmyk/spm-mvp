@@ -339,7 +339,12 @@ test('all current action scripts are read completely, in order, without playing 
  const h=await harness();try{
   for(const [,key] of calendar){const root=h.w.document.createElement('section');root.innerHTML=h.w.SPM_VIDEO_ACTIONS.markup(key);h.w.document.body.appendChild(root);
    const speaker=root.querySelector('[data-spm-speak]'),start=h.speech.spoken.length;speaker.click();finishSpeech(h);
-   const spoken=h.speech.spoken.slice(start).map(u=>u.text).join(' ');assert.equal(spoken,speaker.dataset.spmSpeak.replace(/\s+/g,' ').trim());assert.equal(speaker.getAttribute('aria-pressed'),'false');root.remove();
+   // The device voice splits at a question mark, even inside Spanish
+   // quotation marks. Rejoin that punctuation without changing words or order.
+   const spoken=h.speech.spoken.slice(start).map(u=>u.text).join(' ').replace(/\? »/g,'?»');
+   const expected=speaker.dataset.spmSpeak.replace(/\s+/g,' ').trim();
+   assert.equal(spoken,expected,key);
+   assert.equal(speaker.getAttribute('aria-pressed'),'false');root.remove();
   }
   assert.equal(h.media.played.filter(media=>media.tagName==='AUDIO').length,0);assert.equal(h.writes.length,0);
  }finally{h.close();}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
-import { mountAssessment, ELITE_DRAFT_KEY, ELITE_API, MOTIVE_DEFINITIONS } from '../premium-v2/elite/assessment.mjs';
+import { mountAssessment, ELITE_DRAFT_KEY, ELITE_REVIEW_KEY, ELITE_API, MOTIVE_DEFINITIONS } from '../premium-v2/elite/assessment.mjs';
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
 const policy = require('../premium-v2/assessment-policy.js');
@@ -15,9 +15,35 @@ const assessment = JSON.parse(JSON.stringify(context.window.ENGINE.assessment));
 const settle = () => new Promise(resolve => setImmediate(resolve));
 const copy = value => JSON.parse(JSON.stringify(value));
 
-function harness({draft = null} = {}) {
-  const dom = new JSDOM(read('premium-v2/elite/evaluacion.html'), {
-    url:'https://example.test/premium-v2/elite/evaluacion.html',
+// Exercise the production scripts in their actual page order. Only native
+// rendering, media and network APIs are substituted by the test harness.
+function installPauses(w) {
+  const loaded=[], fonts=[], frames=[];
+  w.document.fonts={load:async font=>fonts.push(font)};
+  w.HTMLImageElement.prototype.decode=async function(){loaded.push(this.src);};
+  w.Path2D=class {};
+  w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
+  w.HTMLDialogElement.prototype.close=function(){this.open=false;};
+  w.HTMLCanvasElement.prototype.getContext=function(){
+    const gradient=()=>({addColorStop(){}});
+    return new Proxy({
+      canvas:this,globalAlpha:1,createLinearGradient:gradient,createRadialGradient:gradient,
+      measureText:text=>({width:text.length*21}),drawImage:image=>frames.push(image.src)
+    },{get:(target,key)=>target[key]??(()=>{})});
+  };
+  for(const script of w.document.querySelectorAll('script[src^="./pausas/"]')){
+    Object.defineProperty(w.document,'currentScript',{configurable:true,value:script});
+    w.eval(read(new URL(script.src).pathname.slice(1)));
+  }
+  delete w.document.currentScript;
+  return {loaded,fonts,frames};
+}
+
+function harness({draft = null, cinema=true, review=false} = {}) {
+  const name=review?'evaluacion-review.html':'evaluacion.html';
+  const draftKey=ELITE_DRAFT_KEY+(review?'_review':'');
+  const dom = new JSDOM(read('premium-v2/elite/'+name), {
+    url:'https://example.test/premium-v2/elite/'+name,
     runScripts:'outside-only', pretendToBeVisual:true
   });
   const w=dom.window, $=selector=>w.document.querySelector(selector);
@@ -32,9 +58,10 @@ function harness({draft = null} = {}) {
     this.dispatchEvent(new w.Event('playing'));return Promise.resolve();
   };
   w.scrollTo=options=>scrolls.push(options);
-  w.eval(read('premium-v2/elite/elite-insights-v2.js'));
+  const film=cinema?installPauses(w):null;
+  if(!cinema)w.eval(read('premium-v2/elite/elite-insights-v2.js'));
   assert.ok(w.SPM_ELITE_INSIGHTS, 'The Elite-only controller must be present before assessment mounts.');
-  if(draft)w.sessionStorage.setItem(ELITE_DRAFT_KEY,JSON.stringify(draft));
+  if(draft)w.sessionStorage.setItem(draftKey,JSON.stringify(draft));
   const controller=mountAssessment($('[data-elite-assessment]'),{
     assessment,policy:{...policy,score(){throw Error('No client-side clinical scoring allowed');}},
     fetch:async(url,init)=>{requests.push({url,init});return {ok:true,status:201,json:async()=>({assessmentId:'synthetic-assessment',report:{kind:'initial'}})};},
@@ -60,19 +87,36 @@ function harness({draft = null} = {}) {
     }
     return q;
   };
-  const overlay=()=>$('.spmEliteInsightOverlay');
-  const closeInsight=()=>{assert.ok(overlay());overlay().querySelector('.spmEliteInsightContinue').click();};
+  const overlay=()=>$(cinema?'dialog.pauseScreen[open]':'.spmEliteInsightOverlay');
+  const closeInsight=()=>{assert.ok(overlay());overlay().querySelector(cinema?'.pauseContinue':'.spmEliteInsightContinue').click();};
   const snapshot=()=>copy(w.SPM_ELITE_INSIGHTS.snapshot());
-  const draftNow=()=>JSON.parse(w.sessionStorage.getItem(ELITE_DRAFT_KEY));
+  const draftNow=()=>JSON.parse(w.sessionStorage.getItem(draftKey));
   const complete=()=>{let safety=0;while(controller.getState().stage==='question'){assert.ok(++safety<80,'Assessment must finish');answer();submit();if(overlay())closeInsight();}};
-  return {w,$,controller,starts,pauses,requests,navigations,scrolls,submit,start,answer,overlay,closeInsight,snapshot,draftNow,complete,
+  return {w,$,film,controller,starts,pauses,requests,navigations,scrolls,submit,start,answer,overlay,closeInsight,snapshot,draftNow,complete,
     close(){controller.destroy();dom.window.close();}
   };
 }
 
-test('full six-area Elite intake distributes eight human insights up to final answer and keeps submission server-side',async()=>{
-  const h=harness();
+for(const cinema of [false,true]){
+const renderer=cinema?'approved film':'classic';
+const titleSelector=cinema?'.pauseFallback b':'.spmEliteInsightTitle';
+const continueSelector=cinema?'.pauseContinue':'.spmEliteInsightContinue';
+const listenSelector=cinema?'.pauseToggle':'.spmEliteInsightListen';
+const imageSelector=cinema?'canvas':'.spmEliteInsightImage';
+const setup=options=>harness({cinema,...options});
+test(renderer+' · full six-area intake distributes eight human insights up to final answer and keeps submission server-side',async()=>{
+  const h=setup();
   try{
+    if(cinema){
+      await h.w.film.ready();
+      assert.deepEqual(h.film.fonts,['34px MontB','34px MontR']);
+      const names=['1','2','3','4','5','6','7','8','peaks','health'];
+      assert.deepEqual(h.film.loaded,names.map(n=>'https://example.test/premium-v2/elite/pausas/photos/'+n+'.webp'));
+      for(const name of names){
+        const bytes=fs.readFileSync(new URL('../premium-v2/elite/pausas/photos/'+name+'.webp',import.meta.url));
+        assert.equal(bytes.subarray(8,12).toString(),'WEBP');
+      }
+    }
     h.start(MOTIVE_DEFINITIONS.map(([key])=>key));
     h.submit();
     assert.equal(h.overlay(),null,'Empty answer must never advance');
@@ -81,8 +125,8 @@ test('full six-area Elite intake distributes eight human insights up to final an
       const question=h.answer(h.controller.getState().questionId==='h_meds'?true:undefined);
       h.submit();answered++;assert.ok(answered<=53);
       if(h.overlay()){
-        const title=h.overlay().querySelector('.spmEliteInsightTitle').textContent;
-        const n=h.w.SPM_ELITE_INSIGHTS_PREVIEW.cards.find(x=>x.title===title).n;
+        const title=h.overlay().querySelector(titleSelector).textContent;
+        const n=(cinema?h.w.film.items:h.w.SPM_ELITE_INSIGHTS_PREVIEW.cards).find(x=>x.title===title).n;
         opened.push({n,at:answered});
         assert.equal(h.controller.getState().questionId,question.id);
         assert.equal(h.controller.getState().insightPending,true);
@@ -90,14 +134,31 @@ test('full six-area Elite intake distributes eight human insights up to final an
         assert.equal(h.draftNow().insightQuestionId,question.id);
         assert.ok(h.draftNow().insights.answered.includes(question.id));
         assert.equal(h.draftNow().insights.seen.includes(n),false);
-        assert.match(h.starts.at(-1).src,/\/premium-v2\/elite\/assets\/insights\/elite-insight-\d+-deep\.mp3$/);
+        if(cinema){
+          const item=h.w.film.items[n-1],start=h.starts.at(-1);
+          assert.equal(start.src,'https://example.test/premium-v2/elite/pausas/audio/'+item.file);
+          assert.equal(h.overlay().querySelector('.pauseSr').textContent,item.audio);
+          assert.equal(h.overlay().querySelector(continueSelector).textContent,n===8?'Revisar respuestas':'Continuar');
+          const frames=h.film.frames.length;
+          for(const fraction of [0,.25,.5,.75,1]){
+            start.media.currentTime=item.duration*fraction;
+            start.media.dispatchEvent(new h.w.Event('timeupdate'));
+            assert.equal(h.overlay().querySelector('canvas').hidden,false);
+            assert.equal(h.overlay().querySelector('.pauseFallback').hidden,true);
+          }
+          assert.ok(h.film.frames.length>frames);
+          start.media.dispatchEvent(new h.w.Event('ended'));
+          h.submit();
+          assert.equal(h.controller.getState().questionId,question.id);
+          assert.equal(h.requests.length,0);
+        }else assert.match(h.starts.at(-1).src,/\/premium-v2\/elite\/assets\/insights\/elite-insight-\d+-deep\.mp3$/);
         assert.equal(h.starts.at(-1).inNext,true);
         if(n===1){
-          h.overlay().querySelector('.spmEliteInsightImage').click();
+          h.overlay().querySelector(imageSelector).click();
           assert.equal(h.controller.getState().insightPending,true);
-          h.overlay().querySelector('.spmEliteInsightListen').click();
+          h.overlay().querySelector(listenSelector).click();
           assert.equal(h.starts[0].media.paused,true);
-          h.overlay().querySelector('.spmEliteInsightListen').click();
+          h.overlay().querySelector(listenSelector).click();
           assert.equal(h.starts.length,2);
           assert.equal(h.controller.getState().questionId,question.id);
         }
@@ -123,8 +184,8 @@ test('full six-area Elite intake distributes eight human insights up to final an
   }finally{h.close();}
 });
 
-test('pending Elite insight is restored after reload, without losing responses or duplicate repeat',()=>{
-  const first=harness();let saved,pendingId;
+test(renderer+' · pending Elite insight is restored after reload, without losing responses or duplicate repeat',()=>{
+  const first=setup();let saved,pendingId;
   try{
     first.start(['confidence']);
     for(let i=0;i<20&&!first.overlay();i++){first.answer();first.submit();}
@@ -137,12 +198,12 @@ test('pending Elite insight is restored after reload, without losing responses o
     assert.equal(first.overlay(),null);
     assert.deepEqual(first.draftNow(),saved);
   }finally{first.close();}
-  const resumed=harness({draft:saved});
+  const resumed=setup({draft:saved});
   try{
     assert.ok(resumed.overlay(),'Pending insight must reopen after session restore');
     assert.equal(resumed.controller.getState().questionId,pendingId);
     assert.deepEqual(resumed.controller.getState().answers,saved.answers);
-    assert.match(resumed.starts[0].src,/elite-insight-01-deep\.mp3$/);
+    assert.match(resumed.starts[0].src,cinema?/SPM_Insight_01_Deep\.mp3$/:/elite-insight-01-deep\.mp3$/);
     resumed.closeInsight();
     const after=resumed.controller.getState().questionId;
     assert.notEqual(after,pendingId);
@@ -155,8 +216,8 @@ test('pending Elite insight is restored after reload, without losing responses o
   }finally{resumed.close();}
 });
 
-test('Elite edit, motive changes and reset never open obsolete interstitials',()=>{
-  const h=harness();
+test(renderer+' · Elite edit, motive changes and reset never open obsolete interstitials',()=>{
+  const h=setup();
   try{
     h.start(['erection','confidence']);h.complete();
     const seen=h.snapshot().seen;
@@ -171,11 +232,11 @@ test('Elite edit, motive changes and reset never open obsolete interstitials',()
     h.submit();assert.equal(h.controller.getState().stage,'review');
     assert.equal(h.requests.length,0);
   }finally{h.close();}
-  const c=harness();
+  const c=setup();
   try{
     c.start(['desire']);
     for(let n=1;n<=18&&!c.overlay();n++){c.answer();c.submit();}
-    const audio=c.starts.at(-1)?.media,oldContinue=c.overlay()?.querySelector('.spmEliteInsightContinue');
+    const audio=c.starts.at(-1)?.media,oldContinue=c.overlay()?.querySelector(continueSelector);
     assert.ok(oldContinue,'Expected an interstitial before end of short assessment');
     c.$('[data-action="clear"]').click();
     assert.equal(c.controller.getState().stage,'intro');
@@ -186,14 +247,14 @@ test('Elite edit, motive changes and reset never open obsolete interstitials',()
   }finally{c.close();}
 });
 
-test('legacy drafts preserve their valid answers, but no old four-card audio is required',()=>{
+test(renderer+' · legacy drafts preserve their valid answers, but no old four-card audio is required',()=>{
  const motives=['confidence'],answers={};
  for(const q of policy.queue(assessment.questions,motives)){
   if(!policy.visible(q,answers))continue;
   answers[q.id]=q.type==='boolean'?false:q.type==='text'?'Ficticio':q.type.startsWith('scale5')?3:q.options[0].value;
  }
  const draft={version:1,adult:true,motives,answers,stage:'question',questionId:'l_energy'};
- const h=harness({draft});
+ const h=setup({draft});
  try{
   assert.deepEqual(h.controller.getState().answers,answers);
   assert.equal(h.controller.getState().questionId,'l_energy');
@@ -202,11 +263,35 @@ test('legacy drafts preserve their valid answers, but no old four-card audio is 
   h.submit();
   assert.ok(h.overlay(), 'A completed old draft receives the final insight on its last validated Next');
   assert.equal(h.controller.getState().stage,'question', 'The final insight must not advance automatically');
-  assert.match(h.overlay().querySelector('.spmEliteInsightTitle').textContent,/Ahora puedes avanzar con dirección/);
+  assert.match(h.overlay().querySelector(titleSelector).textContent,/Ahora puedes avanzar con dirección/);
   h.closeInsight();
   assert.equal(h.controller.getState().stage,'review');
   assert.deepEqual(h.snapshot().seen,[8]);
  }finally{h.close();}
+});
+
+}
+
+test('approved film · manual review uses the same pauses and consent but never contacts the live API',async()=>{
+  const h=harness({review:true});
+  try{
+    await import('../premium-v2/elite/report-model.mjs?v=elite16final');
+    assert.equal(h.$('[name="consent"]'),null);
+    h.start(MOTIVE_DEFINITIONS.map(([id])=>id));
+    h.complete();
+    assert.deepEqual(h.snapshot().seen,[1,2,3,4,5,6,7,8]);
+    assert.equal(h.controller.getState().stage,'review');
+    h.submit();await settle();
+    assert.equal(h.w.sessionStorage.getItem(ELITE_REVIEW_KEY),null);
+    assert.deepEqual(h.navigations,[]);
+    h.$('[name="consent"]').click();h.submit();await settle();
+    assert.deepEqual(h.navigations,['./landing-review.html']);
+    assert.deepEqual(h.requests,[]);
+    assert.equal(h.draftNow(),null);
+    const saved=JSON.parse(h.w.sessionStorage.getItem(ELITE_REVIEW_KEY));
+    assert.equal(saved.mode,'review');
+    assert.deepEqual(saved.answers,h.controller.getState().answers);
+  }finally{h.close();}
 });
 
 test('shared original four-image script remains available for its unrelated consumers',()=>{
