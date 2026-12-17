@@ -1,0 +1,65 @@
+.spm-receta {
+  --tinta: #fffaf0;
+  --dorado: #f2d7a3;
+  --velo: rgba(42,81,82,.36);
+  box-sizing: border-box;
+  margin: 20px 0 0;
+  max-width: 100%;
+  min-width: 0;
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: 26% minmax(0, 1fr);
+  gap: 5%;
+  align-items: center;
+  text-align: left;
+  background: radial-gradient(ellipse at 10% 5%,rgba(203,177,105,.13), transparent 52%),
+              linear-gradient(118deg, var(--velo), rgba(2,16,20,.24));
+  border: 1px solid rgba(221,193,141,.43);
+  border-radius: 16px;
+  padding: 18px 16px;
+  color: var(--tinta);
+  font-family: Manrope, MontR, system-ui, sans-serif;
+}
+.ec-offer .spm-receta {--velo:rgba(30,77,82,.7);background-color:#092830}
+.spm-receta .spm-receta__texto {min-width:0; text-wrap:pretty}
+.spm-receta .spm-receta__libro {
+  position:relative; width:96%;max-width:115px; justify-self:center;
+  transform:perspective(680px) rotateY(12deg) rotateZ(-5deg);
+  box-shadow:1px 1px 0 #ddd5ba,3px 2px 0 #9d9279,4px 3px 0 #e0dabf,5px 4px 0 #233537,5px 11px 15px #0006;
+  border-radius:2px 4px 4px 2px;
+}
+.spm-receta .spm-receta__libro::after {content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,#00162055,transparent 4%,#0002 5%,#fff2 6%,transparent 7%)}
+.spm-receta .spm-receta__libro img {width:100%;height:auto;max-width:none;display:block;border-radius:inherit;position:static}
+.spm-receta .spm-receta__regalo {
+  display:flex;gap:.45em;align-items:center;color:var(--dorado);
+  letter-spacing:.085em;text-transform:uppercase;
+  font:700 .65rem/1.3 Manrope,MontB,sans-serif;
+  font-size:clamp(.64rem,3.15cqi,.78rem);
+}
+.spm-receta .spm-receta__regalo svg {flex:none;width:1.48em;height:1.48em}
+.spm-receta .spm-receta__nombre {margin:6px 0 5px;font:600 1.6rem/1.06 Cormorant,Georgia,"Liberation Serif",serif;font-size:clamp(1.38rem,7.65cqi,2.05rem);letter-spacing:-.028em;color:var(--tinta)}
+.spm-receta .spm-receta__resumen {font-size:.9rem;font-size:clamp(.875rem,4.32cqi,1rem);line-height:1.42;color:#eef3ee}
+.spm-receta .spm-receta__entrega {margin-top:8px;font-size:.82rem;font-size:clamp(.84rem,4cqi,.95rem);line-height:1.4;color:var(--dorado)}
+@media(max-width:480px){
+  .spm-receta {padding:15px 13px;gap:5.3%;grid-template-columns:26.5% minmax(0,1fr)}
+  .ec-offer .spm-receta {margin-inline:-5px;max-width:calc(100% + 10px)}
+}
+@container (max-width:275px){
+ .spm-receta .spm-receta__regalo {letter-spacing:.035em}
+ .spm-receta .spm-receta__nombre {font-size:1.29rem}
+}
+.spm-receta .spm-receta__texto {overflow-wrap:break-word}
+
+.spm-regalo {
+  display:flex;align-items:center;gap:.45rem;max-width:100%;margin:0 0 .45rem;
+  color:#f2d7a3;font:600 .9rem/1.42 Manrope,MontR,system-ui,sans-serif;
+}
+.spm-regalo svg{width:1.12rem;height:1.12rem;flex:none}
+.spm-regalo span{min-width:0;text-wrap:balance}
+.spm-receta .spm-receta__libro img{position:static;aspect-ratio:340/480}
+@media(max-width:360px){
+  .spm-receta{padding:13px 11px}
+  .spm-receta .spm-receta__regalo{letter-spacing:.025em}
+  .spm-regalo{font-size:.85rem}
+}
+.elite-commercial-page .r-next .spm-regalo{justify-content:center;text-align:center;margin-top:.8rem}
