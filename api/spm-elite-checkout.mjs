@@ -41,6 +41,24 @@ export async function POST(req) {
   try{ b=await boundedBody(req); }catch{ return reply(400,{error:'input'}); }
   if(!b||!['ready','buy','status','code','activate'].includes(b.op))return reply(400,{error:'input'});
   const jar=cookies(req), assessmentToken=jar[ASSESSMENT]||'';
+  // Never open a second checkout when this browser is signed in to an active Elite plan.
+  // Check entitlement only. Reading a training snapshot here would start day one.
+  const access=jar[COOKIE.access];
+  if(['ready','buy'].includes(b.op)&&typeof access==='string'&&access.length<4096&&/^[-\w]+\.[-\w]+\.[-\w]+$/.test(access)){
+    const source=(req.headers.get('x-vercel-forwarded-for')||req.headers.get('x-forwarded-for')||'unknown').split(',')[0].trim();
+    try{
+      const check=await fetch(BASE+'/functions/v1/spm-elite-continuidad',{method:'POST',redirect:'error',cache:'no-store',
+        signal:AbortSignal.timeout(10000),headers:{'X-SPM-Operation':'check','X-SPM-Portal':secret,
+          'X-SPM-Bucket':createHmac('sha256',secret).update('elite/continuity/'+source).digest('hex'),Authorization:'Bearer '+access}});
+      if(check.ok){
+        const state=(await check.json()).result;
+        if(state==='active')return reply(200,{state:'active'});
+        if(state!=='eligible')return reply(503,{error:'unavailable'});
+      }else if(check.status!==401&&check.status!==403){
+        return check.status===429?reply(429,{error:'rate_limited'}):reply(503,{error:'unavailable'});
+      }
+    }catch{return reply(503,{error:'unavailable'});}
+  }
   if(['ready','buy'].includes(b.op)&&!/^[0-9a-f]{64}$/.test(assessmentToken))return reply(428,{error:'assessment_required'});
   const browser=jar[BUYER]||'';
   const valid=/^[0-9a-f]{64}$/.test(browser);
