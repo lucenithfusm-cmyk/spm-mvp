@@ -29,16 +29,9 @@ export async function POST(req){
   const value=await res.json();
   if(res.ok&&b.op==='submit'){
    h.append('Set-Cookie',COOKIE+'='+token+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=604800');
-   // Enable the external destination only after the report component is mounted
-   // on the real store landing. Until then the connected hosted landing works.
-   if(process.env.SPM_ELITE_LANDING_URL==='https://spmdigitalwellness.lovable.app/catalogo/elite'){
-    try{
-     const transfer=await fetch(BASE,{method:'POST',headers:{'Content-Type':'application/json','X-SPM-Portal':portal,'X-SPM-Bucket':bucket},
-      body:JSON.stringify({op:'handoff',browserHash}),redirect:'error',signal:AbortSignal.timeout(10000)});
-     const issued=await transfer.json();
-     if(transfer.ok&&hex.test(issued.ticket||''))value.landingUrl=process.env.SPM_ELITE_LANDING_URL+'#spm_elite='+issued.ticket;
-    }catch{}
-   }
+   // Keep the approved commercial page in the same browser session.
+   // The report and the purchase use the same HttpOnly cookie, without a URL ticket.
+   value.landingUrl='/premium-v2/elite/landing.html';
   }
   return reply(res.status,value);
  }catch(error){return reply(error.message==='size'?413:503,{error:error.message==='size'?'too_large':'assessment_unavailable'});}
