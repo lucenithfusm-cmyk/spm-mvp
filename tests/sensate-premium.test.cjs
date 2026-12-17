@@ -40,6 +40,17 @@ function harness({day=8,practiceId='sf-focus-1',profile='erection',restriction='
  return {w,page,cfg,host,records,writes,calls,closeArgs,spoken,click,choose,tick,branch,advanceToPractice,utter(){return active},finishAudio(){for(let n=0;n<30&&w.SPM_VOICE.speaking;n++)active?.onend?.()},close(){w.close()}};
 }
 
+// The device coordinator splits long narrations into native utterances.
+// Complete this action only, so earlier controls cannot satisfy a text check.
+function hear(h,action){
+ const first=h.spoken.length;
+ action();
+ assert.ok(h.spoken.length>first,'expected a new narration');
+ h.finishAudio();
+ assert.equal(h.w.SPM_VOICE.state,'ended','all native speech segments must finish');
+ return h.spoken.slice(first).join(' ');
+}
+
 test('original Focus curriculum, transversal days and approved medical scene assets remain intact',()=>{
  const original=fs.readFileSync(path.join(root,'labs/sensate/src/components/SensateLab.tsx'),'utf8');
  for(const value of ['Focalización sensorial I','Focalización sensorial II','Comunicación mínima','sf-focus-1','sf-focus-2'])assert.match(original,new RegExp(value));
@@ -126,14 +137,15 @@ test('screen 4 alone starts voiced automatic practice, includes silence explanat
   h.advanceToPractice('individual');
   assert.match(h.page.textContent,/4 \/ 5/);
   assert.ok(h.page.querySelector('[data-act=guideintro]'));
-  h.click('guideintro');
-  assert.match(h.spoken.at(-1),/silencio/);
-  assert.match(h.spoken.at(-1),/no significa/);
+  const intro=hear(h,()=>h.click('guideintro'));
+  assert.match(intro,/silencio/);
+  assert.match(intro,/no significa/);
+  assert.match(intro,/Después escucharás automáticamente el paso siguiente/);
   assert.equal(h.page.querySelector('[data-act=audio]'),null);
   const before=h.spoken.length;
-  h.click('startguide');
+  const first=hear(h,()=>h.click('startguide'));
   assert.equal(h.spoken.length,before+1);
-  assert.match(h.spoken.at(-1),/Llegar al cuerpo/);
+  assert.match(first,/Llegar al cuerpo/);
   h.tick(59);assert.match(h.page.textContent,/Acomódate/);
   assert.equal(h.spoken.length,before+1,'no repeated narration during the silent interval');
   h.tick(1);assert.match(h.spoken.at(-1),/Respirar/);
@@ -155,13 +167,29 @@ test('partner route uses existing non-genital A/B turn instructions in both 3/5 
  try{
   h.advanceToPractice('partner');
   assert.match(h.page.textContent,/4 \/ 5/);
-  h.click('startguide');h.tick(60);
-  assert.match(h.spoken.at(-1),/A toca/);
-  assert.match(h.spoken.at(-1),/Sin contacto genital ni con el pecho/);
+  assert.match(hear(h,()=>h.click('startguide')),/Llegar juntos/);
+  const turnA=hear(h,()=>h.tick(60));
+  assert.match(turnA,/A toca/);
+  assert.match(turnA,/Sin contacto genital ni con el pecho/);
   assert.match(h.page.querySelector('.sensate-scene img').getAttribute('src'),/partner/);
   h.click('nextphase');assert.match(h.spoken.at(-1),/Pausa breve/);
   h.click('nextphase');assert.match(h.spoken.at(-1),/B toca/);
   assert.equal(h.page.querySelector('[data-field=consent]'),null);
+ }finally{h.close()}
+});
+
+test('the minute timer waits for an active spoken instruction before advancing',()=>{
+ const h=harness();
+ try{
+  h.advanceToPractice('partner');
+  h.click('startguide');h.utter().onstart();
+  const count=h.spoken.length;
+  h.tick(60);
+  assert.equal(h.spoken.length,count);
+  assert.equal(h.w.SPM_VOICE.state,'playing');
+  assert.match(h.spoken.at(-1),/Llegar juntos/);
+  h.finishAudio();
+  assert.match(hear(h,()=>h.tick(1)),/A toca/);
  }finally{h.close()}
 });
 
@@ -713,13 +741,11 @@ test('sesión 4: audios menos repetitivos y halo en los 18 botones narrados',()=
  try{
   assertHaloCount(4);
   h.click('next');assertHaloCount(4);
-  h.click('audio');
-  const prep=h.spoken.at(-1);
+  const prep=hear(h,()=>h.click('audio'));
   for(const text of ['Me encantan tus caricias','Acércate más','Espera un momento, quiero disfrutar esta sensación'])assert.ok(prep.includes(text));
   assert.doesNotMatch(prep,/Me gusta así|Más suave/);
   h.click('next');assertHaloCount(5);
-  h.page.querySelector('[data-act=explainstep][data-value="2"]').click();
-  const step=h.spoken.at(-1);
+  const step=hear(h,()=>h.page.querySelector('[data-act=explainstep][data-value="2"]').click());
   assert.match(step,/No te detengas, me encanta/);
   assert.match(step,/Sigue así/);
   assert.doesNotMatch(step,/más suave, más lento/);
@@ -727,12 +753,10 @@ test('sesión 4: audios menos repetitivos y halo en los 18 botones narrados',()=
   for(const key of ['frase','observa','calma','ancla']){
    const button=h.page.querySelector('[data-act=s4task][data-value="'+key+'"]');
    assert.ok(button.hasAttribute('data-audio'),'cada tarjeta ofrece narración');
-   button.click();
-   assert.ok(h.spoken.at(-1).length>30);
+   assert.ok(hear(h,()=>button.click()).length>30);
    assert.ok(h.page.querySelector('[data-act=s4task][data-value="'+key+'"]').classList.contains('chosen'));
   }
-  h.click('audio');
-  const closing=h.spoken.at(-1);
+  const closing=hear(h,()=>h.click('audio'));
   assert.match(closing,/Sigue así, me encanta/);
   assert.match(closing,/Quiero que me beses/);
   assert.doesNotMatch(closing,/Me gusta así|Más suave o Más lento/);

@@ -39,7 +39,7 @@ test('initial questionnaire keeps its actual labels and cannot become a SCPM fir
  const result=api.evolution({1:{metrics:{firmness:4}},14:r},14);
  assert.equal(result.comparable,0);assert.deepEqual(result.lower,[]);assert.deepEqual(result.improved,[]);
  const html=api.report({14:r},14,false,{assessmentData:context.assessmentData,catalog:engine});
- assert.match(html,/Muy satisfecho/);assert.match(html,/Día 14/);assert.match(html,/Día 28/);assert.doesNotMatch(html,/>Día 1<|antes: 4|porcentaje|60.*80/i);
+ assert.match(html,/Muy satisfecho/);assert.match(html,/Día 14/);assert.doesNotMatch(html,/Día 28|data-elite-final-report/);assert.doesNotMatch(html,/>Día 1<|antes: 4|porcentaje|60.*80/i);
 });
 
 test('firmness2 and3 reports explain functional response without stigmatizing labels',()=>{
@@ -59,7 +59,7 @@ test('only compatible14-to28 records are compared, and null does not become zero
  const html=api.report({14:a,28:b},28,true,{assessmentData:context.assessmentData,catalog:engine});
  assert.match(html,/¡Felicitaciones, completaste tu recorrido!/);assert.match(html,/entrenamiento físico/);assert.match(html,/inicio de un proceso/);
  const earlier=api.report({14:a,28:b},14,false,{assessmentData:context.assessmentData,catalog:engine});
- assert.doesNotMatch(earlier,/4 · Erección completa/);assert.match(earlier,/Aún no corresponde/);
+ assert.doesNotMatch(earlier,/4 · Erección completa/);assert.doesNotMatch(earlier,/Aún no corresponde|>Día 28<|data-elite-final-report/);
 });
 
 function harness(day=14,goals=motives){

@@ -9,6 +9,7 @@ const routes=JSON.parse(fs.readFileSync(path.join(root,'vercel.json'),'utf8')).r
 const pathname=value=>new URL(value,'https://spm.invalid').pathname;
 const matching=value=>routes.filter(route=>route.src&&new RegExp(route.src).test(pathname(value)));
 const denied=value=>matching(value).find(route=>route.status===404&&route.continue!==true);
+const retiredReviews=['/premium-v2/revision-programas-28-dias.html','/premium-v2/spm-control-review.html'];
 const blocked=[
  '/docs/qa/editorial-20261127/active-corpus.json',
  '/docs/qa/editorial-20261127/active-corpus.json.gz',
@@ -26,7 +27,10 @@ const blocked=[
  '/supabase/functions/_shared/other-policy.js'
 ];
 const publicFiles=[
- '/premium-v2/revision-programas-28-dias.html',
+ '/premium-v2/elite/index.html',
+ '/premium-v2/elite/evaluacion-review.html',
+ '/premium-v2/elite/review.html',
+ '/premium-v2/vitality/review.html',
  '/premium-v2/program-review-v1.js',
  '/premium-v2/device-voice-v1.js',
  '/premium-v2/agenda-manifest-20261127.js',
@@ -40,7 +44,7 @@ const publicFiles=[
 test('internal reports and server sources are denied before the filesystem fallback',()=>{
  const filesystem=routes.findIndex(route=>route.handle==='filesystem');
  assert.ok(filesystem>=0,'filesystem fallback is explicit');
- for(const name of [...blocked,'/docs','/tests/','/scripts','/labs','/.github','/supabase','/supabase/']){
+ for(const name of [...blocked,...retiredReviews,'/docs','/tests/','/scripts','/labs','/.github','/supabase','/supabase/']){
   const route=denied(name);
   assert.ok(route,name);
   assert.ok(routes.indexOf(route)<filesystem,name+' must be denied before files are served');

@@ -200,8 +200,12 @@ test('other days, library access and existing clinical fallback keep their origi
 
 test('live and review include the same week 3 bridge after week 2, without changing commercial routes',()=>{
  const live=fs.readFileSync(path.join(root,'premium-v2/live.html'),'utf8'),review=fs.readFileSync(path.join(root,'premium-v2/program-review-v1.js'),'utf8'),html=fs.readFileSync(path.join(root,'premium-v2/revision-programas-28-dias.html'),'utf8');
- const name='desire-week3-bridge-v1.js?v=20261129-editorial-stage2b';assert(live.includes(name));assert(review.includes(name));
- assert(live.indexOf(name)>live.indexOf('desire-week2-bridge-v1.js'));assert(review.indexOf(name)>review.indexOf('desire-week2-bridge-v1.js'));
+ const name='desire-week3-bridge-v1.js?v=20261203-focal2';
+ for(const entry of [live,review]){
+  assert.deepEqual(entry.match(/desire-week3-bridge-v1\.js(?:\?v=[A-Za-z0-9_-]+)?/g),[name]);
+  const week2=entry.indexOf('desire-week2-bridge-v1.js');
+  assert(week2>=0&&entry.indexOf(name)>week2);
+ }
  const stylesheet=live.match(/href="(desire-week3-bridge-v1\.css\?v=[^"]+)"/)?.[1];assert.ok(stylesheet);assert.ok(html.includes('href="'+stylesheet+'"'));
  assert(fs.readFileSync(path.join(root,'vercel.json'),'utf8').includes('program-paused.html'));
 });

@@ -88,9 +88,25 @@ test('Vitality install identities and launch URLs keep the review separate from 
  assert.match(a.value.start_url,/\/index\.html/);assert.match(b.value.start_url,/\/review\.html/);
 });
 test('approved shared clinical resources are preserved byte for byte',()=>{
- const names=execFileSync('git',['diff','--name-only',APPROVED,'--','premium-v2','spm-app'],{cwd:ROOT,encoding:'utf8'}).trim().split('\n').filter(Boolean);
- const clinical=names.filter(p=>!p.startsWith('premium-v2/vitality/')&&!p.startsWith('spm-app/vitality')&&p!=='premium-v2/daily-practice-v1.js');
- assert.deepEqual(clinical,[],'Existing approved shared content must remain unchanged');
+ // The shared techniques and store were revised after the first Vitality
+ // split. Compare against the last release and verify the exact approved
+ // integration changes, including the shared day counter and Control gate.
+ const release='be5f7b550ef6245f7c31353aa452543ea0eeeb51';
+ const integrated={
+  "premium-v2/control-checkpoint-v1.js": "7be55c4a40107146a25ca151258e3852ea3b0831",
+  "premium-v2/control-sandbox-entry.js": "66a508ec149a87482ce225cec392e7be54c14a99",
+  "premium-v2/control-sandbox.html": "5f6f6bbc4ddf8900ca66a31351f4db61b1887de5",
+  "premium-v2/control.html": "ed8350cc8a8d06d9049cf7562966b08cc80cfd54",
+  "premium-v2/live.html": "007511435bceb2dc823016193541406b01faf7b6",
+  "premium-v2/program-review-v1.js": "3b5a153bf8ad43b7e934a7b472034af2433064d3",
+  "premium-v2/spm-control-review.html": "249286d607ea98ce27353484e8d011d46741ab45",
+  "premium-v2/daily-practice-v1.js": "f6b31300991d7a5f138ca6e576e1eb353ef75cc6"
+};
+ const names=execFileSync('git',['diff','--name-only',release,'--','premium-v2','spm-app'],{cwd:ROOT,encoding:'utf8'}).trim().split('\n').filter(Boolean);
+ for(const file of names){
+  if(file.startsWith('premium-v2/vitality/')||file.startsWith('premium-v2/elite/')||file.startsWith('spm-app/vitality'))continue;
+  assert.equal(execFileSync('git',['hash-object',file],{cwd:ROOT,encoding:'utf8'}).trim(),integrated[file],file);
+ }
  const tree=execFileSync('git',['ls-tree','-r','--name-only',APPROVED,'premium-v2','spm-app'],{cwd:ROOT,encoding:'utf8'}).trim().split('\n').filter(Boolean);
  const deleted=tree.filter(p=>!fs.existsSync(path.join(ROOT,p)));
  assert.deepEqual(deleted,[],'Central/Control resources must not be removed');

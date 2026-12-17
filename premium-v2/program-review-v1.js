@@ -29,7 +29,8 @@ let busy=true,ready=false;
 const states=new Map();
 function sampleAnswers(){return {...Object.fromEntries((window.ENGINE?.assessment?.questions||[]).map(q=>[q.id,q.type==='boolean'?false:q.type.startsWith('scale5')?3:q.type==='text'?'Dato sintético de revisión':(q.options?.find(o=>['none','no','na','unsure'].includes(o.value))||q.options?.[0])?.value])),h_followup:'none',pf_awareness:'good_control',pf_tension:1};}
 function createState(id){return {
-  context:{productKey:controlOnly?'control':'elite',scheduleVersion:reviewScheduleVersion,cycleStatus:'active',planRevision:0,userId:'review-only',planId:'review-'+id,day:1,primary:id,secondary:reviewDesireSecondary&&id!=='desire'?'desire':null,motives:[id,...(reviewDesireSecondary&&id!=='desire'?['desire']:[])],answers:sampleAnswers(),safety:'none',flags:[],checkins:[],completed:[]},
+  // The generic preview schedules main. Only a personalized Elite plan can supply ep-main.
+  context:{productKey:controlOnly?'control':'review',scheduleVersion:reviewScheduleVersion,cycleStatus:'active',planRevision:0,userId:'review-only',planId:'review-'+id,day:1,primary:id,secondary:reviewDesireSecondary&&id!=='desire'?'desire':null,motives:[id,...(reviewDesireSecondary&&id!=='desire'?['desire']:[])],answers:sampleAnswers(),safety:'none',flags:[],checkins:[],completed:[]},
   daily:Object.create(null),modules:{DESIRE:{'spm-desire-state':JSON.stringify({health:['none'],stimuli:['tactile']})}},resource:[],ep:[],local:new Map(),session:new Map()
 };}
 function current(){if(!states.has(program))states.set(program,createState(program));return states.get(program);}
