@@ -1,4 +1,5 @@
 import {randomBytes,createHash,createHmac} from 'node:crypto';
+import { recordSuccess } from '../lib/elite-journey.mjs';
 const BASE='https://jogirmziqjlsttbbarcx.supabase.co/functions/v1/spm-elite-assessment';
 const ORIGIN='https://spm-premium-staging.vercel.app';
 const COOKIE='__Host-spm_elite_assessment';
@@ -33,6 +34,7 @@ export async function POST(req){
    // The report and the purchase use the same HttpOnly cookie, without a URL ticket.
    value.landingUrl='/premium-v2/elite/landing.html';
   }
+  if(res.ok && !value?.error) await recordSuccess(req,b.op,token);
   return reply(res.status,value);
  }catch(error){return reply(error.message==='size'?413:503,{error:error.message==='size'?'too_large':'assessment_unavailable'});}
 }

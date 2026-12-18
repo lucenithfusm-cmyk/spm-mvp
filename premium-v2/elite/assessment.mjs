@@ -102,11 +102,18 @@ function exampleAnswers(assessment, policy, scenario) {
 }
 
 /** All production assessment operations are same-origin JSON POSTs. */
-export async function postEliteOperation(fetcher, payload) {
+export async function postEliteOperation(fetcher, payload, journey) {
   if (typeof fetcher !== 'function') throw Object.assign(new Error('Service unavailable'), { code: 'network_unavailable' });
   let response;
   try {
-    response = await fetcher(ELITE_API, { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(payload) });
+    const headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
+    if (payload.op === 'submit') {
+      try {
+        const metadata = journey?.header();
+        if (metadata) headers['X-SPM-Journey'] = metadata;
+      } catch { /* Optional measurement must never prevent submitting. */ }
+    }
+    response = await fetcher(ELITE_API, { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers, body: JSON.stringify(payload) });
   } catch {
     throw Object.assign(new Error('Service unavailable'), { code: 'network_unavailable' });
   }
@@ -399,10 +406,12 @@ export function mountAssessment(container, options = {}) {
           throw Object.assign(new Error('Session unavailable'), { code: 'session_unavailable' });
         }
       } else {
-        const result = await postEliteOperation(fetcher, { op: 'submit', motives: state.motives, answers, consent: true });
+        const journey = window.SPMEliteJourney;
+        const result = await postEliteOperation(fetcher, { op: 'submit', motives: state.motives, answers, consent: true }, journey);
         if (result?.report?.kind !== 'initial' || typeof result.assessmentId !== 'string') throw Object.assign(new Error('Invalid response'), { code: 'invalid_response' });
         landingUrl = safeLandingURL(result.landingUrl, window.location.href);
         if (!landingUrl) throw Object.assign(new Error('Invalid landing'), { code: 'invalid_response' });
+        try { journey?.finish(); } catch { /* Continue to the report. */ }
       }
       if (state.destroyed) return;
       remove(storage, draftKey);

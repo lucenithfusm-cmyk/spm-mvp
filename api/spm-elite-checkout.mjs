@@ -1,4 +1,5 @@
 import { randomBytes, createHmac, createHash } from 'node:crypto';
+import { recordSuccess } from '../lib/elite-journey.mjs';
 const BASE = 'https://jogirmziqjlsttbbarcx.supabase.co';
 const BUYER = '__Host-spm_elite_checkout';
 const ASSESSMENT = '__Host-spm_elite_assessment';
@@ -87,6 +88,7 @@ export async function POST(req) {
       if(u.origin!=='https://checkout.wompi.co'||u.pathname!=='/p/'||!Number.isSafeInteger(data.amountInCents)||data.amountInCents<=0||q.get('amount-in-cents')!==String(data.amountInCents)||
         data.currency!=='COP'||data.product!=='SPM-ELITE'||q.get('currency')!=='COP'||!q.get('public-key')?.startsWith('pub_prod_')||!/^SPM-ELITE-\d{8}-[A-F0-9]{16}$/.test(q.get('reference'))||
         q.get('redirect-url')!==ORIGIN+'/elite/'||!/^[a-f0-9]{64}$/.test(q.get('signature:integrity')))throw Error('checkout');
+      await recordSuccess(req,'buy',assessmentToken,q.get('reference'));
       return reply(200,{url:u.href});
     }
     if(b.op==='ready'&&data.ready===true&&Number.isSafeInteger(data.amountInCents)&&data.amountInCents>0&&data.currency==='COP'&&data.product==='SPM-ELITE')return reply(200,{ready:true,amountInCents:data.amountInCents,currency:'COP'});
