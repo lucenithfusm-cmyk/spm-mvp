@@ -6,7 +6,16 @@
     const disabled = () => navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
     if (!root || window.SPMEliteJourney || disabled() || document.body.dataset.eliteMode !== 'live' ||
         location.origin !== 'https://spm-premium-staging.vercel.app' ||
-        location.pathname !== '/premium-v2/elite/evaluacion.html' || !window.crypto?.randomUUID) return;
+        location.pathname !== '/premium-v2/elite/evaluacion.html' ||
+        !(window.crypto?.randomUUID || window.crypto?.getRandomValues)) return;
+
+    function newId() {
+      if (crypto.randomUUID) return crypto.randomUUID();
+      const bytes = crypto.getRandomValues(new Uint8Array(16));
+      bytes[6] = (bytes[6] & 15) | 64;
+      bytes[8] = (bytes[8] & 63) | 128;
+      return Array.from(bytes, (v, i) => ([4,6,8,10].includes(i) ? '-' : '') + v.toString(16).padStart(2, '0')).join('');
+    }
 
     function source() {
       const query = new URLSearchParams(location.search);
@@ -42,10 +51,10 @@
           !['tiktok_paid', 'tiktok_profile', 'tiktok_other', 'other'].includes(session.source)) {
         let browser = read('localStorage', visitorKey);
         if (!fresh(browser, 30) || !uuid(browser.visitor)) {
-          browser = { visitor: crypto.randomUUID(), at: Date.now() };
+          browser = { visitor: newId(), at: Date.now() };
           write('localStorage', visitorKey, browser);
         }
-        session = { visitor: browser.visitor, journey: crypto.randomUUID(), source: source(), at: Date.now() };
+        session = { visitor: browser.visitor, journey: newId(), source: source(), at: Date.now() };
         write('sessionStorage', journeyKey, session);
         last = null;
       }
@@ -54,16 +63,30 @@
     }
 
     function report(stage, position) {
-      if (!stage || disabled() || finished || document.prerendering) return;
+      if (!stage || disabled() || finished || document.prerendering || document.visibilityState === 'hidden') return;
       const ids = identity();
       const step = stage + (position || '');
-      if (step === last) return;
-      last = step;
-      fetch('/api/spm-elite-journey', {
-        method: 'POST', mode: 'same-origin', credentials: 'omit', cache: 'no-store', redirect: 'error',
-        referrerPolicy: 'no-referrer', keepalive: true, headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...ids, stage, position })
-      }).catch(() => {});
+      if (step === last?.step) return;
+      const pending = last = { step };
+      const body = JSON.stringify({ ...ids, stage, position });
+      // A fixed first-party URL with Fetch's CORS mode preserves Origin on WebKit
+      // even with no-referrer. Never follow redirects or include cookies.
+      const url = new URL('/api/spm-elite-journey', location.origin).href;
+      async function send(attempt) {
+        if (pending !== last || disabled() || finished) return;
+        try {
+          const response = await fetch(url, {
+            method: 'POST', mode: 'cors', credentials: 'omit', cache: 'no-store', redirect: 'error',
+            referrerPolicy: 'no-referrer', keepalive: true, headers: { 'Content-Type': 'application/json' }, body
+          });
+          if (response.status === 204) return;
+          if (response.status < 500 && ![408,429].includes(response.status)) return;
+        } catch { /* Transient connection failure. */ }
+        if (pending !== last) return;
+        if (attempt < 2) window.setTimeout(() => send(attempt + 1), attempt ? 2400 : 600);
+        else last = null;
+      }
+      void send(0);
     }
     function progress() {
       try {
@@ -81,6 +104,7 @@
     }
 
     window.SPMEliteJourney = Object.freeze({
+      progress,
       header() {
         if (!disabled() && !finished) return JSON.stringify(identity());
       },
@@ -95,7 +119,8 @@
       if (event.persisted) { finished = false; last = null; progress(); }
     });
     document.addEventListener('prerenderingchange', progress);
-    report('entry');
+    document.addEventListener('visibilitychange', progress);
+    window.addEventListener('online', progress);
     progress();
   } catch { /* Storage, scripts and network are never required to answer. */ }
 })();

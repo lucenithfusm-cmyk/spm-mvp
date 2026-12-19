@@ -14,7 +14,8 @@ function page(params = '', setup, referrer) {
   const root = window.document.querySelector('[data-elite-assessment]'), calls = [];
   Object.defineProperty(window, 'crypto', { value: { randomUUID } });
   window.scrollTo = () => {};
-  window.fetch = async (url, init) => { calls.push({ url, init, body: JSON.parse(init.body) }); };
+  window.fetch = async (url, init) => { calls.push({ url, init, body: JSON.parse(init.body) }); return {status:204}; };
+  root.dataset.eliteStage = 'intro';
   setup?.(window);
   window.eval(script);
   return { window, calls, root };
@@ -37,7 +38,9 @@ test('coarse stages alone reach first-party metrics; same IDs on live submit and
   assert.equal(ids.source, 'tiktok_paid');
   assert.deepEqual(Object.keys(ids).sort(), ['journey','source','visitor']);
   for (const { url, init, body } of calls) {
-    assert.equal(url, '/api/spm-elite-journey');
+    assert.equal(url, new URL(base).origin + '/api/spm-elite-journey');
+    assert.equal(init.mode, 'cors');
+    assert.equal(init.redirect, 'error');
     assert.equal(init.credentials, 'omit');
     assert.equal(init.referrerPolicy, 'no-referrer');
     const ordinal = /^q[1-4]$/.test(body.stage) ? {position: body.position} : {};
@@ -109,4 +112,42 @@ test('reload reuses the journey; a successful assessment starts a new journey wi
   assert.equal(c.calls[0].body.visitor, a.calls[0].body.visitor);
   assert.notEqual(c.calls[0].body.journey, a.calls[0].body.journey);
   for (const ctx of [a,b,c]) ctx.window.close();
+});
+
+test('counts a visible, mounted form only and reports button activation without MutationObserver', async () => {
+  const {window,root,calls} = page('?utm_source=tiktok&utm_medium=paid_social', w => {
+    delete w.document.querySelector('[data-elite-assessment]').dataset.eliteStage;
+    Object.defineProperty(w.document,'visibilityState',{value:'hidden',configurable:true});
+    w.MutationObserver = class { observe() {} };
+  });
+  assert.equal(calls.length,0);
+  const controller = mountAssessment(root, {
+    assessment:{ questions:[{ id:'dummy' }] },
+    policy:{motives:['confidence'],queue:()=>[],missing:()=>[]}
+  });
+  assert.equal(calls.length,0);
+  Object.defineProperty(window.document,'visibilityState',{value:'visible'});
+  window.document.dispatchEvent(new window.Event('visibilitychange'));
+  root.querySelector('.spmGuestButton').click();
+  window.document.dispatchEvent(new window.Event('visibilitychange'));
+  root.querySelector('[data-age="1"]').click();
+  assert.deepEqual(calls.map(c=>c.body.stage),['entry','start','goals']);
+  controller.destroy(); window.close();
+});
+
+test('retries transient start errors with the same identity and suppresses stale retries', async () => {
+  const {window,root,calls} = page('?ttclid=ignored');
+  const timers=[],sent=[];
+  window.setTimeout = cb => timers.push(cb);
+  window.fetch = async (_, init) => { sent.push(init.body); return {status:503}; };
+  root.dataset.eliteStage = 'age'; window.SPMEliteJourney.progress();
+  await settle(); assert.equal(timers.length,1);
+  await timers.shift()();
+  assert.equal(sent[1],sent[0]); assert.equal(JSON.parse(sent[1]).journey,calls[0].body.journey);
+  assert.equal(JSON.parse(sent[1]).stage,'start');
+  root.dataset.eliteStage = 'motives'; window.SPMEliteJourney.progress();
+  await settle(); await timers.shift()();
+  assert.deepEqual(sent.map(s=>JSON.parse(s).stage), ['start','start','goals']);
+  window.SPMEliteJourney.finish(); await timers.shift()(); assert.equal(sent.length,3);
+  window.close();
 });

@@ -69,7 +69,7 @@ test('uses every approved prompt, option and response scale without local scorin
 test('entry requires adulthood and permits multiple motives before one-question steps', () => {
   const { window } = page('evaluacion.html');
   const controller = mountAssessment(window.document.querySelector('[data-elite-assessment]'), { assessment, policy });
-  assert.equal(window.document.querySelector('h1').textContent, 'Conócete. Entrena. Avanza a tu ritmo.');
+  assert.equal(window.document.querySelector('h1').textContent, '¿Te cuesta lograr o mantener una erección?');
   assert.ok(window.document.querySelector('.spmGuestEntryPhoto img').src.endsWith('/premium-v2/assets/commercial-cinema/spm-new-beginning-v1.webp'));
   submit(window);
   assert.equal(controller.getState().stage, 'age');
@@ -83,7 +83,7 @@ test('entry requires adulthood and permits multiple motives before one-question 
   assert.equal(controller.getState().stage, 'question');
   assert.deepEqual([...controller.getState().motives].sort(), ['confidence', 'ejaculation', 'erection']);
   assert.equal(window.document.querySelectorAll('fieldset.funnel-question').length, 1);
-  assert.equal(window.document.querySelector('legend[tabindex]').textContent, assessment.questions[0].prompt_es);
+  assert.equal(window.document.querySelector('legend[tabindex]').textContent, '¿Desde cuándo notas la dificultad que más te preocupa?');
   assert.equal(window.document.querySelectorAll('input[type="email"],input[type="password"]').length, 0);
   assert.equal(window.document.querySelector('progress').getAttribute('aria-labelledby'), 'assessment-progress-label');
   controller.destroy(); window.close();
@@ -522,4 +522,24 @@ test('urgent, expired, failed and incomplete sessions do not display the welcome
   assert.ok([...d.querySelectorAll('[data-start-program]')].every(x=>x.hidden&&x.disabled));
   control.destroy();window.close();
  }
+});
+
+test('Elite starts with specific concerns and mirrors the chosen wording in the review', () => {
+  assert.deepEqual(MOTIVE_DEFINITIONS.slice(0,3).map(([k]) => k), ['erection','ejaculation','desire']);
+  for (const [key, phrase] of [['erection','mantener una erección'],['ejaculation','eyaculas antes'],['desire','menos deseo sexual'],['confidence','intimidad'],['wellbeing','disfrutas menos'],['optimization','cuidar tu salud sexual']]) {
+    const { window } = page('evaluacion.html');
+    const root = window.document.querySelector('[data-elite-assessment]');
+    let controller = mountAssessment(root, { assessment, policy });
+    root.querySelector('.spmGuestButton').click();
+    root.querySelector('[data-age="1"]').click();
+    change(window, '[name="motive"][value="'+key+'"]'); submit(window);
+    assert.equal(controller.getState().questionId, 'duration');
+    const prompt = root.querySelector('.qtitle').textContent;
+    assert.ok(prompt.includes(phrase));
+    controller.destroy();
+    seedDraft(window, [key], answersFor([key]));
+    controller = mountAssessment(root, { assessment, policy });
+    assert.equal(root.querySelector('dt').textContent, prompt);
+    controller.destroy(); window.close();
+  }
 });

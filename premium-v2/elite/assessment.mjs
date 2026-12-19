@@ -4,13 +4,22 @@ export const ELITE_DRAFT_KEY = 'spm_elite_assessment_draft_v1';
 export const ELITE_API = '/api/spm-elite-assessment';
 
 export const MOTIVE_DEFINITIONS = Object.freeze([
-  ['confidence', 'Quiero sentirme más seguro y tranquilo en la intimidad'],
-  ['desire', 'Quiero tener más energía y deseo'],
-  ['wellbeing', 'Quiero disfrutar más y cuidar la conexión en mi vida sexual'],
-  ['ejaculation', 'Quiero tener más control y durar más'],
-  ['erection', 'Quiero lograr erecciones más firmes y consistentes'],
-  ['optimization', 'Quiero cuidar mi bienestar y prevenir a futuro']
+  ['erection', '¿Te cuesta lograr o mantener una erección?'],
+  ['ejaculation', '¿Eyaculas antes de lo que quisieras?'],
+  ['desire', '¿Sientes que ha disminuido tu deseo sexual?'],
+  ['confidence', '¿Te cuesta relajarte por miedo a fallar en la intimidad?'],
+  ['wellbeing', '¿Disfrutas menos de tus encuentros sexuales?'],
+  ['optimization', '¿Quieres cuidar tu salud sexual y prevenir dificultades?']
 ]);
+
+const DURATION_PROMPTS = Object.freeze({
+  erection: '¿Desde cuándo te cuesta lograr o mantener una erección?',
+  ejaculation: '¿Desde cuándo eyaculas antes de lo que quisieras?',
+  desire: '¿Desde cuándo sientes menos deseo sexual?',
+  confidence: '¿Desde cuándo te preocupa fallar en la intimidad?',
+  wellbeing: '¿Desde cuándo disfrutas menos de tus encuentros sexuales?',
+  optimization: '¿Desde cuándo te interesa cuidar tu salud sexual?'
+});
 
 const REVIEW_EXAMPLES = Object.freeze({
   'firmness-control': { label:'Firmeza + control', motives:['erection', 'ejaculation'] },
@@ -169,8 +178,9 @@ export function mountAssessment(container, options = {}) {
 
   function introMarkup() {
     return `<section class="spmGuestLanding spmGuestLandingFocused" aria-labelledby="assessment-title">
-      <div class="spmGuestIntro"><h1 id="assessment-title" tabindex="-1">Conócete. Entrena. Avanza a tu ritmo.</h1>
-        <p class="spmGuestLead">Responde unas preguntas y descubre por dónde empezar tu bienestar sexual.</p>
+      <div class="spmGuestIntro"><h1 id="assessment-title" tabindex="-1">¿Te cuesta lograr o mantener una erección?</h1>
+        <p class="spmGuestLead">¿Eyaculas antes de lo que quisieras? ¿Sientes menos deseo sexual?</p>
+        <p class="spmGuestBenefit">Responde unas preguntas y recibe un informe inicial para saber por dónde empezar.</p>
         <form data-form="intro" novalidate>${errorMarkup()}<button class="spmGuestButton funnel-button funnel-button--primary" type="submit">EMPEZAR MI EVALUACIÓN GRATUITA</button></form>
         <div class="spmGuestFacts"><span>Gratis</span><span>Sin registro</span><span>En pocos minutos</span></div>
         <p class="spmGuestPrivacyStatement"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>Tu evaluación es privada.</p>
@@ -180,9 +190,10 @@ export function mountAssessment(container, options = {}) {
 
   function ageMarkup() {
     return `<section class="funnel-card card elite-age" aria-labelledby="age-title">
-      <span class="stepBadge">Paso 1 • Comencemos</span><h1 id="age-title" tabindex="-1">Empieza a comprender tu respuesta.</h1>
-      <p class="micro">Al completar esta evaluación recibirás una orientación inicial para reconocer tus prioridades y descubrir por dónde empezar.</p>
-      <h2>¿Tienes 18 años o más?</h2><form data-form="age" novalidate><div class="ageChoices">
+      <span class="stepBadge">Paso 1 • Edad</span>
+      <h1 id="age-title" tabindex="-1">¿Tienes 18 años o más?</h1>
+      <p class="micro">Esta evaluación es para adultos. No necesitas crear una cuenta.</p>
+      <form data-form="age" novalidate><div class="ageChoices">
         <button class="choice" data-age="1" type="button"><b>Sí, tengo 18 años o más</b></button><button class="choice" data-age="0" type="button"><b>No</b></button>
       </div>${errorMarkup()}</form><div class="funnel-navigation actions">${secondaryButton('intro', 'Atrás')}</div>
     </section>`;
@@ -190,14 +201,21 @@ export function mountAssessment(container, options = {}) {
 
   function motivesMarkup() {
     return `<section class="funnel-card card elite-motives" aria-labelledby="motives-title">
-      <span class="stepBadge">Paso 2 • tu objetivo</span>
-      <h1 id="motives-title" tabindex="-1">¿Qué quieres mejorar en este momento?</h1>
-      <p class="micro">Elige lo que más te interesa trabajar. Puedes marcar más de una.</p>
-      <form data-form="motives" novalidate><fieldset class="funnel-options motiveGrid"><legend class="visually-hidden">Selecciona tus áreas de interés</legend>
+      <span class="stepBadge">Paso 2 • Tu experiencia</span>
+      <h1 id="motives-title" tabindex="-1">¿Qué te está pasando?</h1>
+      <p class="micro">Marca todas las preguntas a las que responderías «sí».</p>
+      <form data-form="motives" novalidate><fieldset class="funnel-options motiveGrid"><legend class="visually-hidden">Marca lo que te pasa o lo que buscas</legend>
         ${MOTIVE_DEFINITIONS.map(([key, label]) => `<label class="funnel-option choice"><input type="checkbox" name="motive" value="${key}"${state.motives.includes(key) ? ' checked' : ''}><b>${escape(label)}</b></label>`).join('')}
       </fieldset>${errorMarkup()}<div class="funnel-navigation actions">${secondaryButton('age', 'Atrás')}<button class="funnel-button funnel-button--primary btn pri" type="submit">Continuar</button></div></form>
       ${clearButton()}
     </section>`;
+  }
+
+  function promptFor(question) {
+    if (question.id !== 'duration') return question.prompt_es;
+    const concerns = state.motives.filter(key => key !== 'optimization');
+    if (concerns.length > 1) return '¿Desde cuándo notas la dificultad que más te preocupa?';
+    return DURATION_PROMPTS[concerns[0] || 'optimization'];
   }
 
   function questionMarkup() {
@@ -206,16 +224,16 @@ export function mountAssessment(container, options = {}) {
     state.questionId = question.id;
     const questions = visibleQuestions(), index = questions.findIndex(item => item.id === question.id), value = state.answers[question.id];
     const fields = question.type === 'text'
-      ? `<label class="visually-hidden" for="assessment-answer">${escape(question.prompt_es)}</label><textarea class="assessmentText" id="assessment-answer" name="answer" rows="4" maxlength="2000" placeholder="${escape(question.placeholder_es ?? '')}" autocomplete="off" required>${escape(value ?? '')}</textarea><p class="funnel-small">Máximo 2.000 caracteres.</p>`
+      ? `<label class="visually-hidden" for="assessment-answer">${escape(promptFor(question))}</label><textarea class="assessmentText" id="assessment-answer" name="answer" rows="4" maxlength="2000" placeholder="${escape(question.placeholder_es ?? '')}" autocomplete="off" required>${escape(value ?? '')}</textarea><p class="funnel-small">Máximo 2.000 caracteres.</p>`
       : `<div class="funnel-options opts ${question.type.startsWith('scale5') ? 'scale' : question.type === 'boolean' ? 'binary' : 'single'}">${questionOptions(question, assessment).map((option, optionIndex) => `<label class="funnel-option opt"><input type="radio" name="answer" value="${optionIndex}"${value === option.value ? ' checked' : ''} required><span>${escape(option.label)}</span></label>`).join('')}</div>`;
     return `<section class="funnel-card card elite-question" data-question-id="${escape(question.id)}">
       
       <div class="funnel-progress"><span id="assessment-progress-label" class="visually-hidden">Avance de mi evaluación</span><progress max="${questions.length}" value="${index + 1}" aria-labelledby="assessment-progress-label"></progress></div>
-      <form data-form="question" novalidate><fieldset class="funnel-question"><legend class="qtitle" tabindex="-1">${escape(question.prompt_es)}</legend>${fields}</fieldset>
+      <form data-form="question" novalidate><fieldset class="funnel-question"><legend class="qtitle" tabindex="-1">${escape(promptFor(question))}</legend>${fields}</fieldset>
         ${errorMarkup()}
         <div class="funnel-navigation actions">${secondaryButton('back', 'Atrás')}<button class="funnel-button funnel-button--primary btn pri" type="submit">${state.editing ? 'Confirmar cambio' : index === questions.length - 1 ? 'Revisar mis respuestas' : 'Siguiente'}</button></div>
       </form>
-      <div class="funnel-quiet-actions">${secondaryButton('motives', 'Cambiar áreas de interés')}${clearButton()}</div>
+      <div class="funnel-quiet-actions">${secondaryButton('motives', 'Cambiar mis motivos')}${clearButton()}</div>
     </section>`;
   }
 
@@ -226,21 +244,25 @@ export function mountAssessment(container, options = {}) {
       <p class="funnel-eyebrow">ANTES DE VER TU INFORME</p>
       <h1 id="review-title" tabindex="-1">Revisa tus respuestas.</h1>
       <p>Puedes cambiar cualquier respuesta antes de continuar.</p>
-      <div class="funnel-answer-review">${groups.map(section => `<details><summary>${escape(SECTION_LABELS[section] ?? section)}</summary><dl>${questions.filter(question => question.section === section).map(question => `<div><dt>${escape(question.prompt_es)}</dt><dd>${escape(answerLabel(question, state.answers[question.id], assessment))}</dd><dd><button class="funnel-text-button" type="button" data-edit-question="${escape(question.id)}" aria-label="Editar respuesta: ${escape(question.prompt_es)}">Editar respuesta</button></dd></div>`).join('')}</dl></details>`).join('')}</div>
+      <div class="funnel-answer-review">${groups.map(section => `<details><summary>${escape(SECTION_LABELS[section] ?? section)}</summary><dl>${questions.filter(question => question.section === section).map(question => `<div><dt>${escape(promptFor(question))}</dt><dd>${escape(answerLabel(question, state.answers[question.id], assessment))}</dd><dd><button class="funnel-text-button" type="button" data-edit-question="${escape(question.id)}" aria-label="Editar respuesta: ${escape(promptFor(question))}">Editar respuesta</button></dd></div>`).join('')}</dl></details>`).join('')}</div>
       <form data-form="submit" novalidate>
         <div class="funnel-consent"><p id="consent-purpose">Usaremos tus respuestas para preparar tu informe y tu ruta SPM.</p><label class="funnel-check"><input type="checkbox" name="consent" aria-describedby="consent-purpose"${state.consent ? ' checked' : ''}><span>Autorizo el uso de mis respuestas para esta evaluación y mi programa SPM.</span></label><p class="funnel-small"><a href="https://spmdigitalwellness.lovable.app/privacidad" target="_blank" rel="noopener noreferrer">Consulta nuestra política de privacidad</a>.</p></div>
         ${errorMarkup()}
         <div class="funnel-navigation actions">${secondaryButton('back', 'Atrás')}<button class="funnel-button funnel-button--primary btn pri" type="submit"${state.submitting ? ' disabled aria-busy="true"' : ''}>${state.submitting ? 'Preparando tu informe' : 'Ver mi informe inicial SPM'}</button></div>
       </form>
       <p class="funnel-small">${mode === 'review' ? 'Revisión: estas respuestas permanecen en esta sesión del navegador y no activan una compra.' : 'Al continuar se enviarán tus respuestas para elaborar tu informe. No necesitas crear una cuenta.'}</p>
-      <div class="funnel-quiet-actions">${secondaryButton('motives', 'Cambiar áreas de interés')}${clearButton()}</div>
+      <div class="funnel-quiet-actions">${secondaryButton('motives', 'Cambiar mis motivos')}${clearButton()}</div>
     </section>`;
   }
 
   function render(focus = false) {
     if (state.destroyed) return;
-    container.dataset.eliteStage = state.stage;
     container.innerHTML = state.stage === 'intro' ? introMarkup() : state.stage === 'age' ? ageMarkup() : state.stage === 'motives' ? motivesMarkup() : state.stage === 'review' ? reviewMarkup() : questionMarkup();
+    container.dataset.eliteStage = state.stage;
+    // Report only after the form and its event handlers are ready.
+    if (mode === 'live') {
+      try { window.SPMEliteJourney?.progress?.(); } catch { /* Optional metrics. */ }
+    }
     save();
     if (focus) {
       container.querySelector('h1, legend[tabindex]')?.focus({ preventScroll: true });
@@ -378,7 +400,7 @@ export function mountAssessment(container, options = {}) {
       state.stage = 'motives'; state.error = ''; render(true); return;
     }
     if (action === 'motives') {
-      if (!state.motives.length) return setError('Selecciona al menos un área de interés.');
+      if (!state.motives.length) return setError('Marca al menos una opción para continuar.');
       const firstMissing = missing()[0];
       state.questionId = firstMissing?.id ?? visibleQuestions()[0]?.id;
       state.stage = firstMissing ? 'question' : 'review'; state.error = ''; render(true); return;

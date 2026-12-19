@@ -159,3 +159,37 @@ body.elite-assessment .funnel-footer { max-width: 1120px; border: 0; margin: 0 a
   body.elite-assessment { scroll-behavior: auto; }
   body.elite-assessment .funnel-progress progress::-webkit-progress-value { transition: none; }
 }
+
+/* Keep the primary action within the usable height of small in-app browsers. */
+body.elite-assessment .spmGuestLandingFocused .spmGuestLead { color: #e1efea; margin: 0 0 12px; line-height: 1.4; }
+body.elite-assessment .spmGuestLandingFocused .spmGuestBenefit { font-size: 16px; line-height: 1.45; color: #bdd4d1; margin: 0 0 20px; max-width: 43ch; }
+body.elite-assessment :is(.elite-age,.elite-motives) .micro { font-size: 14px; line-height: 1.4; margin: 8px 0 16px; }
+body.elite-assessment .ageChoices { grid-template-columns: 1fr; }
+body.elite-assessment .ageChoices .choice { text-align: center; }
+body.elite-assessment .ageChoices [data-age="1"] { background: #c5a46c; border-color: transparent; }
+body.elite-assessment .ageChoices [data-age="1"] b { color: #091e30; }
+body.elite-assessment .ageChoices .choice b, body.elite-assessment .motiveGrid .choice b { margin: 0; line-height: 1.35; }
+body.elite-assessment .motiveGrid .choice { display: flex; gap: 12px; align-items: center; padding: 12px 14px; }
+body.elite-assessment .motiveGrid .choice input {
+  position: static; clip: auto; clip-path: none; margin: 0; flex: 0 0 19px; width: 19px; height: 19px; accent-color: var(--accent); color-scheme: dark;
+}
+@media (max-width: 760px) {
+  body.elite-assessment .spmGuestLandingFocused .spmGuestIntro h1 { font-size: clamp(27px, 7.9vw, 35px); line-height: 1.1; margin: 0 0 12px; }
+  body.elite-assessment .spmGuestLandingFocused .spmGuestLead { font-size: 17px; }
+  body.elite-assessment .spmGuestLandingFocused .spmGuestBenefit { font-size: 15px; margin-bottom: 16px; }
+  body.elite-assessment .spmGuestEntryPhoto img { height: clamp(105px, 22vh, 185px); height: clamp(105px, 22svh, 185px); }
+  body.elite-assessment .spmGuestLanding { gap: 18px; }
+  body.elite-assessment .motiveGrid .choice { padding: 10px 12px; }
+  body.elite-assessment .motiveGrid .choice b { font-size: 15px; }
+}
+@media (max-width: 760px) and (max-height: 620px) {
+  body.elite-assessment .spmGuestTop { padding-top: 10px; }
+  body.elite-assessment .funnel-main--assessment[data-elite-stage="intro"] { padding-top: 10px; }
+  body.elite-assessment .spmGuestLanding { gap: 12px; }
+  body.elite-assessment .spmGuestLandingFocused .spmGuestLead { font-size: 16px; margin-bottom: 8px; }
+  body.elite-assessment .spmGuestLandingFocused .spmGuestBenefit { font-size: 14px; margin-bottom: 12px; }
+  body.elite-assessment .spmGuestLandingFocused .spmGuestButton { padding: 12px 8px; min-height: 50px; }
+}
+@media (max-width: 760px) and (max-height: 510px) {
+  body.elite-assessment .spmGuestHero { order: 1; }
+}
