@@ -69,7 +69,10 @@ test('uses every approved prompt, option and response scale without local scorin
 test('entry requires adulthood and permits multiple motives before one-question steps', () => {
   const { window } = page('evaluacion.html');
   const controller = mountAssessment(window.document.querySelector('[data-elite-assessment]'), { assessment, policy });
-  assert.equal(window.document.querySelector('h1').textContent, '¿Te cuesta lograr o mantener una erección?');
+  const intro = window.document.querySelector('.spmGuestIntro');
+  assert.equal(intro.querySelectorAll('h1').length, 1);
+  assert.equal(intro.querySelector('h1').textContent, '¿Te cuesta mantener la erección, eyaculas antes de lo que quisieras o sientes menos deseo sexual?');
+  assert.equal(intro.textContent.match(/\?/g)?.length, 1);
   assert.ok(window.document.querySelector('.spmGuestEntryPhoto img').src.endsWith('/premium-v2/assets/commercial-cinema/spm-new-beginning-v1.webp'));
   submit(window);
   assert.equal(controller.getState().stage, 'age');

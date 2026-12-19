@@ -178,9 +178,8 @@ export function mountAssessment(container, options = {}) {
 
   function introMarkup() {
     return `<section class="spmGuestLanding spmGuestLandingFocused" aria-labelledby="assessment-title">
-      <div class="spmGuestIntro"><h1 id="assessment-title" tabindex="-1">¿Te cuesta lograr o mantener una erección?</h1>
-        <p class="spmGuestLead">¿Eyaculas antes de lo que quisieras? ¿Sientes menos deseo sexual?</p>
-        <p class="spmGuestBenefit">Responde unas preguntas y recibe un informe inicial para saber por dónde empezar.</p>
+      <div class="spmGuestIntro"><h1 id="assessment-title" tabindex="-1">¿Te cuesta mantener la erección, eyaculas antes de lo que quisieras o sientes menos deseo sexual?</h1>
+        <p class="spmGuestBenefit">Puede ser un cambio o varios a la vez. Tu informe inicial te ayudará a saber por dónde empezar.</p>
         <form data-form="intro" novalidate>${errorMarkup()}<button class="spmGuestButton funnel-button funnel-button--primary" type="submit">EMPEZAR MI EVALUACIÓN GRATUITA</button></form>
         <div class="spmGuestFacts"><span>Gratis</span><span>Sin registro</span><span>En pocos minutos</span></div>
         <p class="spmGuestPrivacyStatement"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>Tu evaluación es privada.</p>
