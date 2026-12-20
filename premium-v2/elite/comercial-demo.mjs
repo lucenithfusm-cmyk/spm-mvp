@@ -151,3 +151,26 @@ if(stickyPurchase && finalPurchase){
   }
   schedule();
 }
+
+// Start the two pulses only when the visitor reaches the commercial section.
+const helpRow = document.querySelector('[data-commercial] .spm-help-row');
+if (helpRow) {
+  const root = helpRow.closest('[data-elite-landing]');
+  const reveal = () => {
+    if (root?.getAttribute('aria-busy') === 'true') return;
+    ready?.disconnect();
+    if (!('IntersectionObserver' in window)) {
+      helpRow.classList.add('is-seen');
+      return;
+    }
+    const seen = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting && entry.intersectionRatio >= .95)) return;
+      seen.disconnect();
+      helpRow.classList.add('is-seen');
+    }, { threshold: .95, rootMargin: '0px 0px -112px 0px' });
+    seen.observe(helpRow);
+  };
+  const ready = root && 'MutationObserver' in window ? new MutationObserver(reveal) : null;
+  ready?.observe(root, { attributes: true, attributeFilter: ['aria-busy'] });
+  reveal();
+}
