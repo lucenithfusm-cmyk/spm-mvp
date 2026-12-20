@@ -158,7 +158,11 @@ export async function mountEliteLanding(container, options = {}) {
       if (result?.report?.kind !== 'initial') throw Object.assign(new Error('Invalid report'), { code: 'invalid_response' });
       if (destroyed || version !== loadVersion) return;
       report = result.report;
-      mounted = mountInitialReport(reportHost, report, { onContinue: checkout, idPrefix: 'elite-initial', titleLevel: 2 });
+      // Only adjust the commercial heading, including reports saved before the copy update.
+      const preview = canStart() && report.nextStep.title === 'Tu ruta de 28 días en Elite'
+        ? { ...report, nextStep: { ...report.nextStep, title: 'Tu entrenamiento personalizado en Elite' } }
+        : report;
+      mounted = mountInitialReport(reportHost, preview, { onContinue: checkout, idPrefix: 'elite-initial', titleLevel: 2 });
       if (canStart()) {
         // The report renderer owns all clinical copy and the inline continuation.
         const narrative = mounted.element.querySelector('.r-narrative');
