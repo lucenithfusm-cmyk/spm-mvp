@@ -1,3 +1,4 @@
+import {step,browserStep} from '../lib/checkout-steps.mjs';
 import { randomBytes, createHmac, createHash } from 'node:crypto';
 import { recordSuccess } from '../lib/elite-journey.mjs';
 const BASE = 'https://jogirmziqjlsttbbarcx.supabase.co';
@@ -40,6 +41,14 @@ export async function POST(req) {
   if (req.headers.get('origin')!==ORIGIN || !req.headers.get('content-type')?.startsWith('application/json')) return reply(403,{error:'origin'});
   let b;
   try{ b=await boundedBody(req); }catch{ return reply(400,{error:'input'}); }
+  const log=(stage,tail)=>step(req,'elite',b?.attempt,stage,tail);
+  if(b?.op==='step'){
+    if(!browserStep(b.stage))return reply(400,{error:'input'});
+    log(b.stage);
+    return new Response(null,{status:204,headers:h});
+  }
+  if(b?.op==='buy')log('solicitud');
+  if(b?.op==='status')log('consulta');
   if(!b||!['ready','buy','status','code','activate'].includes(b.op))return reply(400,{error:'input'});
   const jar=cookies(req), assessmentToken=jar[ASSESSMENT]||'';
   // Never open a second checkout when this browser is signed in to an active Elite plan.
@@ -78,6 +87,7 @@ export async function POST(req) {
     const r=await fetch(BASE+'/functions/v1/spm-elite-checkout',{method:'POST',redirect:'error',cache:'no-store',
       signal:AbortSignal.timeout(45000),headers:{'Content-Type':'application/json','x-spm-portal':secret},body:JSON.stringify(body)});
     const data=await r.json();
+    if(!r.ok&&(b.op==='buy'||b.op==='status'))log('error_'+r.status);
     if(!r.ok)return reply(r.status,{error:data.error||'unavailable'});
     if(data.session&&data.state==='active'&&b.op==='activate'){
       session(h,data.session);
@@ -89,11 +99,13 @@ export async function POST(req) {
         data.currency!=='COP'||data.product!=='SPM-ELITE'||q.get('currency')!=='COP'||!q.get('public-key')?.startsWith('pub_prod_')||!/^SPM-ELITE-\d{8}-[A-F0-9]{16}$/.test(q.get('reference'))||
         q.get('redirect-url')!==ORIGIN+'/elite/'||!/^[a-f0-9]{64}$/.test(q.get('signature:integrity')))throw Error('checkout');
       await recordSuccess(req,'buy',assessmentToken,q.get('reference'));
+      log('orden_preparada',q.get('reference').slice(-6));
       return reply(200,{url:u.href});
     }
     if(b.op==='ready'&&data.ready===true&&Number.isSafeInteger(data.amountInCents)&&data.amountInCents>0&&data.currency==='COP'&&data.product==='SPM-ELITE')return reply(200,{ready:true,amountInCents:data.amountInCents,currency:'COP'});
     if(typeof data.state!=='string')throw Error('response');
+    if(['buy','status'].includes(b.op)&&['new','pending','failed','paid','active'].includes(data.state))log('estado_'+data.state);
     return reply(200,{state:data.state});
-  }catch{return reply(503,{error:'unavailable'});}
+  }catch{if(b.op==='buy'||b.op==='status')log('sin_respuesta');return reply(503,{error:'unavailable'});}
 }
 export function GET(){return new Response(null,{status:405,headers:headers()});}

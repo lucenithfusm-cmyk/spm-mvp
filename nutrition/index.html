@@ -9,7 +9,9 @@
 <title>SPM Nutrition · 40 recetas y menú de 28 días | SPM Digital Wellness</title>
 <meta name="description" content="Un ebook de la Dra. Arias con 40 recetas, menú de 28 días y guía de mercado. Pago único de $29.900 COP y descarga privada en PDF.">
 <link rel="stylesheet" href="/nutrition/nutrition.css">
-<script defer src="/nutrition/nutrition.js"></script>
+<link rel="stylesheet" href="/checkout/mobile.css?v=20261220">
+<script src="/checkout/mobile.js?v=20261220" defer></script>
+<script defer src="/nutrition/nutrition.js?v=20261220"></script>
 </head>
 <body>
 <header><div class="frame bar"><a class="brand" href="/nutrition/">SPM <span>Digital Wellness</span></a><a href="#recuperar">Ya compré mi ebook</a></div></header>
@@ -20,6 +22,7 @@
  <h1 id="message"></h1>
  <p id="detail" role="status"></p>
  <button id="download" hidden>Descargar mi ebook</button>
+ <button id="back-offer" hidden>Volver a la oferta</button>
  <button id="retry" hidden>Verificar mi pago</button>
  <a href="#recuperar" class="under">Recuperar enlace por correo</a>
  </div>
@@ -36,6 +39,7 @@
  <p class="price">$29.900 <small>COP</small></p>
  <p class="meta">Pago único con Wompi · PDF de 55 páginas</p>
  <button class="buy" disabled>Quiero mi ebook</button>
+ <p class="methods">Nequi · PSE · Tarjetas con Wompi</p>
  <p class="note">Descarga al confirmar el pago y enlace privado por correo.</p>
  <p class="notice" role="status"></p>
  </div>
@@ -59,6 +63,7 @@
  <p>La circulación sanguínea cumple un papel fundamental en la respuesta eréctil. En SPM Nutrition, la Dra. Arias explica cómo se relacionan la alimentación, el óxido nítrico y la salud vascular.</p>
  <p class="price">$29.900 <small>COP</small></p>
  <button class="buy" disabled>Quiero mi ebook</button>
+ <p class="methods">Nequi · PSE · Tarjetas con Wompi</p>
  <p class="note">Pago único · Sin cuenta ni aplicación</p>
  <p class="notice" role="status"></p>
 </div></section>
@@ -75,4 +80,15 @@
 <noscript>Activa JavaScript para continuar con tu compra o escribe a spm.sexology@gmail.com.</noscript>
 </main>
 <footer><div class="frame bar"><span>SPM Digital Wellness · Dra. Arias</span><a href="mailto:spm.sexology@gmail.com">Soporte SPM</a></div></footer>
+<dialog id="spm-flow" data-product="nutrition" aria-labelledby="flow-title" aria-describedby="flow-text" hidden>
+ <div class="flow-card">
+  <span id="flow-spinner" aria-hidden="true"></span>
+  <div role="status" aria-live="polite" aria-atomic="true">
+   <h2 id="flow-title">Abriendo pago seguro con Wompi…</h2><p id="flow-text"></p>
+  </div>
+  <a id="flow-next" rel="noreferrer" hidden>Continuar en Wompi</a>
+  <button id="flow-check" type="button" hidden>Ya pagué · Consultar mi pago</button>
+  <button id="flow-close" type="button">Volver a la página</button>
+ </div>
+</dialog>
 </body></html>

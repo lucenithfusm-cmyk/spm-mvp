@@ -114,6 +114,8 @@ function exampleAnswers(assessment, policy, scenario) {
 export async function postEliteOperation(fetcher, payload, journey) {
   if (typeof fetcher !== 'function') throw Object.assign(new Error('Service unavailable'), { code: 'network_unavailable' });
   let response;
+  const abort = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = abort ? setTimeout(() => abort.abort(), 32000) : null;
   try {
     const headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
     if (payload.op === 'submit') {
@@ -122,12 +124,12 @@ export async function postEliteOperation(fetcher, payload, journey) {
         if (metadata) headers['X-SPM-Journey'] = metadata;
       } catch { /* Optional measurement must never prevent submitting. */ }
     }
-    response = await fetcher(ELITE_API, { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers, body: JSON.stringify(payload) });
+    response = await fetcher(ELITE_API, { signal:abort?.signal, method: 'POST', credentials: 'same-origin', cache: 'no-store', headers, body: JSON.stringify(payload) });
   } catch {
     throw Object.assign(new Error('Service unavailable'), { code: 'network_unavailable' });
-  }
+  } finally {if(!response)clearTimeout(timer);}
   let data;
-  try { data = await response.json(); } catch { throw Object.assign(new Error('Invalid response'), { code: 'invalid_response', status: response.status }); }
+  try { data = await response.json(); } catch { throw Object.assign(new Error('Invalid response'), { code: 'invalid_response', status: response.status }); } finally { clearTimeout(timer); }
   if (!response.ok || data?.error) {
     const error = Object.assign(new Error('Assessment request failed'), { code: typeof data?.error === 'string' ? data.error : data?.error?.code ?? data?.code ?? 'request_failed', status: response.status });
     if (Array.isArray(data?.missingQuestionIds)) error.missingQuestionIds = data.missingQuestionIds;
@@ -436,7 +438,20 @@ export function mountAssessment(container, options = {}) {
       }
       if (state.destroyed) return;
       remove(storage, draftKey);
-      navigate(mode === 'review' ? './landing-review.html' : landingUrl);
+      if (mode === 'review') { navigate('./landing-review.html'); return; }
+      // The report is already saved. Do not submit the same assessment again.
+      const showReportLink = () => {
+        if (state.destroyed || !state.submitting) return;
+        const follow = document.createElement('a');
+        follow.className = 'spmGuestButton funnel-button funnel-button--primary';
+        follow.textContent = 'Ver mi informe inicial';
+        follow.href = landingUrl;
+        container.replaceChildren(follow);
+        follow.focus();
+      };
+      window.addEventListener('pageshow',e=>{if(e.persisted)showReportLink();},{once:true});
+      try { navigate(landingUrl); setTimeout(showReportLink,4000); }
+      catch { showReportLink(); }
     } catch (error) {
       if (state.destroyed) return;
       state.submitting = false;

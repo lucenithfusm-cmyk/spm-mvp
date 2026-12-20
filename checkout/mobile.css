@@ -1,0 +1,23 @@
+#spm-flow[hidden],#spm-flow [hidden]{display:none!important}
+#spm-flow{position:fixed;inset:0;z-index:300;box-sizing:border-box;margin:0;width:100%;max-width:none;height:100%;height:100dvh;max-height:none;overflow:auto;overscroll-behavior:contain;border:0;padding:16px;padding-block:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-bottom,0px));background:#041d24bf;color:#103734;font:1rem/1.48 system-ui,sans-serif}
+#spm-flow[open]{display:flex}
+#spm-flow::backdrop{background:transparent}
+#spm-flow .flow-card{width:min(100%,25rem);padding:1.5rem 1.25rem 1rem;margin:auto;border:1px solid #c5a46c;background:#fbfaf6;box-shadow:0 14px 48px #00151559;border-radius:20px;text-align:center;box-sizing:border-box}
+#flow-title{font:750 1.3rem/1.3 system-ui,sans-serif;letter-spacing:-.02em;margin:0;text-wrap:balance;color:#103734}
+#flow-text{font:400 1rem/1.48 system-ui,sans-serif;color:#355854;margin:.85rem auto}
+#flow-next,#flow-close,#flow-check{font:650 .93rem/1.45 system-ui,sans-serif;box-sizing:border-box;color:#165146;padding:.7rem .2rem;min-height:44px;border:0;margin:0;width:100%;background:none;display:block;cursor:pointer}
+#flow-next{color:#092f30;background:linear-gradient(120deg,#f0d7a6,#cca86b);border-radius:10px;font-size:1rem;text-decoration:none;padding:.94rem .6rem;margin:.4rem auto}
+#flow-next[aria-disabled=true]{opacity:.7;pointer-events:none}
+#flow-check{text-decoration:underline;text-underline-offset:3px}
+#flow-close{color:#45625e}
+#flow-spinner{display:block;width:32px;height:32px;border:3px solid #d6dfda;border-top-color:#105247;border-radius:50%;animation:flow-spin .9s linear infinite;margin:.2rem auto 1rem}
+@keyframes flow-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#flow-spinner{animation:none}}
+#offer .methods,.story .methods,.offer .methods{font-size:.9rem!important;font-weight:600;line-height:1.5;margin:.65rem 0 .45rem;text-wrap:balance}
+#offer .methods{color:#155649;text-align:center}
+.story .methods,.offer .methods{color:#edd2a2}
+.story .methods{margin-inline:auto}
+#offer .once{margin-bottom:14px}
+#offer #buy{min-height:52px}
+#shop .notice:not(:empty){margin-top:.8rem}
+#shop .buy{scroll-margin-block:4rem}

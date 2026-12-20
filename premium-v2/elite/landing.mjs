@@ -1,12 +1,12 @@
 import { mountInitialReport } from './report-view.mjs?v=elite16final';
-import { postEliteOperation, readReviewAssessment } from './assessment.mjs?v=elite16final';
+import { postEliteOperation, readReviewAssessment } from './assessment.mjs?v=elite20flow';
 
 export function safeCheckoutURL(value, base) {
   try {
     if (typeof value !== 'string' || !value.trim()) return null;
     const url = new URL(value, base);
     if (url.protocol !== 'https:' || url.username || url.password) return null;
-    if (url.origin === new URL(base).origin && url.pathname !== '/elite/') return null;
+    if (url.origin !== new URL(base).origin || url.pathname !== '/elite/' || url.search || url.hash) return null;
     return url.href;
   } catch { return null; }
 }
@@ -63,6 +63,21 @@ export async function mountEliteLanding(container, options = {}) {
     for (const link of evaluateLinks) link.hidden = enabled && link.hasAttribute('data-evaluate-fallback');
   }
 
+  let fallbackTimer;
+  function checkoutNote(text, href) {
+    message(checkoutStatus, text);
+    if (href) {
+      const follow = document.createElement('a');
+      follow.href = href;
+      follow.textContent = 'Continuar a la página de pago';
+      checkoutStatus.append(' ',follow);
+    }
+    const hide = document.createElement('button');
+    hide.type='button';
+    hide.textContent='Volver a mi informe';
+    hide.onclick=()=>{message(checkoutStatus,'');reportHost.querySelector('[data-report-action="continue"]')?.focus();};
+    checkoutStatus.append(hide);
+  }
   async function checkout() {
     if (checkingOut || destroyed || !canStart()) return;
     if (mode === 'review') {
@@ -74,19 +89,30 @@ export async function mountEliteLanding(container, options = {}) {
     let redirected = false;
     const buttons = container.querySelectorAll('[data-start-program], [data-report-action="continue"]');
     buttons.forEach(button => { button.disabled = true; button.setAttribute('aria-busy', 'true'); });
-    message(checkoutStatus, 'Preparando tu acceso a SPM Elite.');
+    clearTimeout(fallbackTimer);
+    message(checkoutStatus, 'Abriendo la página de pago de SPM Elite…');
     try {
       const result = await postEliteOperation(fetcher, { op: 'checkout' });
       const url = safeCheckoutURL(result?.checkoutUrl, window.location.href);
       if (!url) throw Object.assign(new Error('Checkout unavailable'), { code: 'checkout_unavailable' });
-      if (!destroyed && version === loadVersion) { navigate(url); redirected = true; }
+      if (!destroyed && version === loadVersion && canStart()) {
+        const resume = () => {
+          if (destroyed || version !== loadVersion || !canStart()) return;
+          checkoutNote('¿No se abrió la página?',url);
+          checkoutStatus.focus({preventScroll:true});
+          checkingOut = false;
+          buttons.forEach(button => { button.disabled = false; button.removeAttribute('aria-busy'); });
+        };
+        try { navigate(url); redirected = true; fallbackTimer=setTimeout(resume,4000); }
+        catch { resume(); }
+      }
     } catch (error) {
       if (destroyed || version !== loadVersion) return;
       const unavailable = error.code === 'checkout_unavailable';
-      message(checkoutStatus, unavailable
+      checkoutNote(unavailable
         ? 'La activación de SPM Elite todavía no está disponible desde este enlace. Tu informe inicial sigue disponible en esta página.'
         : 'No pudimos abrir la activación de SPM Elite. Revisa tu conexión e inténtalo de nuevo. Tu informe sigue en esta página.');
-      checkoutStatus.focus({ preventScroll: false });
+      checkoutStatus.focus({ preventScroll: true });
     } finally {
       if (!redirected && !destroyed && version === loadVersion) {
         checkingOut = false;
@@ -96,6 +122,7 @@ export async function mountEliteLanding(container, options = {}) {
   }
 
   function reset() {
+    clearTimeout(fallbackTimer);
     ++loadVersion;
     checkingOut = false;
     container.setAttribute('aria-busy', 'true');
@@ -145,6 +172,10 @@ export async function mountEliteLanding(container, options = {}) {
         more.textContent = 'Conocer SPM Elite';
         action.before(price.cloneNode(true));
         action.after(more);
+        const methods = document.createElement('p');
+        methods.className = 'ec-pay-methods';
+        methods.textContent = 'Nequi · PSE · Tarjetas con Wompi';
+        action.after(methods);
         const gift = container.querySelector('[data-recetario-template]');
         if (gift?.content) action.after(gift.content.cloneNode(true));
       }

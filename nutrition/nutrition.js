@@ -1,5 +1,7 @@
 'use strict';
 const one=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s));
+const flow=window.SPMCheckout;
+let busy=false, epoch=0;
 const link=new URLSearchParams(location.hash.slice(1)).get('descarga');
 const returning=new URLSearchParams(location.search).has('id');
 const payment=location.hash==='#comprar';
@@ -9,17 +11,18 @@ const enable=on=>all('.buy').forEach(b=>{b.disabled=!on});
 const notice=text=>all('.notice').forEach(node=>{node.textContent=text});
 let timer,tries=0;
 async function api(op,extra={}){
- const r=await fetch('/api/spm-nutrition',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',credentials:'same-origin',body:JSON.stringify({op,...extra})});
+ const r=await flow.post('/api/spm-nutrition',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',credentials:'same-origin',body:JSON.stringify({op,...extra,...(['buy','status'].includes(op)?{attempt:flow.id()}: {})})});
  if(!r.ok)throw new Error(String(r.status));
  return r.json();
 }
-function panel(title,detail,paid=false,again=false){
+function panel(title,detail,paid=false,again=false,back=false){
+ one('#back-offer').hidden=!back;
  clearTimeout(timer);
  one('#shop').hidden=true;
  const result=one('#result');result.hidden=false;
  one('#message').textContent=title;statusText.textContent=detail;
  button.hidden=!paid;retry.hidden=!again;
- if(tries<2)result.focus({preventScroll:true});
+ if(tries<2){result.focus({preventScroll:true});result.scrollIntoView({block:'start'});}
 }
 function thanks(){
  panel('¡Gracias por tu compra! Tu SPM Nutrition está listo',link?'Tu enlace privado está verificado. Guarda el PDF en tu dispositivo para consultarlo cuando quieras.':'Ya puedes guardar el PDF completo. También recibirás un enlace privado en el correo que usaste en Wompi.',true);
@@ -28,36 +31,62 @@ function expired(){
  panel('Solicita un nuevo enlace','Verifica tu correo de compra en el formulario de abajo para recibir otro enlace privado.');
 }
 async function check(){
+ clearTimeout(timer);
+ const current=++epoch;
  try{
   if(link!==null){
    if(!/^[a-f0-9]{64}$/.test(link))return expired();
-   const r=await api('inspect',{link});
+   const r=await api('inspect',{link});if(current!==epoch)return;
    return r.state==='paid'?thanks():expired();
   }
-  const r=await api('status');
+  const r=await api('status');if(current!==epoch)return;
+  flow.complete();
   if(r.state==='paid')return thanks();
-  if(r.state==='missing')return panel('Consulta tu correo de compra','Si pagaste desde otro navegador, recibirás el enlace allí. También puedes solicitarlo de nuevo con tu correo.');
+  if(['missing','new'].includes(r.state))return panel('Sin pago confirmado','Si ya pagaste, consulta tu correo o verifica de nuevo. Si aún no has pagado, puedes volver a la oferta.',false,true,true);
   if(r.state==='failed'){
-   panel('El pago no fue aprobado','Puedes volver a intentarlo con Wompi.');
-   one('#shop').hidden=false;enable(true);return;
+   return panel('El pago no fue aprobado','Puedes volver a la oferta y elegir otro medio de pago.',false,false,true);
   }
   tries++;
   panel('Estamos verificando tu pago',tries<13?'En cuanto Wompi lo confirme, podrás descargar el ebook aquí y te enviaremos el enlace por correo.':'La confirmación sigue pendiente. Puedes cerrar esta página. Cuando el pago se apruebe recibirás el enlace por correo.',false,tries>=13);
   if(tries<13)timer=setTimeout(check,tries<5?3500:9000);
  }catch(e){
+  if(current!==epoch)return;
   if(e.message==='403')return expired();
   panel('Vuelve a verificar tu compra','No pudimos consultar la confirmación. Si ya pagaste, evita repetir el pago.',false,true);
  }
 }
+function release(){
+ ++epoch;
+ busy=false;
+ enable(true);
+ notice('');
+}
+function verify(){
+ tries=0;
+ panel('Verificando tu compra','Estamos consultando tu pedido de SPM Nutrition.');
+ check();
+}
+one('#back-offer').onclick=()=>{
+ clearTimeout(timer);release();
+ one('#result').hidden=true;one('#shop').hidden=false;
+ one('.buy').focus();
+};
 async function buy(){
- enable(false);notice('Abriendo Wompi…');
+ if(busy||flow.active()||!flow.begin(release))return;
+ const current=++epoch;
+ busy=true;enable(false);notice('Abriendo pago seguro con Wompi…');
  try{
   const r=await api('buy');
-  if(r.url){location.assign(r.url);return}
+  if(current!==epoch)return;
+  if(r.url){flow.openPayment(r.url,2990000,release,verify);return;}
+  flow.complete();
   if(r.state==='paid')return thanks();
-  await check();
+  verify();
  }catch(e){
-  notice(e.message==='429'?'Espera unos minutos antes de volver a intentarlo.':'No pudimos abrir Wompi. Inténtalo de nuevo o escríbenos a Soporte SPM.');enable(true);
+  if(current!==epoch)return;
+  flow.complete(e.name==='AbortError'?'demora':'error_red');
+  notice(e.message==='429'?'Espera unos minutos antes de volver a intentarlo.':navigator.onLine===false?'Revisa tu conexión y vuelve a intentarlo.':'No pudimos abrir Wompi. Inténtalo de nuevo. Si ya pagaste, consulta el correo de tu compra.');
+  if(payment)one('.buy').scrollIntoView({block:'center'});
  }
 }
 button.onclick=async()=>{
@@ -81,9 +110,15 @@ one('#recover').onsubmit=async e=>{
 };
 retry.onclick=()=>{tries=0;retry.disabled=true;check().finally(()=>retry.disabled=false)};
 all('.buy').forEach(b=>b.onclick=buy);
-window.addEventListener('pageshow',e=>{if(e.persisted){enable(true);notice('')}});
-if(link!==null||returning){
- panel('Verificando tu compra','Estamos consultando tu pedido de SPM Nutrition.');
- check();
-}else if(payment)buy();
-else enable(true);
+window.addEventListener('pagehide',()=>{++epoch;clearTimeout(timer);});
+window.addEventListener('pageshow',e=>{
+ if(!e.persisted)return;
+ release();
+ if(link!==null||returning)return verify();
+ if(!flow.returned(verify)&&!one('#result').hidden&&button.hidden)verify();
+});
+if(link!==null||returning)verify();
+else{
+ enable(true);
+ if(!flow.returned(verify)&&payment)buy();
+}

@@ -6,7 +6,9 @@
 <title>SPM Vitality · SPM Digital Wellness</title>
 <link rel="icon" href="/spm-app/icons/spm-192.png">
 <link rel="stylesheet" href="/vitality/pago.css">
-<script src="/vitality/pago.js" defer></script>
+<link rel="stylesheet" href="/checkout/mobile.css?v=20261220">
+<script src="/checkout/mobile.js?v=20261220" defer></script>
+<script src="/vitality/pago.js?v=20261220" defer></script>
 </head>
 <body>
 <header><img width="42" height="42" src="/spm-app/icons/spm-192.png" alt=""><span>SPM Digital Wellness</span></header>
@@ -22,8 +24,9 @@
   <span class="eyebrow">Precio de lanzamiento</span>
   <p class="price">$109.000 <small>COP</small></p>
   <p class="once">Pago único</p>
-  <button id="buy" type="button">Pagar con Wompi <span aria-hidden="true">→</span></button>
-  <p>Usa un correo al que tengas acceso. Cuando Wompi apruebe tu pago, allí recibirás el código para activar Vitality.</p>
+  <button id="buy" type="button">Pagar con Wompi</button>
+  <p class="methods">Nequi · PSE · Tarjetas</p>
+  <p>Para Nequi o PSE, elige «Transferencia» en Wompi. Recibirás el código de activación en el correo que uses en Wompi.</p>
   <button class="link" id="paid" type="button">Ya pagué, verificar mi compra</button>
  </div>
  <div id="activation" hidden>
@@ -46,4 +49,15 @@
 </section>
 </main>
 <footer>SPM Digital Wellness <span>·</span> <a href="mailto:spm.sexology@gmail.com">Soporte de acceso</a></footer>
+<dialog id="spm-flow" data-product="vitality" aria-labelledby="flow-title" aria-describedby="flow-text" hidden>
+ <div class="flow-card">
+  <span id="flow-spinner" aria-hidden="true"></span>
+  <div role="status" aria-live="polite" aria-atomic="true">
+   <h2 id="flow-title">Abriendo pago seguro con Wompi…</h2><p id="flow-text"></p>
+  </div>
+  <a id="flow-next" rel="noreferrer" hidden>Continuar en Wompi</a>
+  <button id="flow-check" type="button" hidden>Ya pagué · Consultar mi pago</button>
+  <button id="flow-close" type="button">Volver a la página</button>
+ </div>
+</dialog>
 </body></html>

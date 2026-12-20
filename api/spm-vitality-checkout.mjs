@@ -1,3 +1,4 @@
+import {step,browserStep} from '../lib/checkout-steps.mjs';
 import { randomBytes, createHmac } from 'node:crypto';
 const BASE = 'https://jogirmziqjlsttbbarcx.supabase.co';
 const BUYER = '__Host-spm_vitality_checkout';
@@ -38,6 +39,14 @@ export async function POST(req) {
   if (req.headers.get('origin')!==ORIGIN || !req.headers.get('content-type')?.startsWith('application/json')) return reply(403,{error:'origin'});
   let b;
   try{ b=await boundedBody(req); }catch{ return reply(400,{error:'input'}); }
+  const log=(stage,tail)=>step(req,'vitality',b?.attempt,stage,tail);
+  if(b?.op==='step'){
+    if(!browserStep(b.stage))return reply(400,{error:'input'});
+    log(b.stage);
+    return new Response(null,{status:204,headers:h});
+  }
+  if(b?.op==='buy')log('solicitud');
+  if(b?.op==='status')log('consulta');
   if(!b||!['ready','buy','status','code','activate'].includes(b.op))return reply(400,{error:'input'});
   const browser=cookies(req)[BUYER]||'';
   const valid=/^[0-9a-f]{64}$/.test(browser);
@@ -55,6 +64,7 @@ export async function POST(req) {
     const r=await fetch(BASE+'/functions/v1/spm-vitality-checkout',{method:'POST',redirect:'error',cache:'no-store',
       signal:AbortSignal.timeout(45000),headers:{'Content-Type':'application/json','x-spm-portal':secret},body:JSON.stringify(body)});
     const data=await r.json();
+    if(!r.ok&&(b.op==='buy'||b.op==='status'))log('error_'+r.status);
     if(!r.ok)return reply(r.status,{error:data.error||'unavailable'});
     if(data.session&&data.state==='active'&&b.op==='activate'){
       session(h,data.session);
@@ -65,11 +75,13 @@ export async function POST(req) {
       if(u.origin!=='https://checkout.wompi.co'||u.pathname!=='/p/'||q.get('amount-in-cents')!=='10900000'||
         q.get('currency')!=='COP'||!q.get('public-key')?.startsWith('pub_prod_')||!/^SPM-VITALITY-\d{8}-[A-F0-9]{16}$/.test(q.get('reference'))||
         q.get('redirect-url')!==ORIGIN+'/vitality/'||!/^[a-f0-9]{64}$/.test(q.get('signature:integrity')))throw Error('checkout');
+      log('orden_preparada',q.get('reference').slice(-6));
       return reply(200,{url:u.href});
     }
     if(b.op==='ready'&&data.ready&&data.amountInCents===10900000&&data.currency==='COP')return reply(200,{ready:true});
     if(typeof data.state!=='string')throw Error('response');
+    if(['buy','status'].includes(b.op)&&['new','pending','failed','paid','active'].includes(data.state))log('estado_'+data.state);
     return reply(200,{state:data.state});
-  }catch{return reply(503,{error:'unavailable'});}
+  }catch{if(b.op==='buy'||b.op==='status')log('sin_respuesta');return reply(503,{error:'unavailable'});}
 }
 export function GET(){return new Response(null,{status:405,headers:headers()});}
