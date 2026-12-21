@@ -9,7 +9,17 @@ if(link!==null||returning||payment)history.replaceState(null,'',location.pathnam
 const button=one('#download'),retry=one('#retry'),statusText=one('#detail');
 const enable=on=>all('.buy').forEach(b=>{b.disabled=!on});
 const notice=text=>all('.notice').forEach(node=>{node.textContent=text});
-let timer,tries=0;
+let timer,tries=0,checking=false;
+const marker='spm.nutrition.verify';
+function remember(on){
+ try{if(on)sessionStorage.setItem(marker,String(Date.now()));else sessionStorage.removeItem(marker)}catch{}
+}
+function pending(){
+ try{return Date.now()-Number(sessionStorage.getItem(marker)||0)<86400000}catch{return false}
+}
+function returnToCheck(){
+ if(!document.hidden&&!busy&&!checking&&pending()&&link===null&&!flow.active())verify();
+}
 async function api(op,extra={}){
  const r=await flow.post('/api/spm-nutrition',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',credentials:'same-origin',body:JSON.stringify({op,...extra,...(['buy','status'].includes(op)?{attempt:flow.id()}: {})})});
  if(!r.ok)throw new Error(String(r.status));
@@ -31,7 +41,7 @@ function expired(){
  panel('Solicita un nuevo enlace','Verifica tu correo de compra en el formulario de abajo para recibir otro enlace privado.');
 }
 async function check(){
- clearTimeout(timer);
+ clearTimeout(timer);checking=true;
  const current=++epoch;
  try{
   if(link!==null){
@@ -41,19 +51,26 @@ async function check(){
   }
   const r=await api('status');if(current!==epoch)return;
   flow.complete();
+  remember(r.state==='pending');
   if(r.state==='paid')return thanks();
+  if(r.state==='missing'&&returning)return panel('Comprueba tu correo de compra','Esta pestaña no reconoce la sesión anterior. Si ya pagaste, revisa tu correo o recupera tu enlace con el formulario. Evita repetir el pago.',false,true);
   if(['missing','new'].includes(r.state))return panel('Sin pago confirmado','Si ya pagaste, consulta tu correo o verifica de nuevo. Si aún no has pagado, puedes volver a la oferta.',false,true,true);
   if(r.state==='failed'){
    return panel('El pago no fue aprobado','Puedes volver a la oferta y elegir otro medio de pago.',false,false,true);
   }
   tries++;
+  if(Number.isInteger(r.retryAfter)&&r.retryAfter>0){
+   panel('El intento no fue aprobado','Si Wompi te ofrece reintentar, hazlo allí. Para volver a empezar aquí, espera hasta tres minutos mientras verificamos que no haya otro pago en curso.',false,true);
+   if(tries<14)timer=setTimeout(check,Math.min(r.retryAfter+1,18)*1000);
+   return;
+  }
   panel('Estamos verificando tu pago',tries<13?'En cuanto Wompi lo confirme, podrás descargar el ebook aquí y te enviaremos el enlace por correo.':'La confirmación sigue pendiente. Puedes cerrar esta página. Cuando el pago se apruebe recibirás el enlace por correo.',false,tries>=13);
   if(tries<13)timer=setTimeout(check,tries<5?3500:9000);
  }catch(e){
   if(current!==epoch)return;
   if(e.message==='403')return expired();
   panel('Vuelve a verificar tu compra','No pudimos consultar la confirmación. Si ya pagaste, evita repetir el pago.',false,true);
- }
+ }finally{if(current===epoch)checking=false}
 }
 function release(){
  ++epoch;
@@ -62,7 +79,7 @@ function release(){
  notice('');
 }
 function verify(){
- tries=0;
+ tries=0;if(link===null)remember(true);
  panel('Verificando tu compra','Estamos consultando tu pedido de SPM Nutrition.');
  check();
 }
@@ -72,15 +89,17 @@ one('#back-offer').onclick=()=>{
  one('.buy').focus();
 };
 async function buy(){
- if(busy||flow.active()||!flow.begin(release))return;
+ if(busy||checking||flow.active())return;
+ if(pending())return verify();
+ if(!flow.begin(release))return;
  const current=++epoch;
  busy=true;enable(false);notice('Abriendo pago seguro con Wompi…');
  try{
   const r=await api('buy');
   if(current!==epoch)return;
-  if(r.url){flow.openPayment(r.url,2990000,release,verify);return;}
+  if(r.url){remember(true);flow.openPayment(r.url,2990000,release,verify);return;}
   flow.complete();
-  if(r.state==='paid')return thanks();
+  if(r.state==='paid'){remember(false);return thanks();}
   verify();
  }catch(e){
   if(current!==epoch)return;
@@ -110,14 +129,17 @@ one('#recover').onsubmit=async e=>{
 };
 retry.onclick=()=>{tries=0;retry.disabled=true;check().finally(()=>retry.disabled=false)};
 all('.buy').forEach(b=>b.onclick=buy);
-window.addEventListener('pagehide',()=>{++epoch;clearTimeout(timer);});
+flow.browserHelp?.(one('.buy'));
+one('#verify-order').onclick=verify;
+document.addEventListener('visibilitychange',returnToCheck);
+window.addEventListener('pagehide',()=>{++epoch;checking=false;clearTimeout(timer);});
 window.addEventListener('pageshow',e=>{
  if(!e.persisted)return;
  release();
- if(link!==null||returning)return verify();
+ if(link!==null||returning||pending())return verify();
  if(!flow.returned(verify)&&!one('#result').hidden&&button.hidden)verify();
 });
-if(link!==null||returning)verify();
+if(link!==null||returning||pending())verify();
 else{
  enable(true);
  if(!flow.returned(verify)&&payment)buy();

@@ -57,6 +57,6 @@ export async function POST(req){
   if(b.op==='ready')return reply(200,{ready:j.ready===true});
   if(!['missing','new','failed','pending','paid'].includes(j.state))throw Error();
   if(b.op==='status'||b.op==='buy')log('estado_'+j.state);
-  return reply(200,{state:j.state,sent:j.sent===true});
+  return reply(200,{state:j.state,sent:j.sent===true,...(j.state==='pending'&&Number.isInteger(j.retryAfter)&&j.retryAfter>0&&j.retryAfter<=180?{retryAfter:j.retryAfter}:{})});
  }catch{if(b.op==='buy'||b.op==='status')log('sin_respuesta');return reply(503,{error:'unavailable'})}
 }

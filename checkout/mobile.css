@@ -21,3 +21,9 @@
 #offer #buy{min-height:52px}
 #shop .notice:not(:empty){margin-top:.8rem}
 #shop .buy{scroll-margin-block:4rem}
+
+.spm-browser-help{display:block;margin:.5rem auto;width:min(100%,26rem);font:500 .89rem/1.45 system-ui,sans-serif;text-align:center;color:inherit}
+.spm-browser-help summary{display:list-item;cursor:pointer;text-decoration:underline;text-underline-offset:.22em;padding:.65rem 0;font-size:.9rem}
+.spm-browser-help p,.spm-browser-help span{font:inherit!important;color:inherit!important;display:block;overflow-wrap:anywhere;margin:.45rem auto}
+.spm-browser-help button[type=button]{display:inline-block;color:inherit;background:transparent;border:1px solid currentColor;border-radius:24px;min-height:44px;box-shadow:none;padding:.6rem 1rem;font:600 .9rem/1.25 system-ui,sans-serif}
+#shop button.spm-pay-status{font:600 .94rem/1.4 system-ui,sans-serif;background:none;border:0;box-shadow:none;min-height:44px;color:inherit;cursor:pointer;padding:10px;margin:.25rem 0 0;text-decoration:underline;text-underline-offset:3px}

@@ -8,7 +8,7 @@ function release(){
  busy=false; message('');
  document.querySelectorAll('button').forEach(b=>b.disabled=false);
 }
-const transaction=new URL(location.href).searchParams.get('id')||undefined;
+let transaction=new URL(location.href).searchParams.get('id')||undefined;
 let busy=false, rounds=0, timer;
 const message=text=>{$('message').textContent=text};
 function show(panel){
@@ -45,19 +45,29 @@ async function perform(op,extra={}){
   if(op==='buy'||op==='status')flow.complete();
   if(data.signedIn){leaving=true;location.replace($('login').href);return;}
   if(data.ready){show('offer');return;}
+  if(data.state==='retry_wait'){
+   notice('Wompi aún permite reintentar','Si tienes Wompi abierto, usa su opción de reintento. También puedes esperar tres minutos y consultar el estado aquí.','Consultar estado',lookup);
+   if(++rounds<=8)timer=setTimeout(lookup,25000);
+   return;
+  }
   if(data.state==='active'){notice('Tu acceso ya está activo','Entra a tu programa con el correo de tu compra y tu contraseña SPM.');return;}
   if(data.state==='paid'){show('activation');return;}
   if(data.state==='wait'||data.state==='queued'){
    message(data.state==='queued'?'Solicitamos tu nuevo código. Usa el último que recibas.':'Revisa tu correo. Espera un minuto antes de solicitar otro código.');return;
   }
   if(data.state==='failed'){
-   notice('El pago no se completó','Wompi no aprobó este intento. Puedes elegir otro medio de pago.','Volver a la compra',()=>location.replace('/vitality/'));return;
+   notice('El pago no se completó','Wompi confirmó que este intento no se aprobó. Puedes volver a intentarlo o elegir otro medio de pago.','Volver a Wompi',()=>{
+    transaction=undefined;
+    history.replaceState(null,'','/vitality/');
+    rounds=0;
+    perform('buy');
+   });return;
   }
   if(data.state==='new'&&!transaction){
-   notice('Sin pago confirmado','Si pagaste desde otro navegador, abre el enlace enviado al correo de tu compra.','Volver a la compra',()=>perform('ready'));return;
+   show('offer');message('Aún no hay un pago registrado. Si ya autorizaste la compra, consulta el estado antes de pagar de nuevo.');return;
   }
-  notice('Estamos verificando tu pago','Cuando se apruebe recibirás un código en el correo que usaste en Wompi. No necesitas pagar de nuevo.','Volver a verificar',()=>perform('status'));
-  if(++rounds<=8)timer=setTimeout(()=>perform('status'),12000);
+  notice('Tu pago está en proceso','Si tu banco pide confirmación, completa ese paso en la pestaña original. No inicies otro pago. Al aprobarse recibirás un código por correo.','Volver a verificar',()=>perform('status'));
+  if(++rounds<=8)timer=setTimeout(lookup,18000);
  }catch(e){
   if(current!==epoch)return;
   if(op==='buy')flow.complete(e.name==='AbortError'?'demora':'error_red');
@@ -65,7 +75,7 @@ async function perform(op,extra={}){
    account_password:'Si ya tienes una cuenta SPM, usa tu contraseña actual. Si es nueva, prueba con una contraseña más segura.',
    credentials:'Revisa los 8 dígitos y tu contraseña.',rate:'Has hecho varios intentos. Espera unos minutos antes de continuar.',
    activation_unavailable:'La activación por correo no está disponible en este momento. Vuelve a intentarlo en unos minutos.'}[e.message];
-  if(e.message==='order'){
+  if(op==='status'&&e.message==='order'&&!transaction){show('offer');message('No encontramos una compra en este navegador. Si pagaste, revisa tu correo de activación antes de intentarlo de nuevo.');}else if(e.message==='order'){
    notice('Verifica tu compra','No encontramos una compra de Vitality con estos datos. Si pagaste, abre el enlace del correo de activación o contacta con soporte.','Volver a verificar',()=>perform('status'));
   }else if(op==='ready'||op==='status'){
    notice(op==='ready'?'Compra no disponible':'Verificación pendiente',msg||(op==='ready'?'Inténtalo de nuevo en unos minutos.':'Vuelve a verificar en unos minutos. Si ya pagaste, no repitas el pago.'),'Reintentar',()=>perform(op));
@@ -81,7 +91,11 @@ $('buy').onclick=()=>perform('buy');
 $('paid').onclick=()=>perform('status');
 $('resend').onclick=()=>perform('code');
 $('form').onsubmit=event=>{event.preventDefault();const password=$('password').value;$('password').value='';perform('activate',{code:$('code').value,password});};
-window.addEventListener('pagehide',()=>{++epoch;clearTimeout(timer);});
+flow.browserHelp?.($('buy'));
+window.addEventListener('pagehide',()=>{++epoch;busy=false;clearTimeout(timer);});
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&!busy&&!flow.active()&&!$('notice').hidden&&rounds>0)lookup();
+});
 function boot(){
  if(!transaction&&flow.returned(lookup,()=>{
    if(!busy&&$('offer').hidden)perform('ready');

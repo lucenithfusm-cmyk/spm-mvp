@@ -54,7 +54,9 @@ export async function POST(req) {
   if(!valid)h.append('Set-Cookie',BUYER+'='+value+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=2592000');
   const ip=(req.headers.get('x-vercel-forwarded-for')||req.headers.get('x-forwarded-for')||value).split(',')[0].trim();
   const bucket=createHmac('sha256',secret).update('vitality/'+(b.op==='buy'?'buy/':'flow/')+ip).digest('hex');
-  const body={op:b.op,browser:value,bucket};
+  // Restore this browser's known transaction on a fresh page, without creating an order.
+  const resume=valid&&b.op==='ready';
+  const body={op:resume?'status':b.op,browser:value,bucket};
   if(b.transaction!==undefined){
     if(typeof b.transaction!=='string'||!/^[A-Za-z0-9-]{5,100}$/.test(b.transaction))return reply(400,{error:'transaction'});
     if(b.op!=='buy'&&b.op!=='ready')body.transaction=b.transaction;
@@ -64,6 +66,8 @@ export async function POST(req) {
     const r=await fetch(BASE+'/functions/v1/spm-vitality-checkout',{method:'POST',redirect:'error',cache:'no-store',
       signal:AbortSignal.timeout(45000),headers:{'Content-Type':'application/json','x-spm-portal':secret},body:JSON.stringify(body)});
     const data=await r.json();
+    if(resume&&r.status===404&&data.error==='order')return reply(200,{ready:true});
+    if(resume&&r.ok&&data.state==='new')return reply(200,{ready:true});
     if(!r.ok&&(b.op==='buy'||b.op==='status'))log('error_'+r.status);
     if(!r.ok)return reply(r.status,{error:data.error||'unavailable'});
     if(data.session&&data.state==='active'&&b.op==='activate'){
@@ -80,7 +84,7 @@ export async function POST(req) {
     }
     if(b.op==='ready'&&data.ready&&data.amountInCents===10900000&&data.currency==='COP')return reply(200,{ready:true});
     if(typeof data.state!=='string')throw Error('response');
-    if(['buy','status'].includes(b.op)&&['new','pending','failed','paid','active'].includes(data.state))log('estado_'+data.state);
+    if(['buy','status'].includes(b.op)&&['new','pending','failed','paid','active','retry_wait'].includes(data.state))log('estado_'+data.state);
     return reply(200,{state:data.state});
   }catch{if(b.op==='buy'||b.op==='status')log('sin_respuesta');return reply(503,{error:'unavailable'});}
 }

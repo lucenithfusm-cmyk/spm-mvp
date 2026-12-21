@@ -98,12 +98,12 @@ export async function mountEliteLanding(container, options = {}) {
       if (!destroyed && version === loadVersion && canStart()) {
         const resume = () => {
           if (destroyed || version !== loadVersion || !canStart()) return;
-          checkoutNote('¿No se abrió la página?',url);
+          checkoutNote('Tu página de pago está lista. Si sigues aquí, puedes continuar con el botón.',url);
           checkoutStatus.focus({preventScroll:true});
           checkingOut = false;
           buttons.forEach(button => { button.disabled = false; button.removeAttribute('aria-busy'); });
         };
-        try { navigate(url); redirected = true; fallbackTimer=setTimeout(resume,4000); }
+        try { navigate(url); redirected = true; fallbackTimer=setTimeout(resume,12000); }
         catch { resume(); }
       }
     } catch (error) {
