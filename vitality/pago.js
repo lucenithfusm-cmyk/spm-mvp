@@ -8,7 +8,14 @@ function release(){
  busy=false; message('');
  document.querySelectorAll('button').forEach(b=>b.disabled=false);
 }
-let transaction=new URL(location.href).searchParams.get('id')||undefined;
+const entryURL=new URL(location.href);
+let transaction=entryURL.searchParams.get('id')||undefined;
+// A fragment is set only by the commercial landing's explicit purchase click.
+// Consume it immediately, so refresh, history and payment return never start another order.
+let directIntent=!transaction&&entryURL.hash==='#comprar';
+if(entryURL.hash==='#comprar'){
+ entryURL.hash='';history.replaceState(null,'',entryURL.pathname+entryURL.search);
+}
 let busy=false, rounds=0, timer;
 const message=text=>{$('message').textContent=text};
 function show(panel){
@@ -44,7 +51,16 @@ async function perform(op,extra={}){
   }
   if(op==='buy'||op==='status')flow.complete();
   if(data.signedIn){leaving=true;location.replace($('login').href);return;}
-  if(data.ready){show('offer');return;}
+  if(data.ready){
+   const go=op==='ready'&&directIntent;directIntent=false;
+   show('offer');
+   // Wait until finally releases ready's lock. Never create a payment in a hidden/prerendered tab.
+   if(go&&!document.hidden&&!document.prerendering)queueMicrotask(()=>{
+    if(!busy&&!flow.active()&&!document.hidden&&!document.prerendering)perform('buy');
+   });
+   return;
+  }
+  if(op==='ready')directIntent=false;
   if(data.state==='retry_wait'){
    notice('Wompi aún permite reintentar','Si tienes Wompi abierto, usa su opción de reintento. También puedes esperar tres minutos y consultar el estado aquí.','Consultar estado',lookup);
    if(++rounds<=8)timer=setTimeout(lookup,25000);
@@ -70,6 +86,7 @@ async function perform(op,extra={}){
   if(++rounds<=8)timer=setTimeout(lookup,18000);
  }catch(e){
   if(current!==epoch)return;
+  if(op==='ready')directIntent=false;
   if(op==='buy')flow.complete(e.name==='AbortError'?'demora':'error_red');
   const msg={code:'El código es incorrecto o venció. Comprueba el último correo o pide otro código.',
    account_password:'Si ya tienes una cuenta SPM, usa tu contraseña actual. Si es nueva, prueba con una contraseña más segura.',
@@ -92,12 +109,13 @@ $('paid').onclick=()=>perform('status');
 $('resend').onclick=()=>perform('code');
 $('form').onsubmit=event=>{event.preventDefault();const password=$('password').value;$('password').value='';perform('activate',{code:$('code').value,password});};
 flow.browserHelp?.($('buy'));
-window.addEventListener('pagehide',()=>{++epoch;busy=false;clearTimeout(timer);});
+window.addEventListener('pagehide',()=>{directIntent=false;++epoch;busy=false;clearTimeout(timer);});
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&!busy&&!flow.active()&&!$('notice').hidden&&rounds>0)lookup();
 });
 function boot(){
- if(!transaction&&flow.returned(lookup,()=>{
+ if(!transaction&&flow.returned(()=>{directIntent=false;lookup();},()=>{
+   directIntent=false;
    if(!busy&&$('offer').hidden)perform('ready');
  }))return;
  perform(transaction?'status':'ready');
