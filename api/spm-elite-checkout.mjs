@@ -1,4 +1,4 @@
-import {step,browserStep} from '../lib/checkout-steps.mjs';
+import {step,queueStep,browserStep} from '../lib/checkout-steps.mjs';
 import { randomBytes, createHmac, createHash } from 'node:crypto';
 import { recordSuccess } from '../lib/elite-journey.mjs';
 const BASE = 'https://jogirmziqjlsttbbarcx.supabase.co';
@@ -34,20 +34,24 @@ async function boundedBody(req) {
 }
 
 export async function POST(req) {
-  const h=headers(), reply=(status,v)=>new Response(JSON.stringify(v),{status,headers:h});
+  const h=headers();
+  let log=()=>{};let operation;
+  const reply=(status,v)=>{if(status>=400&&['buy','status'].includes(operation))log('error_'+status); return new Response(JSON.stringify(v),{status,headers:h});};
   const secret=process.env.SPM_ELITE_PORTAL_SECRET;
   if (process.env.VERCEL_ENV!=='production'||process.env.SPM_ELITE_ENABLED!=='true'||new URL(req.url).origin!==ORIGIN||
       !secret||!/^[0-9a-f]{64}$/.test(secret)) return reply(404,{error:'not_found'});
   if (req.headers.get('origin')!==ORIGIN || !req.headers.get('content-type')?.startsWith('application/json')) return reply(403,{error:'origin'});
   let b;
   try{ b=await boundedBody(req); }catch{ return reply(400,{error:'input'}); }
-  const log=(stage,tail)=>step(req,'elite',b?.attempt,stage,tail);
+  operation=b?.op;
+  if(b?.diagnosticOptOut!==true&&operation==='buy'&&!/^(?:[a-f0-9]{24}|[a-f0-9]{32})$/.test(b.attempt||''))b.attempt=randomBytes(16).toString('hex');
+  log=(stage,reference=null,amount=null)=>b?.diagnosticOptOut===true?undefined:queueStep(req,'elite',b?.attempt,stage,reference,amount,b?.attribution);
   if(b?.op==='step'){
     if(!browserStep(b.stage))return reply(400,{error:'input'});
-    log(b.stage);
-    return new Response(null,{status:204,headers:h});
+    const recorded=await step(req,'elite',b?.attempt,b.stage,null,null,b?.attribution);
+    return new Response(null,{status:recorded===false?503:204,headers:h});
   }
-  if(b?.op==='buy')log('solicitud');
+  if(b?.op==='buy'){log('solicitud');if(/^(?:[a-f0-9]{24}|[a-f0-9]{32})$/.test(b.previousAttempt||'')&&b.previousAttempt!==b.attempt)log('reintento_solicitado');}
   if(b?.op==='status')log('consulta');
   if(!b||!['ready','buy','status','code','activate'].includes(b.op))return reply(400,{error:'input'});
   const jar=cookies(req), assessmentToken=jar[ASSESSMENT]||'';
@@ -87,7 +91,6 @@ export async function POST(req) {
     const r=await fetch(BASE+'/functions/v1/spm-elite-checkout',{method:'POST',redirect:'error',cache:'no-store',
       signal:AbortSignal.timeout(45000),headers:{'Content-Type':'application/json','x-spm-portal':secret},body:JSON.stringify(body)});
     const data=await r.json();
-    if(!r.ok&&(b.op==='buy'||b.op==='status'))log('error_'+r.status);
     if(!r.ok)return reply(r.status,{error:data.error||'unavailable'});
     if(data.session&&data.state==='active'&&b.op==='activate'){
       session(h,data.session);
@@ -99,7 +102,7 @@ export async function POST(req) {
         data.currency!=='COP'||data.product!=='SPM-ELITE'||q.get('currency')!=='COP'||!q.get('public-key')?.startsWith('pub_prod_')||!/^SPM-ELITE-\d{8}-[A-F0-9]{16}$/.test(q.get('reference'))||
         q.get('redirect-url')!==ORIGIN+'/elite/'||!/^[a-f0-9]{64}$/.test(q.get('signature:integrity')))throw Error('checkout');
       await recordSuccess(req,'buy',assessmentToken,q.get('reference'));
-      log('orden_preparada',q.get('reference').slice(-6));
+      log('orden_preparada',q.get('reference'),Number(q.get('amount-in-cents')));
       return reply(200,{url:u.href});
     }
     if(b.op==='ready'&&data.ready===true&&Number.isSafeInteger(data.amountInCents)&&data.amountInCents>0&&data.currency==='COP'&&data.product==='SPM-ELITE')return reply(200,{ready:true,amountInCents:data.amountInCents,currency:'COP'});

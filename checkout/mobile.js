@@ -7,9 +7,30 @@
   let timer, state = 'closed', lastFocus, verify, release, leaving = false;
   const product = dialog.dataset.product;
   const endpoint = product === 'nutrition' ? '/api/spm-nutrition' : '/api/spm-' + product + '-checkout';
-  let attempt, cancelReturn, memory, lostFocus=false;
+  let attempt, previousAttempt, cancelReturn, memory, lostFocus=false;
   const wait=4000;
   const traceKey='spm.pay.' + product;
+  // Observe only known channel categories. Explicit UTM signals are not proof of identity.
+  function attribution(){
+    if(navigator.doNotTrack==='1'||navigator.globalPrivacyControl)return null;
+    const mapping={tiktok:'TikTok',instagram:'Instagram',facebook:'Facebook',meta:'Meta',google:'Google',youtube:'YouTube',whatsapp:'WhatsApp',spm_app:'SPM'};
+    const q=new URLSearchParams(location.search),tags=q.getAll('utm_source').map(x=>mapping[x.toLowerCase()]).filter(Boolean);
+    let host='';try{host=new URL(document.referrer).hostname.toLowerCase();}catch{}
+    const domain=(x)=>host===x||host.endsWith('.'+x);
+    const ref=domain('tiktok.com')?'TikTok':domain('instagram.com')?'Instagram':domain('facebook.com')?'Facebook':domain('youtube.com')||domain('youtu.be')?'YouTube':domain('whatsapp.com')||domain('wa.me')?'WhatsApp':domain('google.com')||domain('google.com.co')?'Google':null;
+    const clicks=[q.has('ttclid')?'TikTok':null,q.has('gclid')?'Google':null,q.has('fbclid')?'Meta':null].filter(Boolean);
+    const all=[...tags,...clicks,...(ref?[ref]:[])];
+    const distinct=[...new Set(all)].filter(x=>x!=='Meta'||!all.some(y=>['Facebook','Instagram'].includes(y)));
+    const key='spm.source.'+product;
+    const value=distinct.length>1?{channel:'sin_identificar',evidence:'conflict'}:distinct.length===1?{channel:distinct[0],evidence:tags.includes(distinct[0])?'utm':clicks.includes(distinct[0])?'click_marker':'referrer'}:null;
+    try{
+      if(value){sessionStorage.setItem(key,JSON.stringify({value,at:Date.now()}));return value;}
+      const old=JSON.parse(sessionStorage.getItem(key));if(old&&Date.now()-old.at<1800000)return old.value;
+    }catch{}
+    return value;
+  }
+  const observedSource=attribution();
+
   function store(sent) {
     memory={id:attempt,at:Date.now(),sent};
     try { sessionStorage.setItem(traceKey,JSON.stringify(memory)); } catch {}
@@ -22,6 +43,7 @@
   }
   function start() {
     try {
+      previousAttempt=prior()?.id;
       attempt=Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>n.toString(16).padStart(2,'0')).join('');
       store(false);
     } catch {}
@@ -29,9 +51,9 @@
   function mark(stage) {
     if(!attempt || navigator.doNotTrack==='1'||navigator.globalPrivacyControl)return;
     try {
-      const data=JSON.stringify({op:'step',stage,attempt});
-      if(navigator.sendBeacon?.(endpoint,new Blob([data],{type:'application/json'})))return;
-      fetch(endpoint,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:data}).catch(()=>{});
+      const data=JSON.stringify({op:'step',stage,attempt,attribution:observedSource});
+      if(!location.search&&!location.hash&&navigator.sendBeacon?.(endpoint,new Blob([data],{type:'application/json'})))return;
+      fetch(endpoint,{method:'POST',keepalive:true,referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:data}).catch(()=>{});
     } catch {}
   }
   function render(heading,detail,showLink=false) {
@@ -132,6 +154,7 @@
   function begin(stop) {
     if(state!=='closed')return false;
     start();
+    mark('toque_compra');
     lastFocus=document.activeElement;
     release=stop;
     state='request';
@@ -214,7 +237,14 @@
     const controller=new AbortController();
     const timeout=setTimeout(()=>controller.abort(),ms);
     try {
-      const res=await fetch(path,{...options,signal:controller.signal});
+      let request=options;
+      if(path===endpoint&&typeof options?.body==='string'){
+        try{const body=JSON.parse(options.body);if(['buy','status'].includes(body.op)){
+          if(navigator.doNotTrack==='1'||navigator.globalPrivacyControl){delete body.attempt;request={...options,body:JSON.stringify({...body,diagnosticOptOut:true})};}
+          else request={...options,body:JSON.stringify({...body,attribution:observedSource,...(body.op==='buy'&&previousAttempt?{previousAttempt}:{})})};
+        }}catch{}
+      }
+      const res=await fetch(path,{...request,signal:controller.signal});
       const json=res.status===204?{}:await res.json();
       return {ok:res.ok,status:res.status,json:async()=>json};
     } finally {clearTimeout(timeout);}

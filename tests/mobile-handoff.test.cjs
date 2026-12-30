@@ -7,7 +7,7 @@ function harness(){
  const el=id=>{if(!nodes.has(id)){const attributes=new Map();nodes.set(id,{hidden:true,open:false,dataset:{product:'vitality'},setAttribute:(k,v)=>attributes.set(k,v),removeAttribute(k){attributes.delete(k);if(k==='href')this.href='';},addEventListener:(k,fn)=>events[k]=fn,showModal(){this.open=true;},close(){this.open=false;},focus(){},attrs:attributes});}return nodes.get(id);};
  const document={getElementById:el,activeElement:null,hidden:false,addEventListener:(k,fn)=>events[k]=fn};
  const window={addEventListener:(k,fn)=>events[k]=fn};
- vm.runInNewContext(src,{window,document,navigator:{sendBeacon(path,body){marks.push(path);return true}},location:{assign:x=>navigation.push(x)},sessionStorage:{setItem(){},getItem(){return null}},URL,Blob,crypto:webcrypto,fetch:()=>{throw Error('unexpected fetch')},clearTimeout:n=>timers.delete(n),setTimeout:(fn,ms)=>{timers.set(++seq,{fn,ms});return seq}});
+ vm.runInNewContext(src,{window,document,navigator:{sendBeacon(path,body){marks.push(path);return true}},location:{assign:x=>navigation.push(x)},sessionStorage:{setItem(){},getItem(){return null}},URL,URLSearchParams,Blob,crypto:webcrypto,fetch:()=>{throw Error('unexpected fetch')},clearTimeout:n=>timers.delete(n),setTimeout:(fn,ms)=>{timers.set(++seq,{fn,ms});return seq}});
  const begin=()=>window.SPMCheckout.begin(()=>release++);
  const open=raw=>window.SPMCheckout.openPayment(raw||url,10900000,()=>release++,()=>lookup++);
  return {el,events,timers,navigation,marks,begin,open,document,get release(){return release},get lookups(){return lookup},flow:window.SPMCheckout};
