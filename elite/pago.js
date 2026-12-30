@@ -15,7 +15,7 @@ function release(){
  document.querySelectorAll('button').forEach(b=>b.disabled=false);
 }
 const currentURL=new URL(location.href);
-const transaction=currentURL.searchParams.get('id')||undefined;
+let transaction=currentURL.searchParams.get('id')||undefined;
 const handoffTicket=new URLSearchParams(currentURL.hash.slice(1)).get('spm_elite');
 // Consume the one-use handoff before any request. It never enters a query URL,
 // payment metadata, browser storage, or a referrer.
@@ -49,6 +49,13 @@ async function request(op,extra={}){
  if(!r.ok)throw Error(data.error||'unavailable');
  return data;
 }
+function retryPurchase(){
+  clearTimeout(timer);rounds=0;
+  // A bank callback with a known transaction has to be reconciled by ID first.
+  if(transaction)return perform('status');
+  transaction=undefined;history.replaceState(null,'','/elite/');
+  return perform('buy');
+}
 async function perform(op,extra={}){
  if(busy||flow.active())return;
  if(op==='buy'&&!flow.begin(release))return;
@@ -61,7 +68,12 @@ async function perform(op,extra={}){
   const data=await request(op,extra);
   if(current!==epoch)return;
   if(data.url&&op==='buy'){
-    flow.openPayment(data.url,amount,release,lookup);
+    // The existing API verifies Elite product, amount, currency and signed URL.
+    // On return from the bank, the offer price may not have been loaded in this tab.
+    const signedAmount=Number(new URL(data.url).searchParams.get('amount-in-cents'));
+    const expectedAmount=Number.isSafeInteger(amount)&&amount>0?amount:signedAmount;
+    if(!Number.isSafeInteger(expectedAmount)||expectedAmount<=0||signedAmount!==expectedAmount)throw Error('checkout');
+    flow.openPayment(data.url,expectedAmount,release,lookup);
     leaving=true;
     return;
   }
@@ -75,18 +87,16 @@ async function perform(op,extra={}){
    message(data.state==='queued'?'Solicitamos tu nuevo código. Usa el último que recibas.':'Revisa tu correo. Espera un minuto antes de solicitar otro código.');return;
   }
   if(data.state==='failed'){
-   notice('El pago no se completó','Wompi cerró este intento sin aprobar el pago. Al continuar verificaremos tu compra antes de abrir otro intento.','Volver a la compra',()=>location.replace('/elite/'));return;
+   notice('El pago no se completó','Puedes volver a intentarlo o elegir otro medio de pago.','Volver a Wompi',()=>{transaction=undefined;retryPurchase()});return;
   }
   if(data.state==='retry_wait'){
-   notice('Este intento terminó sin pago','Si Wompi aún te ofrece otro medio de pago, puedes elegirlo allí. Esperaremos a que cierre esa opción antes de preparar otro intento.','Consultar mi pago',lookup);
-   if(++rounds<=12)timer=setTimeout(()=>{if(!document.hidden)lookup()},20000);
+   notice('Puedes volver a intentarlo','Si no autorizaste el pago, reintenta. SPM comprobará el estado antes de abrir Wompi.',transaction?'Consultar estado':'Intentar pago',retryPurchase);
    return;
   }
   if(data.state==='new'&&!transaction){
-   notice('Sin pago confirmado','Si pagaste desde otro navegador, abre el enlace enviado al correo de tu compra.','Volver a la compra',()=>perform('ready'));return;
+   notice('Continúa con tu compra','Puedes abrir Wompi para realizar el pago. Si ya pagaste desde otro navegador, revisa tu correo.','Intentar pago',retryPurchase);return;
   }
-  notice('Pago en verificación','Si abriste la app del banco, vuelve a la pestaña del pago. No inicies otra transacción mientras la anterior siga pendiente. Si se aprueba, recibirás un código por correo.','Consultar mi pago',lookup);
-  if(++rounds<=10)timer=setTimeout(()=>{if(!document.hidden)lookup()},15000);
+  notice('Pago aún sin confirmar','Si ya autorizaste el pago, revisa tu correo o vuelve a la pestaña de Wompi. Si no lo autorizaste, puedes intentar de nuevo.',transaction?'Consultar estado':'Intentar pago',retryPurchase);
  }catch(e){
   if(current!==epoch)return;
   if(op==='buy')flow.complete(e.name==='AbortError'?'demora':'error_red');
@@ -99,9 +109,9 @@ async function perform(op,extra={}){
   }else if(e.message==='order'){
    notice('Verifica tu compra','No encontramos una compra de Elite con estos datos. Si pagaste, abre el enlace del correo de activación o contacta con soporte.',transaction?'Volver a verificar':'Volver a la oferta',transaction?lookup:()=>perform('ready'));
   }else if(op==='ready'||op==='status'){
-   notice(op==='ready'?'Compra no disponible':'Verificación pendiente',msg||(op==='ready'?'Inténtalo de nuevo en unos minutos.':'Vuelve a verificar en unos minutos. Si ya pagaste, no repitas el pago.'),'Reintentar',()=>perform(op));
+   notice(op==='ready'?'No pudimos conectar':'No pudimos consultar tu pago',msg||(op==='ready'?'Inténtalo de nuevo.':'Si ya pagaste, revisa tu correo. Si no, puedes intentar el pago.'),op==='status'&&!transaction?'Intentar pago':'Reintentar',op==='status'&&!transaction?retryPurchase:()=>perform(op));
   }else if(op==='buy'){
-   notice('Revisemos tu compra',msg||(navigator.onLine===false?'Comprueba tu conexión para consultar el estado de tu compra.':'No logramos confirmar si hay un pago en curso. Verifica su estado antes de continuar.'),'Consultar mi pago',lookup);
+   notice('No pudimos abrir Wompi',msg||(navigator.onLine===false?'Comprueba tu conexión e inténtalo de nuevo.':'Inténtalo de nuevo. Si ya pagaste, revisa tu correo.'),transaction?'Consultar estado':'Intentar pago',retryPurchase);
   }else message(msg||'No pudimos completar el paso. Intenta de nuevo o contacta con soporte.');
  }finally{
   if(!leaving&&current===epoch){busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false);}
@@ -120,7 +130,7 @@ async function start(){
  try{await claimAssessment();await perform(transaction?'status':'ready');}
  catch{notice('Retoma tu evaluación','Este enlace de evaluación no está disponible o ya fue utilizado. Vuelve a la evaluación para continuar con tu informe inicial.','Ir a mi evaluación',()=>location.assign(assessmentURL));}
 }
-window.addEventListener('pagehide',()=>{++epoch;clearTimeout(timer);});
+window.addEventListener('pagehide',()=>{++epoch;busy=false;clearTimeout(timer);});
 function boot(){
  if(!transaction&&flow.returned(lookup,()=>{
    if(!busy&&$('offer').hidden)perform('ready');

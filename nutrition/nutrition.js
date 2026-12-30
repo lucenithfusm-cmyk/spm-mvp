@@ -27,6 +27,7 @@ async function api(op,extra={}){
 }
 function panel(title,detail,paid=false,again=false,back=false){
  one('#back-offer').hidden=!back;
+ one('#back-offer').textContent='Intentar pago';
  clearTimeout(timer);
  one('#shop').hidden=true;
  const result=one('#result');result.hidden=false;
@@ -56,24 +57,23 @@ async function check(){
   if(r.state==='missing'&&returning)return panel('Comprueba tu correo de compra','Esta pestaña no reconoce la sesión anterior. Si ya pagaste, revisa tu correo o recupera tu enlace con el formulario. Evita repetir el pago.',false,true);
   if(['missing','new'].includes(r.state))return panel('Sin pago confirmado','Si ya pagaste, consulta tu correo o verifica de nuevo. Si aún no has pagado, puedes volver a la oferta.',false,true,true);
   if(r.state==='failed'){
-   return panel('El pago no fue aprobado','Puedes volver a la oferta y elegir otro medio de pago.',false,false,true);
+   return panel('El pago no fue aprobado','Puedes intentarlo de nuevo y elegir otro medio de pago.',false,false,true);
   }
   tries++;
   if(Number.isInteger(r.retryAfter)&&r.retryAfter>0){
-   panel('El intento no fue aprobado','Si Wompi te ofrece reintentar, hazlo allí. Para volver a empezar aquí, espera hasta tres minutos mientras verificamos que no haya otro pago en curso.',false,true);
-   if(tries<14)timer=setTimeout(check,Math.min(r.retryAfter+1,18)*1000);
+   panel('Revisa tu pago','Si no autorizaste el pago, intenta el pago de nuevo. SPM comprobará el estado antes de abrir Wompi.',false,true,true);
    return;
   }
-  panel('Estamos verificando tu pago',tries<13?'En cuanto Wompi lo confirme, podrás descargar el ebook aquí y te enviaremos el enlace por correo.':'La confirmación sigue pendiente. Puedes cerrar esta página. Cuando el pago se apruebe recibirás el enlace por correo.',false,tries>=13);
-  if(tries<13)timer=setTimeout(check,tries<5?3500:9000);
+  panel('Pago aún sin confirmar','Si ya autorizaste el pago, consulta el estado o revisa tu correo. Si no lo autorizaste, intenta el pago de nuevo.',false,true,true);
  }catch(e){
   if(current!==epoch)return;
   if(e.message==='403')return expired();
-  panel('Vuelve a verificar tu compra','No pudimos consultar la confirmación. Si ya pagaste, evita repetir el pago.',false,true);
+  panel('No pudimos consultar tu pago','Si ya pagaste, verifica tu compra. Si no autorizaste el pago, puedes intentar el pago de nuevo.',false,true,true);
  }finally{if(current===epoch)checking=false}
 }
 function release(){
  ++epoch;
+ clearTimeout(timer);checking=false;
  busy=false;
  enable(true);
  notice('');
@@ -84,13 +84,17 @@ function verify(){
  check();
 }
 one('#back-offer').onclick=()=>{
- clearTimeout(timer);release();
+ clearTimeout(timer);release();remember(false);
  one('#result').hidden=true;one('#shop').hidden=false;
  one('.buy').focus();
+ // One explicit press retries on the server; no forced return-to-offer tap.
+ buy();
 };
 async function buy(){
- if(busy||checking||flow.active())return;
- if(pending())return verify();
+ if(busy||flow.active())return;
+ // An explicit retry is never gated by a stale local marker or status poll.
+ // The server still checks Wompi and decides whether a new link is safe.
+ clearTimeout(timer);checking=false;remember(false);
  if(!flow.begin(release))return;
  const current=++epoch;
  busy=true;enable(false);notice('Abriendo pago seguro con Wompi…');
@@ -100,7 +104,10 @@ async function buy(){
   if(r.url){remember(true);flow.openPayment(r.url,2990000,release,verify);return;}
   flow.complete();
   if(r.state==='paid'){remember(false);return thanks();}
-  verify();
+  if(r.state==='failed')return panel('El pago no fue aprobado','Puedes intentarlo de nuevo y elegir otro medio de pago.',false,false,true);
+  remember(r.state==='pending');
+  if(r.state==='pending')return panel('Pago aún sin confirmar','Si ya autorizaste el pago, consulta el estado o revisa tu correo. Si no, puedes intentar el pago de nuevo.',false,true,true);
+  return panel('Sin pago confirmado','Si no has pagado, intenta el pago de nuevo.',false,true,true);
  }catch(e){
   if(current!==epoch)return;
   flow.complete(e.name==='AbortError'?'demora':'error_red');
@@ -139,8 +146,11 @@ window.addEventListener('pageshow',e=>{
  if(link!==null||returning||pending())return verify();
  if(!flow.returned(verify)&&!one('#result').hidden&&button.hidden)verify();
 });
-if(link!==null||returning||pending())verify();
-else{
+if(link!==null||returning)verify();
+else if(payment){
  enable(true);
- if(!flow.returned(verify)&&payment)buy();
-}
+ // A normal commercial CTA can take the customer straight to Wompi.
+ // The explicit purchase route overrides a stale local marker, not a server-side pending payment.
+ if(!document.hidden&&!document.prerendering)buy();
+}else if(pending())verify();
+else{enable(true);flow.returned(verify);}

@@ -33,6 +33,13 @@ async function request(op,extra={}){
  if(!r.ok)throw Error(data.error||'unavailable');
  return data;
 }
+function retryPurchase(){
+  clearTimeout(timer);rounds=0;
+  // A bank callback with a known transaction has to be reconciled by ID first.
+  if(transaction)return perform('status');
+  transaction=undefined;history.replaceState(null,'','/vitality/');
+  perform('buy');
+}
 async function perform(op,extra={}){
  if(busy||flow.active())return;
  if(op==='buy'&&!flow.begin(release))return;
@@ -62,8 +69,7 @@ async function perform(op,extra={}){
   }
   if(op==='ready')directIntent=false;
   if(data.state==='retry_wait'){
-   notice('Wompi aún permite reintentar','Si tienes Wompi abierto, usa su opción de reintento. También puedes esperar tres minutos y consultar el estado aquí.','Consultar estado',lookup);
-   if(++rounds<=8)timer=setTimeout(lookup,25000);
+   notice('Puedes volver a intentarlo','Si no autorizaste el pago, reintenta. SPM verificará si hay un pago en curso.',transaction?'Consultar estado':'Intentar pago',retryPurchase);
    return;
   }
   if(data.state==='active'){notice('Tu acceso ya está activo','Entra a tu programa con el correo de tu compra y tu contraseña SPM.');return;}
@@ -82,8 +88,7 @@ async function perform(op,extra={}){
   if(data.state==='new'&&!transaction){
    show('offer');message('Aún no hay un pago registrado. Si ya autorizaste la compra, consulta el estado antes de pagar de nuevo.');return;
   }
-  notice('Tu pago está en proceso','Si tu banco pide confirmación, completa ese paso en la pestaña original. No inicies otro pago. Al aprobarse recibirás un código por correo.','Volver a verificar',()=>perform('status'));
-  if(++rounds<=8)timer=setTimeout(lookup,18000);
+  notice('Pago aún sin confirmar','Si ya autorizaste el pago, revisa tu correo o vuelve a la pestaña de Wompi. Si no lo autorizaste, puedes intentar de nuevo.',transaction?'Consultar estado':'Intentar pago',retryPurchase);
  }catch(e){
   if(current!==epoch)return;
   if(op==='ready')directIntent=false;
@@ -95,7 +100,7 @@ async function perform(op,extra={}){
   if(op==='status'&&e.message==='order'&&!transaction){show('offer');message('No encontramos una compra en este navegador. Si pagaste, revisa tu correo de activación antes de intentarlo de nuevo.');}else if(e.message==='order'){
    notice('Verifica tu compra','No encontramos una compra de Vitality con estos datos. Si pagaste, abre el enlace del correo de activación o contacta con soporte.','Volver a verificar',()=>perform('status'));
   }else if(op==='ready'||op==='status'){
-   notice(op==='ready'?'Compra no disponible':'Verificación pendiente',msg||(op==='ready'?'Inténtalo de nuevo en unos minutos.':'Vuelve a verificar en unos minutos. Si ya pagaste, no repitas el pago.'),'Reintentar',()=>perform(op));
+   notice(op==='ready'?'Compra no disponible':'Verificación pendiente',msg||(op==='ready'?'Inténtalo de nuevo.':'Consulta el estado de tu pago. Si ya pagaste, revisa tu correo.'),'Reintentar',()=>perform(op));
   }else if(op==='buy'){
    message(msg||(navigator.onLine===false?'Revisa tu conexión y vuelve a intentarlo.':'No pudimos abrir Wompi. Vuelve a intentarlo. Si ya pagaste, consulta tu compra.'));
    $('message').scrollIntoView({block:'nearest'});

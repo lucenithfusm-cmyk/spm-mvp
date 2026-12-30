@@ -8,7 +8,7 @@
   const product = dialog.dataset.product;
   const endpoint = product === 'nutrition' ? '/api/spm-nutrition' : '/api/spm-' + product + '-checkout';
   let attempt, cancelReturn, memory, lostFocus=false;
-  const wait=12000;
+  const wait=4000;
   const traceKey='spm.pay.' + product;
   function store(sent) {
     memory={id:attempt,at:Date.now(),sent};
@@ -87,7 +87,7 @@
     if(tried){
       state='return';
       next.removeAttribute('href');
-      render('Consulta el estado de tu compra','Si Wompi se abrió en otra ventana, vuelve allí. Antes de intentarlo de nuevo, revisa si hay un pago en curso.');
+      render('Retoma tu compra','Si Wompi se abrió en otra ventana, vuelve allí. Si no, vuelve a la oferta para intentarlo de nuevo.');
       return;
     }
     render('Tu enlace de pago está listo','Si sigues en esta pantalla, continúa con el botón. Si ya abriste Wompi, consulta primero tu pago.',true);
@@ -100,7 +100,7 @@
     },45000);
   }
   next.onclick=e=>{
-    if(state!=='fallback'){e.preventDefault();return;}
+    if(!['fallback','redirect'].includes(state)||document.hidden||leaving||lostFocus){e.preventDefault();return;}
     clearTimeout(timer);
     state='manual';
     store(true);
@@ -124,7 +124,7 @@
     next.href=u.href;
     release=unlock;
     verify=lookup;
-    render('Abriendo Wompi…','Si necesitas abrir la aplicación del banco, vuelve después a esta misma pestaña.');
+    render('Abriendo Wompi…','Si no se abrió, continúa con el enlace. Si tu banco solicita confirmación, vuelve después a esta pestaña.',true);
     mark('redireccion');
     timer=setTimeout(blocked,wait);
     try { location.assign(u.href); } catch { blocked(); }
@@ -135,9 +135,9 @@
     lastFocus=document.activeElement;
     release=stop;
     state='request';
-    render('Estamos preparando tu pago seguro','En unos segundos continuarás en Wompi.');
+    render('Abriendo pago seguro','Continuarás en Wompi.');
     timer=setTimeout(()=>{
-      if(state==='request')el('text').textContent='Estamos preparando tu orden. Puedes esperar aquí sin volver a pulsar el botón.';
+      if(state==='request')el('text').textContent='Estamos conectando con Wompi.';
     },5500);
     return true;
   }
